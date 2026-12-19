@@ -1,0 +1,19 @@
+{
+  "name": "HorizonZ",
+  "short_name": "HorizonZ",
+  "description": "Drawing and frame-by-frame animation for artists and animators, by RadiantWave.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0e0d13",
+  "theme_color": "#0e0d13",
+  "categories": ["graphics", "productivity", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

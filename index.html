@@ -8,6 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0e0d13">
+<meta name="apple-mobile-web-app-title" content="HorizonZ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
@@ -40,7 +45,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* ---------- shared controls ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 15px; white-space: nowrap; transition: transform .12s, background .15s, box-shadow .2s; }
-.btn:active { transform: scale(.97); }
+.btn:active { filter: brightness(.9); }
 .btn.primary { background: var(--grad); color: #1a0d0b; box-shadow: 0 6px 22px rgba(255, 77, 61, .35); }
 .btn.primary:hover { box-shadow: 0 8px 30px rgba(255, 77, 61, .5); }
 .btn.big { min-height: 48px; padding: 0 20px; font-size: 16px; }
@@ -560,6 +565,7 @@ button svg, button use { pointer-events: none; }
 .gx-preset { height: 26px; border-radius: 7px; border: 1px solid var(--line2); }
 .fx-set .seg button { padding: 0 8px; }
 .ed-menubar + .ed-save { margin-left: 6px; }
+.g-install { margin-left: 8px; }
 
 </style>
 </head>
@@ -671,6 +677,7 @@ button svg, button use { pointer-events: none; }
         <svg viewBox="0 0 240 140" class="g-logo" aria-hidden="true"><circle cx="120" cy="96" r="44" fill="url(#g-sun)"/><rect x="0" y="96" width="240" height="44" fill="var(--bg)"/><path d="M8 96h224" stroke="#ff6a3d" stroke-width="7"/><path d="M86 60h58l-58 52h58" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></svg>
         <span class="g-name">Horizon<b>Z</b></span>
       </div>
+      <button class="btn ghost sm g-install" id="g-install" type="button" hidden title="Install HorizonZ as an app on this device">Install app</button>
       <div class="g-crumb" id="g-crumb">
         <button class="icon-btn" id="g-back" type="button" aria-label="Back to gallery" hidden><svg><use href="#i-back"/></svg></button>
         <h2 id="g-title">Gallery</h2>
@@ -8425,6 +8432,7 @@ void main(){
         if (E.doc.anim.enabled) item('Export animation (GIF / PNG frames)…', () => HZ.TL.exportDialog(), { icon: 'i-download' });
       } else label('File export is not available in this view');
       hr();
+      if (!HZ.APP.standalone()) item('Install HorizonZ as an app…', () => HZ.APP.install(), { icon: 'i-download' });
       item('Back to gallery', () => HZ.APP.toGallery(), { icon: 'i-grid' });
     } else if (name === 'edit') {
       item('Undo', () => ED.undo(), { icon: 'i-undo', key: 'Ctrl+Z', disabled: !E.canUndo() });
@@ -10463,6 +10471,31 @@ void main(){
     setTimeout(finish, reduced ? 600 : 4300);
   });
 
+  /* ---------- installing as an app (PC, Mac, iPad) ---------- */
+  let installEvt = null;
+  APP.standalone = () => (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
+  const showInstall = () => { const b = $('#g-install'); if (b) b.hidden = APP.standalone(); };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; showInstall(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; const b = $('#g-install'); if (b) b.hidden = true; U.toast('HorizonZ is installed — open it from your desktop, Start menu or dock'); });
+  APP.install = async () => {
+    if (APP.standalone()) { U.toast('You are already using the installed HorizonZ app'); return; }
+    if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; return; }
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const body = ios
+      ? 'In Safari, tap the Share button, then “Add to Home Screen”. HorizonZ then opens full screen from its own icon and works offline.'
+      : location.protocol === 'file:' || /claude/.test(location.hostname)
+        ? 'Open HorizonZ from your GitHub Pages link in Chrome or Edge first, then use Install app there.'
+        : 'In Chrome or Edge, click the install icon at the right end of the address bar (a monitor with a down arrow), or open the ⋮ menu → “Cast, save, and share” → “Install page as app”. HorizonZ then gets its own window and desktop icon, and works offline.';
+    await U.dialog({ title: 'Install HorizonZ as an app', body, ok: 'Got it', cancel: null });
+  };
+  const registerOffline = () => {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    if (window.top !== window.self) return; // not inside another site's frame
+    navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable here */ });
+  };
+  // ask the browser not to clear HorizonZ's storage when the disk gets full
+  APP.keepStorage = async () => { try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) { } };
+
   /* ---------- boot ---------- */
   const boot = async () => {
     const view = $('#view');
@@ -10478,6 +10511,9 @@ void main(){
     ED.init();
     HZ.TL.init();
     GA.init();
+    registerOffline();
+    APP.keepStorage();
+    const ib = $('#g-install'); if (ib) { ib.addEventListener('click', () => APP.install()); showInstall(); if (!installEvt) ib.hidden = true; }
 
     // graphics context loss (iPad can drop GPU memory when the app is in the background)
     let lostId = null;
