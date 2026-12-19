@@ -1,7 +1,7 @@
 /* HorizonZ offline support: the app opens without internet once it has been opened online.
    Pages: newest version from the network when online, saved copy when offline.
    Fonts and icons: saved copy first. Your art is never stored here (it lives in the app's own database). */
-const VERSION = 'hz-2026-12-19a';
+const VERSION = 'hz-2026-12-19c';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', (e) => {

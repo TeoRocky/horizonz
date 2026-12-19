@@ -41,7 +41,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 [hidden] { display: none !important; }
 .g-empty-art, .g-logo, .rw-mark, .hz-mark { stroke: none; }
 #app { position: fixed; inset: 0; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* calm mode (Settings → Animations, or the computer's reduce-motion setting): animations finish instantly, never cancelled, so nothing is left invisible */
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; } html.calm .busy i { animation-iteration-count: infinite !important; animation-duration: .8s !important; }
 
 /* ---------- shared controls ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 700; font-size: 15px; white-space: nowrap; transition: transform .12s, background .15s, box-shadow .2s; }
@@ -111,6 +112,7 @@ input[type=text]:focus, input[type=number]:focus { border-color: var(--sun2); ou
 @keyframes rwOut { to { opacity: 0; transform: scale(1.06); } }
 @keyframes hzIn { to { opacity: 1; } }
 @keyframes fade { to { opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } }
 @keyframes sunrise { to { transform: translateY(0); } }
 @keyframes zoomIn { to { opacity: 1; transform: none; } }
 @keyframes load { to { transform: scaleX(1); } }
@@ -175,7 +177,7 @@ input[type=text]:focus, input[type=number]:focus { border-color: var(--sun2); ou
 .menu .label { padding: 8px 12px 4px; font-size: 13px; color: var(--dim); font-weight: 700; }
 
 /* ================= new canvas sheet ================= */
-.sheet-wrap { position: fixed; inset: 0; z-index: 40; background: rgba(6, 5, 10, .66); display: grid; place-items: center; padding: max(16px, var(--safe-t)) 16px max(16px, var(--safe-b)); animation: fade .2s ease forwards; opacity: 0; }
+.sheet-wrap { position: fixed; inset: 0; z-index: 40; background: rgba(6, 5, 10, .66); display: grid; place-items: center; padding: max(16px, var(--safe-t)) 16px max(16px, var(--safe-b)); animation: fadeIn .2s ease; }
 .sheet { width: min(940px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 40px 100px rgba(0,0,0,.7); overflow: hidden; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 22px; border-bottom: 1px solid var(--line); }
 .sheet-head h3 { margin: 0; font: 700 22px var(--disp); }
@@ -4222,7 +4224,7 @@ void main(){
     blend: { size: 40, strength: 0.6, hard: 0.3 },
     transform: { nearest: false, keepAspect: true, distort: false },
     picker: { sample: 'all' },
-    settings: { pressure: 'normal', fingerDraw: 'auto', handed: 'right', grid: true, colorBar: true },
+    settings: { pressure: 'normal', fingerDraw: 'auto', handed: 'right', grid: true, colorBar: true, motion: 'system' },
     quick: ['#ff0000', '#0000ff', '#00ff00', '#ff00ff', '#ffff00', '#000000', '#ffffff'],
     quickV: 2,
   };
@@ -4244,13 +4246,17 @@ void main(){
     }
   } catch (e) { /* storage unavailable: defaults */ }
 
-  S.save = U.debounce(() => {
+  const writeState = () => {
     try {
       const out = {};
       for (const k of Object.keys(S)) if (typeof S[k] !== 'function') out[k] = S[k];
       localStorage.setItem(KEY, JSON.stringify(out));
     } catch (e) { /* ignore */ }
-  }, 400);
+  };
+  S.save = U.debounce(writeState, 400);
+  S.saveNow = writeState;
+  // never lose a setting changed just before closing the app
+  window.addEventListener('pagehide', writeState);
 
   S.brush = () => S.brushes.find((b) => b.id === S.brushId) || S.brushes[0];
   S.eraser = () => S.erasers.find((b) => b.id === S.eraserId) || S.erasers[0];
@@ -8543,6 +8549,10 @@ void main(){
     c.append(seg('Finger on canvas', 'Auto: fingers draw until you use a stylus, then fingers only move and zoom.', { get: () => S.settings.fingerDraw, set: (v) => { S.settings.fingerDraw = v; }, items: [['auto', 'Auto'], ['draw', 'Draws'], ['navigate', 'Moves only']] }));
     c.append(seg('Quick color bar (top of the screen)', 'Tap a square to use it. Press and hold a square to replace, move or remove it.', { get: () => (S.settings.colorBar ? 'on' : 'off'), set: (v) => { S.settings.colorBar = v === 'on'; ED.renderQuick(); }, items: [['on', 'Show'], ['off', 'Hide']] }));
     c.append(seg('Size & opacity sliders', null, { get: () => S.settings.handed, set: (v) => { S.settings.handed = v; $('#editor').classList.toggle('ed-left-handed', v === 'left'); ED.setCursor(tool().cursor); }, items: [['right', 'Left side'], ['left', 'Right side']] }));
+    c.append(seg('Animations', HZ.APP.systemReducesMotion()
+      ? 'Your computer asks apps to reduce motion. “Always on” keeps HorizonZ’s splash, fades and slides anyway. Your art looks the same either way.'
+      : 'Interface motion: the splash, fades and slides. Your art looks the same either way.',
+      { get: () => S.settings.motion || 'system', set: (v) => { S.settings.motion = v; S.saveNow(); HZ.APP.applyMotion(); }, items: [['system', 'Follow my computer'], ['on', 'Always on'], ['off', 'Off']] }));
     ST.usage().then((u) => {
       if (!u) return;
       c.append(el('p', { style: 'margin:0;font-size:13px;color:var(--dim)', text: `Storage used on this device: ${(u.usage / 1048576).toFixed(1)} MB${ST.persistent ? '' : ' (temporary — export projects to keep them)'}` }));
@@ -10456,6 +10466,16 @@ void main(){
     }
   };
 
+  /* ---------- animations: follow the computer, always on, or off ---------- */
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  APP.systemReducesMotion = () => !!(mq && mq.matches);
+  APP.applyMotion = () => {
+    const m = (HZ.S.settings && HZ.S.settings.motion) || 'system';
+    document.documentElement.classList.toggle('calm', m === 'off' || (m === 'system' && APP.systemReducesMotion()));
+  };
+  APP.applyMotion();
+  if (mq && mq.addEventListener) mq.addEventListener('change', APP.applyMotion);
+
   /* ---------- splash ---------- */
   const runSplash = () => new Promise((resolve) => {
     const sp = $('#splash');
@@ -10467,7 +10487,7 @@ void main(){
       resolve();
     };
     sp.addEventListener('pointerdown', finish);
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = document.documentElement.classList.contains('calm');
     setTimeout(finish, reduced ? 600 : 4300);
   });
 
