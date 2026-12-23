@@ -905,6 +905,40 @@ button svg, button use { pointer-events: none; }
 .wl-opt small { color: var(--dim); font-size: 12px; line-height: 1.35; }
 .wl-mini svg { width: 100%; height: auto; display: block; border-radius: 8px; }
 
+/* timeline zoom, volume and scroll bar */
+.tl-zoom, .tl-sound { gap: 2px; }
+.tl-zr { width: 120px; accent-color: var(--accent); }
+.tl-vol { width: 84px; accent-color: #35d0a5; }
+.tl-sound[hidden] { display: none; }
+.tl-hbar { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: rgba(10,9,14,.82); border-top: 1px solid var(--line); display: none; z-index: 3; touch-action: none; cursor: pointer; }
+.tl-hbar.on { display: block; }
+.tl-hthumb { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 6px; background: #4a465c; cursor: grab; touch-action: none; }
+.tl-hthumb:hover { background: #625d78; }
+.tl-hthumb.drag { background: var(--accent); cursor: grabbing; }
+@media (pointer: coarse) { .tl-hbar { height: 18px; } .tl-hthumb { top: 3px; bottom: 3px; } }
+
+.vol-pop { position: fixed; z-index: 120; width: 240px; padding: 12px; display: grid; gap: 10px; }
+.vol-pop .vol-h { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.vol-pop .vol-h span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); }
+.vol-pop input { width: 100%; accent-color: #35d0a5; }
+.vol-pop .vol-q { display: flex; gap: 4px; }
+.vol-pop .vol-q .btn { flex: 1; padding: 0 4px; }
+
+/* submenus (File ▸ Import / Export) */
+.menu .mi-more { margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--dim); border-top: 2px solid var(--dim); transform: rotate(45deg); flex: none; margin-right: 4px; }
+.menu button.has-sub.open { background: var(--raise); }
+.menu button.has-sub.inl.open .mi-more { transform: rotate(135deg); margin-top: -4px; }
+.menu button.has-sub.open .mi-more { border-color: var(--text); }
+.sub-pop { position: fixed; z-index: 95; width: auto; min-width: 300px; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; }
+.menu .sub-inline { margin: 0 0 4px 18px; padding-left: 8px; border-left: 2px solid var(--line); }
+.menu .label.hint { text-transform: none; letter-spacing: 0; font-weight: 500; padding: 0 12px 6px 46px; margin-top: -6px; }
+
+/* update ready */
+.up-bar { position: fixed; z-index: 110; left: 50%; bottom: calc(18px + var(--safe-b, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--panel); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.55); font-weight: 600; max-width: calc(100vw - 24px); }
+.up-bar .up-dot { width: 8px; height: 8px; border-radius: 50%; background: #35d0a5; box-shadow: 0 0 0 4px rgba(53,208,165,.18); flex: none; }
+.up-bar .icon-btn { width: 34px; height: 34px; }
+.up-notes { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 8px; color: var(--mute); line-height: 1.45; }
+
 </style>
 </head>
 <body>
@@ -1415,11 +1449,12 @@ window.HZ = window.HZ || {};
   };
 
   /* ---------- in-page dialogs (alert/confirm/prompt are blocked in the frame) ---------- */
-  U.dialog = ({ title, body = '', input = null, ok = 'OK', cancel = 'Cancel', danger = false }) => new Promise((resolve) => {
+  U.dialog = ({ title, body = '', node = null, input = null, ok = 'OK', cancel = 'Cancel', danger = false }) => new Promise((resolve) => {
     const wrap = U.el('div', { class: 'modal-wrap' });
     const card = U.el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' });
     card.append(U.el('h3', { text: title }));
     if (body) card.append(U.el('p', { text: body }));
+    if (node) card.append(node);
     let field = null;
     if (input !== null) {
       field = U.el('input', { type: 'text', id: 'dlg-input', value: input, autocomplete: 'off' });
@@ -3430,6 +3465,8 @@ void main(){
 
   /* ================= pasting images as layers ================= */
   // rgba: straight-alpha Uint8ClampedArray (ImageData), placed at x,y
+  // reference layers (a video, or an image imported as Reference) help you draw but never end up in exports
+  E.isRef = (L) => !!(L && (L.video || L.refOnly));
   E.layerFromImage = (img, w, h, name = 'Pasted', at = null) => {
     const d = E.doc;
     const L = E.addLayer({ name });
@@ -4050,8 +4087,8 @@ void main(){
     const back = s.frame;
     A.stop();
     const was = s.onion.on; s.onion.on = false; onion = [];
-    // reference videos never end up in exported frames
-    const refs = E.leaves().filter((L) => L.video && L.visible);
+    // reference layers never end up in exported frames
+    const refs = E.leaves().filter((L) => E.isRef(L) && L.visible);
     refs.forEach((L) => { L.visible = false; });
     try {
       for (let f = 0; f < s.length; f++) {
@@ -5839,6 +5876,7 @@ void main(){
       if (L.fx) entry.fx = JSON.parse(JSON.stringify(L.fx));
       // video reference: the pictures live in the media store, not in the project
       if (L.video) entry.video = { asset: L.video.asset, name: L.video.name, start: L.video.start || 0 };
+      if (L.refOnly) entry.refOnly = true;
       // stroke log (lets the edges be switched after reopening)
       if (!L.anim && !L.video && HZ.R) {
         const rp = await HZ.R.saveBytes(L);
@@ -5925,6 +5963,7 @@ void main(){
       }
       const L = E.makeLayer({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), clip: le.clip, alphaLock: le.alphaLock, locked: le.locked, reference: le.reference, tag: le.tag ?? null, lockColor: le.lockColor || null, aaMode: le.aa || 'drawn' });
       if (le.role) L.role = le.role;
+      if (le.refOnly) L.refOnly = true;
       if (le.video && le.video.asset) L.video = { asset: le.video.asset, name: le.video.name || 'Video', start: le.video.start || 0, x: 0, y: 0 };
       if (le.rec && HZ.R) {
         const rb = await get(le.rec.file);
@@ -8603,8 +8642,8 @@ void main(){
       // close popovers when tapping outside
       for (const id of ['pop-color', 'pop-brushes', 'pop-menu']) {
         const p = document.getElementById(id);
-        if (!p.hidden && !p.contains(e.target) && !e.target.closest('[data-pop-anchor]')) p.hidden = true;
-        if (id === 'pop-menu' && p.hidden) U.$$('#ed-menubar button.on').forEach((b) => b.classList.remove('on'));
+        if (!p.hidden && !p.contains(e.target) && !e.target.closest('[data-pop-anchor]') && !(id === 'pop-menu' && e.target.closest('.sub-pop'))) p.hidden = true;
+        if (id === 'pop-menu' && p.hidden) { U.$$('#ed-menubar button.on').forEach((b) => b.classList.remove('on')); U.$$('.sub-pop').forEach((m) => m.remove()); }
       }
     }, true);
     $('#ed-file').addEventListener('change', async (e) => {
@@ -8667,6 +8706,7 @@ void main(){
     for (const id of ['pop-color', 'pop-brushes', 'pop-menu']) $('#' + id).hidden = true;
     clearTimeout(ED._saveT);
     if (HZ.MD) HZ.MD.closeDoc();
+    E.emit('doc-closed');
   };
 
   /* ================= tools ================= */
@@ -9021,7 +9061,7 @@ void main(){
     if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
     p.style.left = left + 'px'; p.style.top = top + 'px';
   };
-  ED.closePops = () => { for (const x of ['pop-color', 'pop-brushes', 'pop-menu']) document.getElementById(x).hidden = true; U.$$('#ed-menubar button').forEach((b) => b.classList.remove('on')); };
+  ED.closePops = () => { for (const x of ['pop-color', 'pop-brushes', 'pop-menu']) document.getElementById(x).hidden = true; U.$$('.sub-pop').forEach((m) => m.remove()); U.$$('#ed-menubar button').forEach((b) => b.classList.remove('on')); };
 
   /* ---------- brush library ---------- */
   ED.renderBrushes = () => {
@@ -9122,6 +9162,7 @@ void main(){
   ED.menuItems = (name) => {
     const FL = HZ.FL, out = [];
     const item = (label, fn, o = {}) => out.push({ label, fn, ...o });
+    const sub = (label, icon, list) => out.push({ label, icon, sub: list });
     const hr = () => out.push({ hr: true });
     const label = (t) => out.push({ label: t, heading: true });
     const L = E.active();
@@ -9131,18 +9172,28 @@ void main(){
       item('Save increment (new version)', () => ED.saveIncrement(), { icon: 'i-dup', key: 'Ctrl+Alt+S' });
       item('Versions…', () => ED.showVersions(E.doc.id), { icon: 'i-undo' });
       hr();
-      item('Import images, video or sound…', () => $('#ed-file').click(), { icon: 'i-image' });
-      item('Import video reference…', () => HZ.TL.pickFiles('video/*,.mp4,.m4v,.mov,.webm,.mkv', false), { icon: 'i-video' });
-      item('Import layers from Photoshop, Clip Studio, Krita, Procreate…', () => HZ.TL.pickFiles('.psd,.psb,.clip,.kra,.ora,.procreate', true), { icon: 'i-layers' });
+      const pick = HZ.TL.pickFiles, IMG = 'image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif', VID = 'video/*,.mp4,.m4v,.mov,.webm,.mkv';
+      sub('Import', 'i-upload', [
+        { label: 'Images…', icon: 'i-image', fn: () => pick(IMG, true) },
+        { label: 'Image sequence (one per frame)…', icon: 'i-film', fn: () => pick(IMG, true, (fs) => HZ.MD.importImageSequence(fs)) },
+        { label: 'Video…', icon: 'i-video', fn: () => pick(VID, false) },
+        { label: 'Sound…', icon: 'i-sound', fn: () => pick('audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac', true) },
+        { label: 'Reference…', icon: 'i-eye', fn: () => pick(VID + ',' + IMG, true, (fs) => HZ.MD.importReference(fs)) },
+        { hr: true },
+        { label: 'Layers from another program…', icon: 'i-layers', fn: () => pick('.psd,.psb,.clip,.kra,.ora,.procreate', true) },
+        { label: 'Photoshop, Clip Studio, Krita, Procreate, OpenRaster', hint: true },
+      ]);
       if (ST.downloads) {
-        item('Export PNG image', () => ED.exportPNG(), { icon: 'i-download' });
-        item('Export Photoshop file (.psd)', () => HZ.IO.exportPSD(), { icon: 'i-download' });
-        item('Export OpenRaster (.ora) — Krita, GIMP, MyPaint', () => HZ.IO.exportORA(), { icon: 'i-download' });
-        if (E.doc.anim.enabled) {
-          item('Export animation (MP4 / GIF / PNG frames)…', () => HZ.TL.exportDialog(), { icon: 'i-film' });
-          item('Export for Toon Boom Harmony…', () => HZ.IO.exportHarmonyFile(), { icon: 'i-film' });
-        }
-        item('Export project file (.zip)', () => ED.exportProject(), { icon: 'i-download' });
+        const ex = [
+          { label: 'PNG image', icon: 'i-image', fn: () => ED.exportPNG() },
+          { label: 'Photoshop (.psd)', icon: 'i-layers', fn: () => HZ.IO.exportPSD() },
+          { label: 'OpenRaster (.ora) — Krita, GIMP, MyPaint', icon: 'i-layers', fn: () => HZ.IO.exportORA() },
+        ];
+        if (E.doc.anim.enabled) ex.push({ hr: true },
+          { label: 'Animation (MP4, GIF, PNG frames)…', icon: 'i-film', fn: () => HZ.TL.exportDialog() },
+          { label: 'Toon Boom Harmony…', icon: 'i-film', fn: () => HZ.IO.exportHarmonyFile() });
+        ex.push({ hr: true }, { label: 'Project file (.zip)', icon: 'i-download', fn: () => ED.exportProject() });
+        sub('Export', 'i-download', ex);
       } else label('File export is not available in this view');
       hr();
       if (!HZ.APP.standalone()) item('Install HorizonZ as an app…', () => HZ.APP.install(), { icon: 'i-download' });
@@ -9209,15 +9260,64 @@ void main(){
     }
     return out;
   };
-  const buildMenu = (name) => {
-    const m = el('div', { class: 'menu', style: 'position:static;box-shadow:none;border:0;padding:0' });
-    for (const it of ED.menuItems(name)) {
+  // one row of a menu (a command, a divider, a heading, or a submenu)
+  const fillMenu = (m, items, inline) => {
+    for (const it of items) {
       if (it.hr) { m.append(el('hr')); continue; }
-      if (it.heading) { m.append(el('div', { class: 'label', text: it.label })); continue; }
-      const b = el('button', { type: 'button', disabled: !!it.disabled, html: (it.icon ? svg(it.icon) : '<i class="mi-sp"></i>') + `<span>${U.esc(it.label)}</span>` + (it.check ? '<i class="mi-check" aria-label="on"></i>' : '') + (it.key ? `<kbd>${U.esc(it.key)}</kbd>` : '') });
+      if (it.heading || it.hint) { m.append(el('div', { class: it.hint ? 'label hint' : 'label', text: it.label })); continue; }
+      const b = el('button', { type: 'button', disabled: !!it.disabled, html: (it.icon ? svg(it.icon) : '<i class="mi-sp"></i>') + `<span>${U.esc(it.label)}</span>` + (it.check ? '<i class="mi-check" aria-label="on"></i>' : '') + (it.key ? `<kbd>${U.esc(it.key)}</kbd>` : '') + (it.sub ? '<i class="mi-more" aria-hidden="true"></i>' : '') });
+      if (it.sub) {
+        b.classList.add('has-sub');
+        b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
+        if (inline) {
+          // narrow screens: the options open right under the row
+          b.classList.add('inl');
+          const box = el('div', { class: 'sub-inline', hidden: true });
+          fillMenu(box, it.sub, true);
+          b.addEventListener('click', () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden)); b.classList.toggle('open', !box.hidden); });
+          m.append(b, box);
+        } else {
+          const open = (focus) => openSub(b, it.sub, focus);
+          b.addEventListener('click', () => open(true));
+          b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(false); });
+          b.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); open(true); } });
+          m.append(b);
+        }
+        continue;
+      }
+      if (!inline) b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !b.closest('.sub-pop')) U.$$('.sub-pop').forEach((x) => x.remove()); });
       b.addEventListener('click', () => { ED.closePops(); it.fn(); });
       m.append(b);
     }
+  };
+  // desktop: a flyout next to the row
+  function openSub(row, items, focus) {
+    const cur = $('.sub-pop');
+    if (cur && cur._row === row) { if (focus) { const f = cur.querySelector('button:not(:disabled)'); f && f.focus(); } return; }
+    U.$$('.sub-pop').forEach((x) => x.remove());
+    U.$$('.has-sub.open').forEach((x) => { x.classList.remove('open'); x.setAttribute('aria-expanded', 'false'); });
+    const m = el('div', { class: 'menu menu-pop sub-pop', role: 'menu' });
+    const inner = el('div', { class: 'menu', style: 'position:static;box-shadow:none;border:0;padding:0' });
+    m.append(inner); m._row = row;
+    fillMenu(inner, items, false);
+    document.body.append(m);
+    row.classList.add('open'); row.setAttribute('aria-expanded', 'true');
+    const r = row.getBoundingClientRect(), W = m.offsetWidth, H = m.offsetHeight;
+    let x = r.right + 4;
+    if (x + W > window.innerWidth - 8) x = Math.max(8, r.left - W - 4);
+    m.style.left = x + 'px';
+    m.style.top = Math.max(8, Math.min(window.innerHeight - H - 8, r.top - 6)) + 'px';
+    m.addEventListener('keydown', (e) => {
+      const bs = U.$$('button:not(:disabled)', m), i = bs.indexOf(document.activeElement);
+      if (e.key === 'ArrowLeft' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); m.remove(); row.classList.remove('open'); row.setAttribute('aria-expanded', 'false'); row.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (bs[i - 1] || bs[bs.length - 1]).focus(); }
+    });
+    if (focus) { const f = m.querySelector('button:not(:disabled)'); f && f.focus(); }
+  }
+  const buildMenu = (name, inline = false) => {
+    const m = el('div', { class: 'menu', style: 'position:static;box-shadow:none;border:0;padding:0' });
+    fillMenu(m, ED.menuItems(name), inline);
     return m;
   };
   ED.menuTab = 'edit';
@@ -9228,7 +9328,7 @@ void main(){
     p.classList.add('menu-pop');
     const tabs = el('div', { class: 'seg menu-tabs' });
     for (const k of ED.MENUS) tabs.append(el('button', { type: 'button', text: MENU_NAMES[k], class: ED.menuTab === k ? 'on' : '', onclick: () => { ED.menuTab = k; ED.renderMenu(); } }));
-    p.append(tabs, buildMenu(ED.menuTab));
+    p.append(tabs, buildMenu(ED.menuTab, true));
   };
   ED.openMenu = (name, anchor, force = false) => {
     const p = $('#pop-menu');
@@ -9413,6 +9513,7 @@ void main(){
       info.append(el('div', { class: 'lname', text: n.name }));
       let sub;
       if (folder) { const c = E.leaves(n.children).length; sub = `Folder · ${c} layer${c === 1 ? '' : 's'}`; }
+      else if (E.isRef(n)) sub = (n.video ? 'Video reference' : 'Reference') + ' · not exported';
       else sub = `${E.BLENDS[n.blend]} · ${Math.round(n.opacity * 100)}%` + (n.anim ? ' · animation' : '') + (n.text ? ' · text' : '') + (on && d.editMask ? ' · mask' : '');
       if (folder && n.opacity < 1) sub += ` · ${Math.round(n.opacity * 100)}%`;
       info.append(el('div', { class: 'lsub', text: sub }));
@@ -9797,7 +9898,8 @@ void main(){
     if (img) { e.preventDefault(); ED.importImage(img.getAsFile()); return; }
     if (ED.clipboard) { e.preventDefault(); ED.paste(); }
   }
-  ED.importImage = async (file) => {
+  // opts.ref: the image is a reference (locked, under the drawings, never exported)
+  ED.importImage = async (file, opts = {}) => {
     try {
       const bmp = await createImageBitmap(file);
       const d = E.doc;
@@ -9809,7 +9911,19 @@ void main(){
       ctx.drawImage(bmp, 0, 0, w, h);
       const data = ctx.getImageData(0, 0, w, h).data;
       c.width = 0;
-      E.layerFromImage(data, w, h, (file.name || 'Image').replace(/\.[^.]+$/, '').slice(0, 40) || 'Image');
+      const nm = (file.name || 'Image').replace(/\.[^.]+$/, '').slice(0, 40) || 'Image';
+      if (opts.ref) {
+        let L = null;
+        E.batch('Add reference image', () => {
+          L = E.layerFromImage(data, w, h, '🖼 ' + nm);
+          if (!L) return;
+          L.refOnly = true; L.locked = true;
+          E.moveNode(L, E.doc.layers, 0);
+        });
+        if (L) { E.setActive(L.id); E.layersChanged(); U.toast('Reference added under your drawings · it stays out of exports'); }
+        return L;
+      }
+      E.layerFromImage(data, w, h, nm);
       if (s < 1) U.toast('Image was scaled down to fit the canvas');
     } catch (err) { U.toast('Could not read that image', 'warn'); }
   };
@@ -9917,7 +10031,9 @@ void main(){
     ED.busy(true);
     try {
       await U.nextFrame();
-      const blob = await ST.exportPNG();
+      const restore = HZ.IO.hideRefs();        // reference layers stay out of the picture
+      let blob;
+      try { blob = await ST.exportPNG(); } finally { restore(); }
       ED.busy(false);
       await ST.save(ST.safeName(E.doc.name) + '.png', blob);
     } catch (e) { ED.busy(false); U.toast('Export failed: ' + e.message, 'warn'); }
@@ -11730,6 +11846,432 @@ void main(){
 
 </script>
 <script>
+/* HorizonZ — video frames on demand (like a video editor): nothing is extracted on import.
+   MP4 / MOV: the file's own frame index is read (demuxed here) and frames are decoded with the browser's
+   hardware video decoder (WebCodecs) when the timeline needs them, keeping a small cache.
+   Other files or browsers: the picture is read from a hidden <video> by seeking, also on demand.
+   Frame for time t = the last frame that starts at or before t (what a player shows at that moment). */
+'use strict';
+(function (HZ) {
+  const { U } = HZ;
+  const VS = {};
+  HZ.VS = VS;
+  const THUMB_H = 30;
+
+  /* ================= MP4 / MOV demuxer ================= */
+  const fourcc = (b, p) => String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+  function boxes(b, start, end) {
+    const out = [];
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let p = start;
+    while (p + 8 <= end) {
+      let size = dv.getUint32(p), hdr = 8;
+      const type = fourcc(b, p + 4);
+      if (size === 1) { size = Number(dv.getBigUint64(p + 8)); hdr = 16; }
+      else if (size === 0) size = end - p;
+      if (size < hdr || p + size > end) break;
+      out.push({ type, start: p, body: p + hdr, end: p + size });
+      p += size;
+    }
+    return out;
+  }
+  const child = (b, box, type) => boxes(b, box.body, box.end).find((x) => x.type === type);
+  const path = (b, box, ...types) => { let x = box; for (const t of types) { x = x && child(b, x, t); } return x; };
+  const hex = (n, w = 2) => n.toString(16).padStart(w, '0');
+  function codecString(b, entry, cfg) {
+    const t = entry.type, p = cfg.body;
+    if (cfg.type === 'avcC') return `${t === 'avc3' ? 'avc3' : 'avc1'}.${hex(b[p + 1])}${hex(b[p + 2])}${hex(b[p + 3])}`;
+    if (cfg.type === 'hvcC') {
+      const x = b[p + 1], space = x >> 6, tier = (x >> 5) & 1, prof = x & 31;
+      let compat = ((b[p + 2] << 24) | (b[p + 3] << 16) | (b[p + 4] << 8) | b[p + 5]) >>> 0, rev = 0;
+      for (let i = 0; i < 32; i++) { rev = (rev << 1) | (compat & 1); compat >>>= 1; }
+      const cons = Array.from(b.subarray(p + 6, p + 12));
+      while (cons.length && cons[cons.length - 1] === 0) cons.pop();
+      return `${t === 'hev1' ? 'hev1' : 'hvc1'}.${['', 'A', 'B', 'C'][space]}${prof}.${(rev >>> 0).toString(16)}.${tier ? 'H' : 'L'}${b[p + 12]}` + cons.map((c) => '.' + c.toString(16)).join('');
+    }
+    if (cfg.type === 'vpcC') return `vp09.${String(b[p + 4]).padStart(2, '0')}.${String(b[p + 5]).padStart(2, '0')}.${String(b[p + 6] >> 4).padStart(2, '0')}`;
+    if (cfg.type === 'av1C') { const x = b[p + 1], y = b[p + 2]; const bits = (y & 0x40) ? ((y & 0x20) ? 12 : 10) : 8; return `av01.${x >> 5}.${String(x & 31).padStart(2, '0')}${(y & 0x80) ? 'H' : 'M'}.${String(bits).padStart(2, '0')}`; }
+    return null;
+  }
+  VS.demux = (b) => {
+    const moov = boxes(b, 0, b.length).find((x) => x.type === 'moov');
+    if (!moov) throw new Error('no moov');
+    return parseMoov(b, moov);
+  };
+  // big files stay on disk: only the box headers and the movie index (moov, usually < 2 MB) are read
+  VS.demuxBlob = async (blob) => {
+    let p = 0;
+    while (p + 8 <= blob.size) {
+      const h = new Uint8Array(await blob.slice(p, p + 16).arrayBuffer());
+      const dv = new DataView(h.buffer);
+      let size = dv.getUint32(0), hdr = 8;
+      const type = fourcc(h, 4);
+      if (size === 1) { size = Number(dv.getBigUint64(8)); hdr = 16; } else if (size === 0) size = blob.size - p;
+      if (size < hdr) break;
+      if (type === 'moov') {
+        if (size > 256 * 1024 * 1024) throw new Error('index too big');
+        const b = new Uint8Array(await blob.slice(p, p + size).arrayBuffer());
+        return parseMoov(b, { type, start: 0, body: hdr, end: b.length });
+      }
+      p += size;
+    }
+    throw new Error('no moov');
+  };
+  function parseMoov(b, moov) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const mvhd = child(b, moov, 'mvhd');
+    const movieTs = mvhd ? (b[mvhd.body] === 1 ? dv.getUint32(mvhd.body + 20) : dv.getUint32(mvhd.body + 12)) : 1000;
+    for (const trak of boxes(b, moov.body, moov.end).filter((x) => x.type === 'trak')) {
+      const hdlr = path(b, trak, 'mdia', 'hdlr');
+      if (!hdlr || fourcc(b, hdlr.body + 8) !== 'vide') continue;
+      const mdhd = path(b, trak, 'mdia', 'mdhd');
+      const ts = b[mdhd.body] === 1 ? dv.getUint32(mdhd.body + 20) : dv.getUint32(mdhd.body + 12);
+      const stbl = path(b, trak, 'mdia', 'minf', 'stbl');
+      const stsd = child(b, stbl, 'stsd');
+      const entry = boxes(b, stsd.body + 8, stsd.end)[0];
+      const width = dv.getUint16(entry.body + 24), height = dv.getUint16(entry.body + 26);
+      const cfg = boxes(b, entry.body + 78, entry.end).find((x) => ['avcC', 'hvcC', 'vpcC', 'av1C'].includes(x.type));
+      if (!cfg) throw new Error('unsupported video codec ' + entry.type);
+      const codec = codecString(b, entry, cfg);
+      // vpcC / av1C carry no decoder description for WebCodecs; avcC / hvcC do (the box payload)
+      const description = cfg.type === 'avcC' || cfg.type === 'hvcC' ? b.slice(cfg.body, cfg.end) : undefined;
+      // rotation from the track matrix (phones)
+      const tkhd = child(b, trak, 'tkhd');
+      let rotation = 0;
+      if (tkhd) {
+        const mo = tkhd.body + (b[tkhd.body] === 1 ? 52 : 40);
+        const a = dv.getInt32(mo), bb = dv.getInt32(mo + 4);
+        if (a === 0 && bb > 0) rotation = 90; else if (a === 0 && bb < 0) rotation = 270; else if (a < 0) rotation = 180;
+      }
+      // sample tables
+      const tab = (name) => child(b, stbl, name);
+      const stts = tab('stts'), ctts = tab('ctts'), stss = tab('stss'), stsz = tab('stsz'), stsc = tab('stsc'), stco = tab('stco') || tab('co64');
+      const n = dv.getUint32(stsz.body + 8), fixed = dv.getUint32(stsz.body + 4);
+      const sizes = new Array(n);
+      for (let i = 0; i < n; i++) sizes[i] = fixed || dv.getUint32(stsz.body + 12 + i * 4);
+      const dts = new Array(n);
+      { let k = 0, t = 0; const cnt = dv.getUint32(stts.body + 4); for (let e = 0; e < cnt; e++) { const c = dv.getUint32(stts.body + 8 + e * 8), d = dv.getUint32(stts.body + 12 + e * 8); for (let j = 0; j < c && k < n; j++) { dts[k++] = t; t += d; } } while (k < n) dts[k++] = t; }
+      const cto = new Array(n).fill(0);
+      if (ctts) { const v1 = b[ctts.body] === 1; let k = 0; const cnt = dv.getUint32(ctts.body + 4); for (let e = 0; e < cnt; e++) { const c = dv.getUint32(ctts.body + 8 + e * 8), o = v1 ? dv.getInt32(ctts.body + 12 + e * 8) : dv.getUint32(ctts.body + 12 + e * 8); for (let j = 0; j < c && k < n; j++) cto[k++] = o; } }
+      const key = new Uint8Array(n);
+      if (stss) { const cnt = dv.getUint32(stss.body + 4); for (let e = 0; e < cnt; e++) { const s = dv.getUint32(stss.body + 8 + e * 4) - 1; if (s >= 0 && s < n) key[s] = 1; } }
+      else key.fill(1);
+      const co64 = stco.type === 'co64', chunks = dv.getUint32(stco.body + 4);
+      const chunkOff = (c) => (co64 ? Number(dv.getBigUint64(stco.body + 8 + c * 8)) : dv.getUint32(stco.body + 8 + c * 4));
+      const offsets = new Array(n);
+      { const ent = dv.getUint32(stsc.body + 4); let s = 0;
+        for (let e = 0; e < ent; e++) {
+          const first = dv.getUint32(stsc.body + 8 + e * 12) - 1, per = dv.getUint32(stsc.body + 12 + e * 12);
+          const last = e + 1 < ent ? dv.getUint32(stsc.body + 8 + (e + 1) * 12) - 1 : chunks;
+          for (let c = first; c < last && s < n; c++) { let o = chunkOff(c); for (let j = 0; j < per && s < n; j++) { offsets[s] = o; o += sizes[s]; s++; } }
+        } }
+      // edit list: where presentation starts
+      let shift = 0;
+      const elst = path(b, trak, 'edts', 'elst');
+      if (elst) {
+        const v1 = b[elst.body] === 1, cnt = dv.getUint32(elst.body + 4);
+        let empty = 0, media = null;
+        for (let e = 0; e < cnt; e++) {
+          const o = elst.body + 8 + e * (v1 ? 20 : 12);
+          const dur = v1 ? Number(dv.getBigUint64(o)) : dv.getUint32(o);
+          const mt = v1 ? Number(dv.getBigInt64(o + 8)) : dv.getInt32(o + 4);
+          if (mt === -1) { if (media === null) empty += dur; } else if (media === null) media = mt;
+        }
+        shift = empty / movieTs - (media || 0) / ts;
+      }
+      const samples = new Array(n);
+      for (let i = 0; i < n; i++) samples[i] = { off: offsets[i], size: sizes[i], key: key[i] === 1, pts: (dts[i] + cto[i]) / ts + shift, dur: (i + 1 < n ? dts[i + 1] - dts[i] : (n > 1 ? dts[n - 1] - dts[n - 2] : ts / 30)) / ts };
+      return { codec, description, width, height, rotation, samples };
+    }
+    throw new Error('no video track');
+  }
+
+  /* ================= reading parts of a big file ================= */
+  // keeps a few 4 MB pieces in memory; frames next to each other are usually in the same piece
+  const PIECE = 4 * 1024 * 1024;
+  class BlobReader {
+    constructor(blob, keep = 6) { this.blob = blob; this.keep = keep; this.pieces = new Map(); }
+    piece(i) {
+      let pr = this.pieces.get(i);
+      if (pr) { this.pieces.delete(i); this.pieces.set(i, pr); return pr; }
+      pr = this.blob.slice(i * PIECE, Math.min(this.blob.size, (i + 1) * PIECE)).arrayBuffer().then((ab) => { const u = new Uint8Array(ab); pr.ready = u; return u; });
+      this.pieces.set(i, pr);
+      while (this.pieces.size > this.keep) this.pieces.delete(this.pieces.keys().next().value);
+      return pr;
+    }
+    // bytes [off, off+len) right away if already in memory, else null
+    now(off, len) {
+      const i = Math.floor(off / PIECE), j = Math.floor((off + len - 1) / PIECE);
+      if (i !== j) return null;
+      const pr = this.pieces.get(i);
+      return pr && pr.ready ? pr.ready.subarray(off - i * PIECE, off - i * PIECE + len) : null;
+    }
+    async read(off, len) {
+      const i = Math.floor(off / PIECE), j = Math.floor((off + len - 1) / PIECE);
+      if (i === j) { const u = await this.piece(i); return u.subarray(off - i * PIECE, off - i * PIECE + len); }
+      if (len > PIECE * 2) return new Uint8Array(await this.blob.slice(off, off + len).arrayBuffer());
+      const out = new Uint8Array(len);
+      for (let k = i; k <= j; k++) {
+        const u = await this.piece(k), base = k * PIECE;
+        const a = Math.max(off, base), z = Math.min(off + len, base + u.length);
+        out.set(u.subarray(a - base, z - base), a - off);
+      }
+      return out;
+    }
+  }
+
+  /* ================= WebCodecs source ================= */
+  const CACHE = 24;
+  class CodecSource {
+    constructor(blob, dm, fw, fh) {
+      this.blob = blob; this.rd = new BlobReader(blob); this.dm = dm; this.fw = fw; this.fh = fh;
+      const s = dm.samples;
+      // presentation order
+      this.pres = s.map((x, d) => ({ t: x.pts, d })).sort((a, b) => a.t - b.t);
+      this.byTs = new Map(this.pres.map((x, p) => [Math.round(s[x.d].pts * 1e6), p]));
+      this.keys = []; s.forEach((x, i) => { if (x.key) this.keys.push(i); });
+      const last = this.pres[this.pres.length - 1];
+      this.t0 = this.pres[0].t;
+      this.duration = last.t + s[last.d].dur;
+      this.cache = new Map(); this.waiters = new Map();
+      this.dec = null; this.next = 0; this.outSince = new Set(); this.chain = Promise.resolve(); this.epoch = 0;
+      this.thumbs = []; this.thumbDone = false;
+      this.kind = 'codec';
+    }
+    config() { const c = { codec: this.dm.codec, codedWidth: this.dm.width, codedHeight: this.dm.height, optimizeForLatency: true }; if (this.dm.description) c.description = this.dm.description; return c; }
+    static async create(blob, fw, fh) {
+      if (typeof VideoDecoder === 'undefined') return null;
+      let dm;
+      try { dm = await VS.demuxBlob(blob); } catch (e) { return null; }
+      if (!dm.codec || !dm.samples.length) return null;
+      const src = new CodecSource(blob, dm, fw, fh);
+      try { const r = await VideoDecoder.isConfigSupported(src.config()); if (!r || !r.supported) return null; } catch (e) { return null; }
+      return src;
+    }
+    // index of the frame on screen at time t
+    indexAt(t) {
+      const P = this.pres; let lo = 0, hi = P.length - 1;
+      if (t <= P[0].t) return 0;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].t <= t + 1e-4) lo = m; else hi = m - 1; }
+      return lo;
+    }
+    // the encoded frame d (reads it from the file when it isn't in memory yet)
+    async chunk(d, rd = this.rd) {
+      const x = this.dm.samples[d];
+      const data = rd.now(x.off, x.size) || await rd.read(x.off, x.size);
+      return new EncodedVideoChunk({ type: x.key ? 'key' : 'delta', timestamp: Math.round(x.pts * 1e6), duration: Math.round(x.dur * 1e6), data });
+    }
+    restart(k) {
+      try { if (this.dec && this.dec.state !== 'closed') this.dec.close(); } catch (e) { }
+      this.dec = new VideoDecoder({ output: (f) => this.onFrame(f), error: (e) => { this.failed = e; this.wakeAll(); } });
+      this.dec.configure(this.config());
+      this.next = k; this.outSince = new Set(); this.flushed = false;
+    }
+    convert(frame) {
+      const { fw, fh } = this, rot = this.dm.rotation;
+      // some browsers can't resize a video frame directly: draw it on a canvas instead
+      if (!rot && !this.viaCanvas) return createImageBitmap(frame, { resizeWidth: fw, resizeHeight: fh, resizeQuality: 'medium' }).catch(() => { this.viaCanvas = true; return this.convert(frame); });
+      const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(fw, fh) : Object.assign(document.createElement('canvas'), { width: fw, height: fh });
+      const ctx = c.getContext('2d');
+      ctx.translate(fw / 2, fh / 2); ctx.rotate(rot * Math.PI / 180);
+      const sw = rot % 180 ? fh : fw, sh = rot % 180 ? fw : fh;
+      ctx.drawImage(frame, -sw / 2, -sh / 2, sw, sh);
+      return createImageBitmap(c);
+    }
+    onFrame(frame) {
+      const p = this.byTs.get(frame.timestamp);
+      if (p === undefined) { frame.close(); return; }
+      this.outSince.add(p);
+      const keep = this.want === undefined || (p >= this.want - 2 && p <= this.want + CACHE - 4);
+      if (keep && !this.cache.has(p)) {
+        const pr = this.convert(frame).catch(() => null).finally(() => frame.close());
+        this.put(p, pr);
+      } else frame.close();
+      const w = this.waiters.get(p);
+      if (w) { this.waiters.delete(p); w(this.cache.get(p) || null); }
+    }
+    put(p, pr) {
+      this.cache.set(p, pr);
+      while (this.cache.size > CACHE) {
+        const [k, old] = this.cache.entries().next().value;
+        this.cache.delete(k); old.then((b) => b && b.close && b.close());
+      }
+    }
+    wakeAll() { for (const w of this.waiters.values()) w(null); this.waiters.clear(); }
+    // the picture for frame p (Promise<ImageBitmap|null>)
+    // ahead: while playing, keep decoding this many frames past p so the next frames are ready
+    get(p, ahead = 0) {
+      const c = this.cache.get(p);
+      if (c) { this.cache.delete(p); this.cache.set(p, c); if (ahead) this.runAhead(p, ahead); return c; }
+      const job = this.chain.then(() => this.decodeTo(p, ahead));
+      this.chain = job.catch(() => null);
+      return job;
+    }
+    // cached frame, but the frames after it aren't decoded yet: continue the decoder in the background
+    runAhead(p, ahead) {
+      const goal = Math.min(this.pres.length - 1, p + ahead);
+      if (this.cache.has(goal) || this.busy) return;
+      this.chain = this.chain.then(() => (this.cache.has(goal) ? null : this.decodeTo(goal, 0, true))).catch(() => null);
+    }
+    async decodeTo(p, ahead = 0, quiet = false) {
+      if (this.cache.has(p) && !ahead) return this.cache.get(p);
+      const d = this.pres[p].d;
+      const k = this.keys[Math.max(0, lowerKey(this.keys, d))];
+      if (!quiet) this.want = p;
+      if (this.cache.has(p)) { this.busy = false; return this.cache.get(p); }
+      // keep going forward when the frame is ahead in the same run; start again at its keyframe otherwise
+      const passed = d < this.next && this.outSince.has(p);
+      if (!this.dec || this.dec.state === 'closed' || this.failed || passed || k > this.next || this.flushed) { this.failed = null; this.restart(k); }
+      const got = new Promise((res) => this.waiters.set(p, res));
+      const epoch = ++this.epoch;
+      // decode-order position to reach before stopping (the frame itself, plus the look-ahead)
+      const stopAt = ahead ? Math.min(this.dm.samples.length, this.pres[Math.min(this.pres.length - 1, p + ahead)].d + 1) : 0;
+      this.busy = true;
+      const pump = async () => {
+        while ((this.waiters.has(p) || this.next < stopAt) && !this.failed && epoch === this.epoch) {
+          if (this.next < this.dm.samples.length) {
+            if (this.dec.decodeQueueSize > 6) { await new Promise((r) => setTimeout(r, 1)); continue; }
+            const dec = this.dec, idx = this.next, ch = await this.chunk(idx);
+            // a newer request took over (or restarted the decoder) while the bytes were read: let it continue
+            if (epoch !== this.epoch || dec !== this.dec || dec.state !== 'configured' || this.next !== idx) break;
+            dec.decode(ch); this.next = idx + 1;
+          } else { this.flushed = true; try { await this.dec.flush(); } catch (e) { } break; }
+          if (this.next % 4 === 0) await new Promise((r) => setTimeout(r, 0));
+        }
+        const w = this.waiters.get(p); if (w) { this.waiters.delete(p); w(this.cache.get(p) || null); }
+        if (epoch === this.epoch) this.busy = false;
+      };
+      if (ahead) { pump(); return got; }      // answer as soon as the frame is out; the look-ahead goes on
+      await pump();
+      return got;
+    }
+    frameAt(t, ahead = 0) { return this.get(this.indexAt(t), ahead); }
+    prefetch() { }
+    // small pictures for the timeline: one pass with a second decoder, in the background
+    async makeThumbs(onProgress) {
+      const tw = Math.max(1, Math.round(THUMB_H * this.fw / this.fh));
+      const make = (f) => { const p = this.byTs.get(f.timestamp); if (p === undefined || this.thumbs[p] || this.closed) { f.close(); return; } createImageBitmap(f, { resizeWidth: tw, resizeHeight: THUMB_H, resizeQuality: 'low' }).then((b) => { if (this.closed) b.close(); else this.thumbs[p] = b; }, () => { }).finally(() => f.close()); };
+      const dec = new VideoDecoder({ output: make, error: () => { } });
+      const rd = new BlobReader(this.blob, 3), n = this.dm.samples.length;
+      const feed = async (i) => { while (dec.decodeQueueSize > 8) await new Promise((r) => setTimeout(r, 2)); const ch = await this.chunk(i, rd); if (!this.closed) dec.decode(ch); };
+      try {
+        dec.configure(this.config());
+        // pass 1: keyframes only (each decodes on its own) — the whole strip is covered within seconds
+        for (let j = 0; j < this.keys.length && !this.closed; j++) {
+          await feed(this.keys[j]);
+          if (j % 8 === 7 || j === this.keys.length - 1) { await dec.flush(); onProgress && onProgress(); }
+        }
+        // pass 2: every frame, so close zoom shows the exact pictures
+        for (let i = 0; i < n && !this.closed; i++) {
+          await feed(i);
+          if (i % 30 === 29) { await new Promise((r) => setTimeout(r, 0)); onProgress && onProgress(); }
+        }
+        await dec.flush();
+      } catch (e) { /* thumbnails are optional */ }
+      try { dec.close(); } catch (e) { }
+      this.thumbDone = true; onProgress && onProgress();
+    }
+    thumbAt(t) { const p = this.indexAt(t); for (let q = p; q >= Math.max(0, p - 120); q--) if (this.thumbs[q]) return this.thumbs[q]; return null; }
+    close() {
+      this.closed = true;
+      try { if (this.dec && this.dec.state !== 'closed') this.dec.close(); } catch (e) { }
+      for (const pr of this.cache.values()) pr.then((b) => b && b.close && b.close());
+      this.cache.clear(); this.wakeAll();
+      for (const b of this.thumbs) if (b && b.close) b.close();
+      this.thumbs = [];
+    }
+  }
+  const lowerKey = (keys, d) => { let lo = 0, hi = keys.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (keys[m] <= d) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+
+  /* ================= <video> source (other formats / browsers without WebCodecs) ================= */
+  class SeekSource {
+    constructor(blob, fw, fh) { this.blob = blob; this.fw = fw; this.fh = fh; this.cache = new Map(); this.chain = Promise.resolve(); this.thumbs = new Map(); this.kind = 'seek'; }
+    static async create(blob, fw, fh) {
+      const s = new SeekSource(blob, fw, fh);
+      s.v = await VS.openVideo(blob);
+      s.duration = s.v.duration; s.t0 = 0;
+      s.c = document.createElement('canvas'); s.c.width = fw; s.c.height = fh; s.ctx = s.c.getContext('2d', { alpha: false });
+      return s;
+    }
+    key(t) { return Math.round(t * 1000); }
+    frameAt(t) {
+      const k = this.key(t), c = this.cache.get(k);
+      if (c) return c;
+      const job = this.chain.then(async () => {
+        if (this.closed) return null;
+        await VS.seek(this.v, Math.min(this.duration - 0.0005, t + 0.0015));
+        this.ctx.drawImage(this.v, 0, 0, this.fw, this.fh);
+        return createImageBitmap(this.c);
+      }).catch(() => null);
+      this.chain = job;
+      this.cache.set(k, job);
+      while (this.cache.size > CACHE) { const [kk, old] = this.cache.entries().next().value; this.cache.delete(kk); old.then((b) => b && b.close && b.close()); }
+      return job;
+    }
+    prefetch() { }
+    // one small picture per second, made with a second hidden video
+    async makeThumbs(onProgress) {
+      let v2;
+      try {
+        v2 = await VS.openVideo(this.blob);
+        const tw = Math.max(1, Math.round(THUMB_H * this.fw / this.fh));
+        const c = document.createElement('canvas'); c.width = tw; c.height = THUMB_H;
+        const ctx = c.getContext('2d', { alpha: false });
+        for (let s = 0; s < Math.ceil(this.duration) && !this.closed; s++) {
+          await VS.seek(v2, Math.min(this.duration - 0.0005, s + 0.0015));
+          ctx.drawImage(v2, 0, 0, tw, THUMB_H);
+          this.thumbs.set(s, await createImageBitmap(c));
+          if (s % 5 === 4) onProgress && onProgress();
+        }
+      } catch (e) { }
+      if (v2) VS.closeVideo(v2);
+      this.thumbDone = true; onProgress && onProgress();
+    }
+    thumbAt(t) { for (let s = Math.floor(t); s >= 0; s--) if (this.thumbs.has(s)) return this.thumbs.get(s); return null; }
+    close() { this.closed = true; VS.closeVideo(this.v); for (const pr of this.cache.values()) pr.then((b) => b && b.close && b.close()); this.cache.clear(); }
+  }
+
+  /* ================= shared <video> helpers ================= */
+  const once = (node, ok, bad = 'error', ms = 15000) => new Promise((res, rej) => {
+    const t = setTimeout(() => { cleanup(); rej(new Error('timeout')); }, ms);
+    const a = () => { cleanup(); res(); }, b = () => { cleanup(); rej(new Error('unreadable')); };
+    const cleanup = () => { clearTimeout(t); node.removeEventListener(ok, a); node.removeEventListener(bad, b); };
+    node.addEventListener(ok, a); node.addEventListener(bad, b);
+  });
+  VS.openVideo = async (blob) => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    const url = URL.createObjectURL(blob);
+    v.src = url;
+    try { await once(v, 'loadeddata'); } catch (e) { URL.revokeObjectURL(url); throw new Error('This browser can’t read that video. MP4 (H.264) and WebM work everywhere.'); }
+    if (!(v.videoWidth > 0) || !isFinite(v.duration) || v.duration <= 0) { URL.revokeObjectURL(url); throw new Error('That file has no readable video picture'); }
+    v._url = url;
+    return v;
+  };
+  VS.closeVideo = (v) => { try { v.removeAttribute('src'); v.load(); } catch (e) { } if (v._url) URL.revokeObjectURL(v._url); };
+  VS.seek = async (v, t) => {
+    if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2) return;
+    v.currentTime = t;
+    await once(v, 'seeked', 'error', 8000);
+  };
+  // best available source for a video file
+  VS.open = async (blob, type, fw, fh) => {
+    if (!(blob instanceof Blob)) blob = new Blob([blob], { type: type || 'video/mp4' });
+    const fast = await CodecSource.create(blob, fw, fh);
+    if (fast) {
+      // make sure this browser really gives pictures (first frame) before relying on it
+      let ok = null;
+      try { ok = await Promise.race([fast.frameAt(fast.t0), new Promise((r) => setTimeout(() => r(null), 8000))]); } catch (e) { ok = null; }
+      if (ok) return fast;
+      fast.close();
+    }
+    return SeekSource.create(blob, fw, fh);
+  };
+})(window.HZ);
+
+</script>
+<script>
 /* HorizonZ — reference media in the timeline.
    Video: imported as a locked "video reference" layer that steps frame-accurately at the animation's FPS
    (frame N shows exactly what the video shows at N / fps seconds), so timing can be judged against it.
@@ -11749,79 +12291,26 @@ void main(){
   MD.isVideo = (f) => /^video\//.test(f.type || '') || MD.VIDEO.test(f.name || '');
   MD.isAudio = (f) => (/^audio\//.test(f.type || '') && !MD.VIDEO.test(f.name || '')) || MD.AUDIO.test(f.name || '');
   MD.MAX_SIDE = 1920;          // reference frames never need to be bigger than this
-  const JPEG_Q = 0.85;
-  const THUMB_H = 30;
 
   /* ================= runtime cache per asset ================= */
-  // asset id -> { id, name, meta: { vw, vh, dur, type }, frames: { fps, list, thumbs, fw, fh, count } | null, audio: AudioBuffer | null, peaks: { fps, bins, data } | null }
+  // asset id -> { id, name, meta: { vw, vh, dur }, blob (the file, read in parts), src (frame source), audio: AudioBuffer | null, peaks }
   const assets = new Map();
   MD.asset = (id) => assets.get(id) || null;
   const fileKey = (id) => 'file/' + id;
-  const framesKey = (id, fps, fw, fh) => `frames/${id}/${fps}/${fw}x${fh}`;
 
   MD.layers = () => (E.doc ? E.leaves().filter((L) => L.video) : []);
   MD.sounds = () => (E.doc && E.doc.anim && Array.isArray(E.doc.anim.sounds) ? E.doc.anim.sounds : []);
   const fps = () => (E.doc && E.doc.anim ? E.doc.anim.fps : 24);
 
   /* ================= reading a video ================= */
-  const once = (node, ok, bad = 'error', ms = 15000) => new Promise((res, rej) => {
-    const t = setTimeout(() => { cleanup(); rej(new Error('timeout')); }, ms);
-    const a = () => { cleanup(); res(); }, b = () => { cleanup(); rej(new Error('unreadable')); };
-    const cleanup = () => { clearTimeout(t); node.removeEventListener(ok, a); node.removeEventListener(bad, b); };
-    node.addEventListener(ok, a); node.addEventListener(bad, b);
-  });
-  const openVideo = async (blob) => {
-    const v = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
-    v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    const url = URL.createObjectURL(blob);
-    v.src = url;
-    try { await once(v, 'loadeddata'); } catch (e) { URL.revokeObjectURL(url); throw new Error('This browser can’t read that video. MP4 (H.264) and WebM work everywhere.'); }
-    if (!(v.videoWidth > 0) || !isFinite(v.duration) || v.duration <= 0) { URL.revokeObjectURL(url); throw new Error('That file has no readable video picture'); }
-    v._url = url;
-    return v;
-  };
-  const closeVideo = (v) => { try { v.removeAttribute('src'); v.load(); } catch (e) { } if (v._url) URL.revokeObjectURL(v._url); };
-  const seek = async (v, t) => {
-    if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2) return;
-    v.currentTime = t;
-    await once(v, 'seeked', 'error', 8000);
-  };
-  // size the reference frames: fit inside the canvas, never larger than MAX_SIDE
+  const openVideo = (blob) => HZ.VS.openVideo(blob);
+  const closeVideo = (v) => HZ.VS.closeVideo(v);
+  // size of the pictures: fit inside the canvas, never larger than MAX_SIDE
   const fitSize = (vw, vh) => {
     const d = E.doc;
     const sc = Math.min(d.w / vw, d.h / vh, MD.MAX_SIDE / Math.max(vw, vh));
-    return { fw: Math.max(2, Math.round(vw * sc)), fh: Math.max(2, Math.round(vh * sc)) };
+    return { fw: Math.max(2, Math.round(vw * sc / 2) * 2), fh: Math.max(2, Math.round(vh * sc / 2) * 2) };
   };
-  // sample the video at the animation's frame rate: frame i = the picture shown at i / fps seconds
-  async function sampleFrames(blob, rate, fw, fh, prog) {
-    const v = await openVideo(blob);
-    try {
-      const dur = v.duration;
-      const count = Math.max(1, Math.ceil(dur * rate - 1e-6));
-      const c = document.createElement('canvas'); c.width = fw; c.height = fh;
-      const ctx = c.getContext('2d', { alpha: false });
-      const tw = Math.max(1, Math.round(THUMB_H * fw / fh));
-      const tc = document.createElement('canvas'); tc.width = tw; tc.height = THUMB_H;
-      const tctx = tc.getContext('2d', { alpha: false });
-      const list = new Array(count), thumbs = new Array(count);
-      const pending = [];
-      for (let i = 0; i < count; i++) {
-        if (prog && prog.cancelled) throw new Error('cancelled');
-        // a hair past the frame's start so float rounding never lands on the previous picture
-        await seek(v, Math.min(dur - 0.0005, i / rate + 0.0015));
-        ctx.drawImage(v, 0, 0, fw, fh);
-        tctx.drawImage(c, 0, 0, tw, THUMB_H);
-        const j = i;
-        pending.push(new Promise((r) => c.toBlob(r, 'image/jpeg', JPEG_Q)).then(async (b) => { list[j] = new Uint8Array(await b.arrayBuffer()); }));
-        pending.push(new Promise((r) => tc.toBlob(r, 'image/jpeg', 0.7)).then(async (b) => { thumbs[j] = new Uint8Array(await b.arrayBuffer()); }));
-        if (pending.length > 24) await Promise.all(pending.splice(0));
-        if (prog) prog.set((i + 1) / count, `Frame ${i + 1} of ${count}`);
-      }
-      await Promise.all(pending);
-      return { fps: rate, list, thumbs, fw, fh, count, dur };
-    } finally { closeVideo(v); }
-  }
 
   /* ================= audio ================= */
   let actx = null;
@@ -11829,10 +12318,22 @@ void main(){
     if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); }
     return actx;
   };
-  const decodeAudio = async (bytes) => {
-    const c = ac(); if (!c) return null;
-    const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  // everything you hear goes through one master volume (the monitor level; tracks keep their own volume)
+  let masterNode = null;
+  const master = () => {
+    const c = ac();
+    if (!masterNode) { masterNode = c.createGain(); masterNode.gain.value = MD.masterVolume(); masterNode.connect(c.destination); }
+    return masterNode;
+  };
+  MD.masterVolume = () => { const v = S.settings.volume; return typeof v === 'number' ? v : 0.8; };
+  MD.setMasterVolume = (v) => { S.settings.volume = U.clamp(v, 0, 1); S.save(); if (masterNode) masterNode.gain.setTargetAtTime(S.settings.volume, ac().currentTime, 0.02); };
+  // media records keep the file as a Blob (stored on disk by the browser, read in parts); old ones had bytes
+  const blobOf = (rec) => (rec.blob instanceof Blob ? rec.blob : rec.bytes ? new Blob([rec.bytes], { type: rec.type || '' }) : null);
+  MD.blobOf = blobOf;
+  const decodeAudio = async (blob) => {
+    const c = ac(); if (!c || !blob) return null;
     try {
+      const buf = await blob.arrayBuffer();
       return await new Promise((res, rej) => { const p = c.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
     } catch (e) { return null; }
   };
@@ -11861,36 +12362,31 @@ void main(){
   /* ================= loading assets for the open canvas ================= */
   async function loadFile(id) {
     let a = assets.get(id);
-    if (a && a.bytes) return a;
+    if (a && a.blob) return a;
     const rec = await ST.get('media', fileKey(id));
     if (!rec) return null;
-    a = a || { id, name: rec.name, meta: rec.meta || {}, frames: null, audio: null, peaks: null };
-    a.bytes = rec.bytes; a.type = rec.type; a.name = rec.name; a.meta = rec.meta || a.meta;
+    a = a || { id, name: rec.name, meta: rec.meta || {}, src: null, audio: null, peaks: null };
+    a.blob = blobOf(rec); a.type = rec.type; a.name = rec.name; a.meta = rec.meta || a.meta;
     assets.set(id, a);
     return a;
   }
-  // make sure a video asset has frames at the current fps (from storage, or sampled again)
-  async function ensureFrames(id, interactive = true) {
+  // the video's frame source (decodes on demand; nothing is prepared ahead)
+  async function ensureSource(id) {
     const a = await loadFile(id);
     if (!a || !a.meta || !a.meta.vw) return null;
-    const rate = fps();
     const { fw, fh } = fitSize(a.meta.vw, a.meta.vh);
-    if (a.frames && a.frames.fps === rate && a.frames.fw === fw) return a;
-    const key = framesKey(id, rate, fw, fh);
-    const stored = await ST.get('media', key);
-    if (stored) { a.frames = { ...stored, thumbBmps: [] }; return a; }
-    const prog = interactive ? U.progress({ title: 'Preparing video reference', body: `Lining up “${a.name}” with ${rate} fps so every frame matches the timeline.` }) : null;
-    try {
-      const fr = await sampleFrames(new Blob([a.bytes], { type: a.type || 'video/mp4' }), rate, fw, fh, prog);
-      await ST.put('media', { id: key, asset: id, ...fr });
-      a.frames = { ...fr, thumbBmps: [] };
-      return a;
-    } finally { if (prog) prog.close(); }
+    if (a.src && a.src.fw === fw && a.src.fh === fh) return a;
+    if (a.src) a.src.close();
+    a.src = await HZ.VS.open(a.blob, a.type, fw, fh);
+    a.src.makeThumbs(refreshSoon);
+    // older versions stored a picture of every frame: free that space
+    ST.keysPrefix('media', 'frames/' + id + '/').then((ks) => ks.forEach((k) => ST.del('media', k))).catch(() => { });
+    return a;
   }
   async function ensureAudio(id) {
     const a = await loadFile(id);
     if (!a) return null;
-    if (!a.audio && !a.noAudio) { a.audio = await decodeAudio(a.bytes); if (!a.audio) a.noAudio = true; }
+    if (!a.audio && !a.noAudio) { a.audio = await decodeAudio(a.blob); if (!a.audio) a.noAudio = true; }
     return a.audio ? a : null;
   }
   MD.openDoc = async () => {
@@ -11900,7 +12396,7 @@ void main(){
     if (!ls.length && !snds.length) return;
     for (const L of ls) {
       L._vShown = undefined;
-      try { await ensureFrames(L.video.asset, true); } catch (e) { if (e.message !== 'cancelled') U.toast(`Video reference “${L.video.name}” is missing or unreadable`, 'warn'); }
+      try { if (!(await ensureSource(L.video.asset))) throw new Error('missing'); } catch (e) { U.toast(`Video reference “${L.video.name}” is missing or unreadable`, 'warn'); }
     }
     for (const s of snds) { try { await ensureAudio(s.asset); } catch (e) { } }
     refresh();
@@ -11908,71 +12404,69 @@ void main(){
   };
   MD.closeDoc = () => {
     stopAll();
-    for (const a of assets.values()) { a.bytes = null; a.frames = null; a.audio = null; a.peaks = null; a.noAudio = false; }
+    for (const a of assets.values()) { if (a.src) a.src.close(); a.src = null; a.blob = null; a.audio = null; a.peaks = null; a.noAudio = false; }
     assets.clear();
-    for (const p of bmpCache.values()) p.then((b) => b && b.close && b.close()).catch(() => { });
-    bmpCache.clear();
   };
-  // the animation's fps changed: sample the videos again
+  // the animation's fps changed: nothing to redo for video (it's read by time); waveforms re-bin
   MD.fpsChanged = async () => {
     for (const a of assets.values()) a.peaks = null;
-    for (const L of MD.layers()) { L._vShown = undefined; try { await ensureFrames(L.video.asset, true); } catch (e) { } }
+    for (const L of MD.layers()) L._vShown = undefined;
     refresh(); MD.update();
   };
   const refresh = () => { if (HZ.TL) HZ.TL.render(); };
 
   /* ================= showing the right picture ================= */
-  const bmpCache = new Map();   // "asset:fps:i" -> Promise<ImageBitmap>
-  const frameBitmap = (a, i) => {
-    const key = a.id + ':' + a.frames.fps + ':' + i;
-    let p = bmpCache.get(key);
-    if (p) { bmpCache.delete(key); bmpCache.set(key, p); return p; }
-    p = createImageBitmap(new Blob([a.frames.list[i]], { type: 'image/jpeg' })).catch(() => null);
-    bmpCache.set(key, p);
-    while (bmpCache.size > 36) {
-      const [k, old] = bmpCache.entries().next().value;
-      bmpCache.delete(k);
-      old.then((b) => b && b.close && b.close());
-    }
-    return p;
-  };
-  // small picture for the timeline strip (decoded once, kept)
-  MD.thumb = (L, i) => {
-    const a = assets.get(L.video.asset);
-    if (!a || !a.frames || i < 0 || i >= a.frames.count) return null;
-    const tb = a.frames.thumbBmps || (a.frames.thumbBmps = []);
-    if (tb[i]) return tb[i] === 'loading' ? null : tb[i];
-    tb[i] = 'loading';
-    createImageBitmap(new Blob([a.frames.thumbs[i]], { type: 'image/jpeg' })).then((b) => { tb[i] = b; refreshSoon(); }).catch(() => { tb[i] = null; });
-    return null;
-  };
+  const srcOf = (L) => { const a = assets.get(L.video.asset); return a && a.src; };
+  // small picture for the timeline strip (made in the background after import)
+  MD._src = srcOf;
+  MD.thumb = (L, i) => { const src = srcOf(L); return src ? src.thumbAt(i / fps()) : null; };
   let refreshT = 0;
-  const refreshSoon = () => { if (!refreshT) refreshT = setTimeout(() => { refreshT = 0; refresh(); }, 60); };
-  MD.count = (L) => { const a = assets.get(L.video.asset); return a && a.frames ? a.frames.count : 0; };
-  MD.ready = (L) => { const a = assets.get(L.video.asset); return !!(a && a.frames); };
+  const refreshSoon = () => { if (!refreshT) refreshT = setTimeout(() => { refreshT = 0; refresh(); }, 120); };
+  const durOf = (L) => { const a = assets.get(L.video.asset); return a && a.src ? a.src.duration : a && a.meta ? a.meta.dur : 0; };
+  MD.count = (L) => Math.max(0, Math.ceil(durOf(L) * fps() - 1e-6));
+  MD.ready = (L) => !!srcOf(L);
+  MD.aspect = (L) => { const a = assets.get(L.video.asset); return a && a.meta && a.meta.vw ? a.meta.vw / a.meta.vh : 0; };
 
-  let gen = 0;
+  // each video layer shows the frame under the playhead; if decoding is slower than playback, the newest
+  // frame wins (frames are skipped, like a video editor) instead of falling behind
+  const wantOf = (L) => {
+    const src = srcOf(L), rate = fps();
+    const f = E.doc.anim ? E.doc.anim.frame : 0;
+    const n = src ? MD.count(L) : 0;
+    const vi = f - (L.video.start || 0);
+    if (!src || vi < 0 || vi >= n) return { sig: 'none', t: -1, src };
+    const t = src.t0 + vi / rate;
+    return { sig: (src.kind === 'codec' ? 'p' + src.indexAt(t) : 't' + t.toFixed(4)) + ':' + src.fw, t, src };
+  };
+  function showLayer(L) {
+    if (L._vBusy) return L._vBusy;
+    const token = {};
+    L._vTok = token;
+    const job = (async () => {
+      try {
+        for (let guard = 0; guard < 10000; guard++) {
+          if (!E.doc || !E.leaves().includes(L)) return;
+          const w = wantOf(L);
+          if (L._vShown === w.sig) return;
+          const bmp = w.t >= 0 ? await w.src.frameAt(w.t, HZ.A.playing ? 12 : 0) : null;
+          if (!E.doc || !E.leaves().includes(L)) return;
+          put(L, bmp);
+          L._vShown = w.sig;
+        }
+      } catch (e) { console.warn('Video reference frame failed', e && e.message); }
+      // cleared the moment the loop ends, so a playhead move right after is never missed
+      finally { if (L._vTok === token) { L._vTok = null; L._vBusy = null; } }
+    })();
+    if (L._vTok === token) L._vBusy = job;
+    return job;
+  }
+  // resolves once every video layer shows the current frame
   MD.update = async () => {
     if (!E.doc) return;
     const ls = MD.layers();
-    if (!ls.length) return;
-    const f = E.doc.anim ? E.doc.anim.frame : 0;
-    const my = ++gen;
-    for (const L of ls) {
-      const a = assets.get(L.video.asset);
-      const fr = a && a.frames;
-      const vi = fr ? f - (L.video.start || 0) : -1;
-      const want = fr && vi >= 0 && vi < fr.count ? vi : -1;
-      const sig = want + ':' + (fr ? fr.fps + 'x' + fr.fw : '');
-      if (L._vShown === sig) continue;
-      const bmp = want >= 0 ? await frameBitmap(a, want) : null;
-      if (my !== gen || !E.doc || !E.leaves().includes(L)) return;
-      put(L, bmp, fr);
-      L._vShown = sig;
-      if (want >= 0 && HZ.A.playing) for (let k = 1; k <= 6 && want + k < fr.count; k++) frameBitmap(a, want + k);
-    }
+    if (ls.length) await Promise.all(ls.map(showLayer));
   };
-  function put(L, bmp, fr) {
+  function put(L, bmp) {
     const d = E.doc, G = HZ.G;
     const old = L.bounds ? { ...L.bounds } : null;
     if (old) G.clear(L.tex, old);
@@ -11986,7 +12480,6 @@ void main(){
     L._pack = null;
     const r = old && L.bounds ? U.rectUnion(old, L.bounds) : old || L.bounds;
     if (r) E.markDirty(r);
-    void fr;
   }
 
   /* ================= playing sound ================= */
@@ -12012,7 +12505,7 @@ void main(){
       if (off >= a.audio.duration) continue;
       const src = c.createBufferSource(); src.buffer = a.audio;
       const g = c.createGain(); g.gain.value = s.volume ?? 1;
-      src.connect(g).connect(c.destination);
+      src.connect(g).connect(master());
       src.start(c.currentTime + when, off);
       playing.set(s.id, { src, gain: g });
     }
@@ -12034,12 +12527,23 @@ void main(){
       const g = c.createGain();
       const t = c.currentTime, v = s.volume ?? 1;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.setValueAtTime(v, t + len - 0.01); g.gain.linearRampToValueAtTime(0, t + len);
-      src.connect(g).connect(c.destination);
+      src.connect(g).connect(master());
       src.start(t, off, len);
       scrubNode = src;
     }
   }
   MD.init = () => {
+  // deleting a video layer (or a folder holding one) takes its linked sound along, in the same undo step
+  const del = E.deleteNode;
+  E.deleteNode = (n) => {
+    if (!E.doc || !E.doc.anim) return del(n);
+    const vids = E.leaves().filter((L) => L.video && (L === n || E.isDescendant(L, n)));
+    const snds = MD.sounds().filter((s) => s.link && vids.some((L) => L.id === s.link));
+    if (!snds.length) return del(n);
+    let out;
+    E.batch('Delete layer', () => { out = del(n); if (E.find(n.id)) return; for (const s of snds) MD.removeSound(s); });
+    return out;
+  };
   E.on('play', () => {
     if (!E.doc) return;
     if (HZ.A.playing) { lastFrame = E.doc.anim.frame; startAll(lastFrame); }
@@ -12076,10 +12580,12 @@ void main(){
   };
   async function storeFile(file) {
     const id = U.uid();
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const rec = { id: fileKey(id), name: file.name || 'media', type: file.type || '', size: bytes.byteLength, created: Date.now(), meta: {} };
-    return { id, rec, bytes };
+    // kept as a file: the browser stores it on disk and nothing big is copied into memory
+    const blob = file instanceof Blob ? file : new Blob([file]);
+    const rec = { id: fileKey(id), name: file.name || 'media', type: file.type || '', size: blob.size, created: Date.now(), meta: {} };
+    return { id, rec, blob };
   }
+  const storageMsg = (e, what) => (e && e.name === 'QuotaExceededError' ? `Not enough free space on this device for this ${what}` : `Could not keep this ${what} on this device (${(e && (e.message || e.name)) || 'storage error'})`);
   // video file -> reference layer (+ linked sound track)
   MD.importVideo = async (file, opts = {}) => {
     if (!needDoc()) return null;
@@ -12089,13 +12595,13 @@ void main(){
     try { v = await openVideo(file); } catch (e) { U.toast(e.message, 'warn'); return null; }
     const meta = { vw: v.videoWidth, vh: v.videoHeight, dur: v.duration };
     closeVideo(v);
-    const { id, rec, bytes } = await storeFile(file);
+    const { id, rec, blob } = await storeFile(file);
     rec.meta = meta;
-    try { await ST.put('media', { ...rec, bytes }); } catch (e) { U.toast('Not enough storage for this video', 'warn'); return null; }
-    assets.set(id, { id, name: rec.name, meta, bytes, type: rec.type, frames: null, audio: null, peaks: null });
-    try { await ensureFrames(id, true); } catch (e) {
+    try { await ST.put('media', { ...rec, blob }); } catch (e) { U.toast(storageMsg(e, 'video'), 'warn'); return null; }
+    assets.set(id, { id, name: rec.name, meta, blob, type: rec.type, src: null, audio: null, peaks: null });
+    try { await ensureSource(id); } catch (e) {
       await ST.del('media', fileKey(id)); assets.delete(id);
-      if (e.message !== 'cancelled') U.toast('Could not read the frames of that video', 'warn');
+      U.toast('Could not read the frames of that video', 'warn');
       return null;
     }
     const a = assets.get(id);
@@ -12121,23 +12627,24 @@ void main(){
     });
     if (!L) return null;
     E.setActive(L.id);
-    growLength(start + a.frames.count);
+    const count = MD.count(L);
+    growLength(start + count);
     L._vShown = undefined;
     E.layersChanged(); E.emit('timeline');
     await MD.update();
-    U.toast(`Video reference added: ${a.frames.count} frames at ${fps()} fps` + (au ? ' with sound' : ''));
+    U.toast(`Video reference added: ${count} frames at ${fps()} fps` + (au ? ' with sound' : '') + (a.src.kind === 'seek' ? ' · this format is read more slowly (MP4 is fastest)' : ''));
     return L;
   };
   // audio file -> sound track
   MD.importAudio = async (file, opts = {}) => {
     if (!needDoc()) return null;
     ensureAnim();
-    const { id, rec, bytes } = await storeFile(file);
-    const buf = await decodeAudio(bytes);
+    const { id, rec, blob } = await storeFile(file);
+    const buf = await decodeAudio(blob);
     if (!buf) { U.toast('This browser can’t read that audio file. MP3, WAV and M4A work everywhere.', 'warn'); return null; }
     rec.meta = { dur: buf.duration };
-    try { await ST.put('media', { ...rec, bytes }); } catch (e) { U.toast('Not enough storage for this audio', 'warn'); return null; }
-    assets.set(id, { id, name: rec.name, meta: rec.meta, bytes, type: rec.type, frames: null, audio: buf, peaks: null });
+    try { await ST.put('media', { ...rec, blob }); } catch (e) { U.toast(storageMsg(e, 'sound'), 'warn'); return null; }
+    assets.set(id, { id, name: rec.name, meta: rec.meta, blob, type: rec.type, src: null, audio: buf, peaks: null });
     const start = opts.start ?? E.doc.anim.frame;
     const snd = { id: U.uid(), asset: id, name: (rec.name.replace(/\.[^.]+$/, '') || 'Sound').slice(0, 40), start, volume: 1, muted: false, link: null };
     const list = E.doc.anim.sounds;
@@ -12184,12 +12691,13 @@ void main(){
       return null;
     }
     if (prog) prog.close();
-    E.batch('Import image sequence', () => {
+    E.batch(opts.ref ? 'Add reference frames' : 'Import image sequence', () => {
       const L = A().newAnimLayer();
       if (!L) return;
       const base = (list[0].name || 'Frames').replace(/[-_ .]*\d*\.[^.]+$/, '') || 'Frames';
-      L.name = base.slice(0, 40);
+      L.name = (opts.ref ? '🖼 ' : '') + base.slice(0, 40);
       A().addCels(L, cels, 'Import image sequence');
+      if (opts.ref) { L.refOnly = true; L.locked = true; E.moveNode(L, E.doc.layers, 0); }
     });
     growLength(start + cels.length);
     await HZ.A.sync();
@@ -12213,6 +12721,17 @@ void main(){
     else if (imgs.length === 1) await HZ.ED.importImage(imgs[0]);
     const rest = files.length - vids.length - auds.length - imgs.length;
     if (rest > 0) U.toast(`${rest} file${rest === 1 ? '' : 's'} skipped (not an image, video or sound)`, 'warn');
+  };
+  // Import ▸ Reference: videos and images that help you draw but never get exported
+  MD.importReference = async (files) => {
+    files = Array.from(files || []);
+    const vids = files.filter(MD.isVideo);
+    const imgs = files.filter((f) => !MD.isVideo(f) && ((/^image\//.test(f.type) && !/\.(psd|psb)$/i.test(f.name)) || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name)));
+    for (const f of vids) await MD.importVideo(f);
+    if (imgs.length > 1) await MD.importImageSequence(imgs, { ref: true });
+    else if (imgs.length === 1) await HZ.ED.importImage(imgs[0], { ref: true });
+    const rest = files.length - vids.length - imgs.length;
+    if (rest > 0) U.toast(`${rest} file${rest === 1 ? '' : 's'} skipped (a reference is a video or an image)`, 'warn');
   };
   // from Home: a video becomes a new animation canvas the size of the video
   MD.newCanvasFromVideo = async (file) => {
@@ -12265,6 +12784,21 @@ void main(){
     const L = item.link ? E.layer(item.link) : null;
     return L && L.video ? [item, L] : [item];
   };
+  // a slider for one track's volume (0–200 %)
+  function volumePop(s, x, y) {
+    U.$$('.vol-pop').forEach((m) => m.remove());
+    const m = U.el('div', { class: 'menu vol-pop' });
+    const val = U.el('b', { text: Math.round((s.volume ?? 1) * 100) + '%' });
+    const r = U.el('input', { type: 'range', min: 0, max: 200, step: 1, value: Math.round((s.volume ?? 1) * 100), 'aria-label': 'Track volume' });
+    r.addEventListener('input', () => { MD.setVolume(s, +r.value / 100); val.textContent = r.value + '%'; refresh(); });
+    m.append(U.el('div', { class: 'vol-h' }, U.el('span', { text: s.name }), val), r,
+      U.el('div', { class: 'vol-q' }, ...[0, 50, 100, 150].map((v) => U.el('button', { type: 'button', class: 'btn ghost sm', text: v + '%', onclick: () => { r.value = v; r.dispatchEvent(new Event('input')); } }))));
+    document.body.append(m);
+    m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, x)) + 'px';
+    m.style.top = Math.max(8, Math.min(window.innerHeight - m.offsetHeight - 8, y - m.offsetHeight - 8)) + 'px';
+    const out = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', out, true); } };
+    setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+  }
   MD.removeSound = (s) => {
     const list = MD.sounds(), i = list.indexOf(s);
     if (i < 0) return;
@@ -12284,13 +12818,13 @@ void main(){
         { label: 'Reference opacity…', icon: 'i-sliders', run: async () => { const v = await U.dialog({ title: 'Reference opacity (%)', input: String(Math.round(L.opacity * 100)), ok: 'Set' }); if (v !== null && !isNaN(+v)) E.setLayerProps(L, { opacity: U.clamp(+v / 100, 0, 1) }); } },
         { label: L.visible ? 'Hide video' : 'Show video', icon: L.visible ? 'i-eyeoff' : 'i-eye', run: () => { L.visible = !L.visible; E.layersChanged(); } },
         '-',
-        { label: 'Remove video reference', icon: 'i-trash', danger: true, run: () => { const s = MD.sounds().find((q) => q.link === L.id); if (s) MD.removeSound(s); E.deleteNode(L); } },
+        { label: 'Remove video reference', icon: 'i-trash', danger: true, run: () => E.deleteNode(L) },
       );
     } else {
       const s = item;
       items.push(
         { label: s.muted ? 'Unmute' : 'Mute', icon: 'i-sound', run: () => MD.toggleMute(s) },
-        { label: 'Volume…', icon: 'i-sliders', run: async () => { const v = await U.dialog({ title: 'Volume (%)', input: String(Math.round((s.volume ?? 1) * 100)), ok: 'Set' }); if (v !== null && !isNaN(+v)) MD.setVolume(s, +v / 100); } },
+        { label: `Volume (${Math.round((s.volume ?? 1) * 100)}%)…`, icon: 'i-sliders', run: () => volumePop(s, x, y) },
         { label: 'Start at the current frame', icon: 'i-play', run: () => MD.setStart(s, E.doc.anim.frame) },
         { label: 'Start at frame 1', run: () => MD.setStart(s, 0) },
       );
@@ -12313,7 +12847,8 @@ void main(){
     const files = [];
     for (const id of MD.assetsOf(manifest)) {
       const rec = await ST.get('media', fileKey(id));
-      if (rec) files.push({ name: `media/${id}.bin`, data: rec.bytes }, { name: `media/${id}.json`, data: new TextEncoder().encode(JSON.stringify({ name: rec.name, type: rec.type, meta: rec.meta })) });
+      const blob = rec && blobOf(rec);
+      if (blob) files.push({ name: `media/${id}.bin`, data: new Uint8Array(await blob.arrayBuffer()) }, { name: `media/${id}.json`, data: new TextEncoder().encode(JSON.stringify({ name: rec.name, type: rec.type, meta: rec.meta })) });
     }
     return files;
   };
@@ -12323,7 +12858,7 @@ void main(){
       if (!m) continue;
       let info = {};
       try { info = JSON.parse(new TextDecoder().decode(files[`media/${m[1]}.json`])); } catch (e) { }
-      if (!(await ST.get('media', fileKey(m[1])))) await ST.put('media', { id: fileKey(m[1]), name: info.name || 'media', type: info.type || '', meta: info.meta || {}, bytes: files[n], size: files[n].byteLength, created: Date.now() });
+      if (!(await ST.get('media', fileKey(m[1])))) await ST.put('media', { id: fileKey(m[1]), name: info.name || 'media', type: info.type || '', meta: info.meta || {}, blob: new Blob([files[n]], { type: info.type || '' }), size: files[n].byteLength, created: Date.now() });
     }
   };
   // System & Maintenance: remove media that no canvas uses any more
@@ -12334,7 +12869,8 @@ void main(){
     let n = 0, bytes = 0;
     for (const k of await ST.keysPrefix('media', '')) {
       const id = String(k).split('/')[1];
-      if (!used.has(id)) { const r = await ST.get('media', k); bytes += (r && (r.bytes ? r.bytes.byteLength : (r.list || []).reduce((s, x) => s + x.byteLength, 0))) || 0; await ST.del('media', k); n++; }
+      // frame pictures from older versions are never needed now (video is read straight from the file)
+      if (!used.has(id) || String(k).startsWith('frames/')) { const r = await ST.get('media', k); bytes += (r && (r.blob ? r.blob.size : r.bytes ? r.bytes.byteLength : (r.list || []).reduce((s, x) => s + x.byteLength, 0))) || 0; await ST.del('media', k); n++; }
     }
     return { removed: n, bytes };
   };
@@ -12702,14 +13238,14 @@ window.Mp4Muxer = Mp4Muxer;
   // HorizonZ document -> Photoshop file (layers, folders, blend modes, opacity, visibility, clipping, masks, lock transparency)
   IO.writePSD = async (opts = {}) => {
     const d = E.doc, G = HZ.G;
-    const restore = HZ.MD ? hideRefs() : () => { };
+    const restore = hideRefs();
     try {
       const w = d.w, h = d.h;
       const transparent = !!(d.bg.transparent || d.bg.hidden);
       // flatten the tree into PSD order: bottom first, folders as [end marker, children..., folder]
       const recs = [];
       const pushNode = (n) => {
-        if (n.video) return;                           // reference videos stay out of the artwork
+        if (E.isRef(n)) return;                        // references stay out of the artwork
         if (E.isFolder(n)) {
           recs.push({ kind: 'end', name: '</Layer group>' });
           for (const c of n.children) pushNode(c);
@@ -12831,7 +13367,7 @@ window.Mp4Muxer = Mp4Muxer;
   };
   // straight RGBA of the whole picture, exactly as composited (paper included unless transparent; reference videos left out)
   async function compositeRGBA(transparent) {
-    const px = E.readComposite((n) => !n.video, !transparent);
+    const px = E.readComposite((n) => !E.isRef(n), !transparent);
     const out = new Uint8ClampedArray(px.length);
     for (let i = 0; i < px.length; i += 4) {
       const a = px[i + 3];
@@ -12842,15 +13378,15 @@ window.Mp4Muxer = Mp4Muxer;
     return out;
   }
   IO.compositeRGBA = compositeRGBA;
-  // reference videos are hidden while exporting
+  // reference layers are hidden while exporting
   function hideRefs() {
-    const vids = HZ.MD.layers().filter((L) => L.visible);
+    const vids = E.leaves().filter((L) => E.isRef(L) && L.visible);
     if (!vids.length) return () => { };
     vids.forEach((L) => { L.visible = false; });
     E.composeRect({ x: 0, y: 0, w: E.doc.w, h: E.doc.h }, {});
     return () => { vids.forEach((L) => { L.visible = true; }); E.markDirty(null); };
   }
-  IO.hideRefs = () => (HZ.MD ? hideRefs() : () => { });
+  IO.hideRefs = () => hideRefs();
 
   /* ================= building a HorizonZ canvas from a description ================= */
   const premultiply = (rgba) => {
@@ -13016,7 +13552,7 @@ window.Mp4Muxer = Mp4Muxer;
       let n = 0;
       const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       const node = async (L, ind) => {
-        if (L.video) return '';
+        if (E.isRef(L)) return '';
         const vis = L.visible ? 'visible' : 'hidden', op = TO_ORA[E.BLENDS[L.blend]] || 'svg:src-over';
         if (E.isFolder(L)) {
           let inner = '';
@@ -13804,7 +14340,7 @@ window.Mp4Muxer = Mp4Muxer;
     const safe = (n) => (n || 'Layer').replace(/[^A-Za-z0-9 _-]+/g, '_').trim().slice(0, 40) || 'Layer';
     const used = new Set();
     const uniq = (n) => { let k = safe(n), i = 2; while (used.has(k)) k = safe(n) + '_' + i++; used.add(k); return k; };
-    const anims = HZ.A.layers().filter((L) => !L.video), stills = E.leaves().filter((L) => !L.anim && !L.video && L.bounds);
+    const anims = HZ.A.layers().filter((L) => !E.isRef(L)), stills = E.leaves().filter((L) => !L.anim && !E.isRef(L) && L.bounds);
     const names = new Map([...anims, ...stills].map((L) => [L, uniq(L.name)]));
     const full = { x: 0, y: 0, w: d.w, h: d.h };
     const png = async (L) => {
@@ -13858,9 +14394,10 @@ window.Mp4Muxer = Mp4Muxer;
   const TL = {};
   HZ.TL = TL;
 
-  const CW = 30, RH = 40, RULER = 24;
+  const BASE_CW = 30, RH = 40, RULER = 24, MIN_CW = 0.6, MAX_CW = 160;
+  let CW = BASE_CW;      // width of one frame (zoom)
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  let cv, ctx, scroller, spacer, names, ruler, wrap;
+  let cv, ctx, scroller, spacer, names, ruler, wrap, hbar, hthumb;
   let rows = [];         // animation layers in display order
   let sx = 0, sy = 0;    // scroll offsets
   let collapsed = false;
@@ -13877,7 +14414,12 @@ window.Mp4Muxer = Mp4Muxer;
     spacer = el('div', { class: 'tl-spacer' });
     scroller.append(spacer);
     ruler = el('div', { class: 'tl-ruler', title: 'Drag to scrub through frames' });
-    wrap.append(cv, scroller, ruler);
+    // horizontal scroll bar (sized by the zoom), like a video editor's
+    hbar = el('div', { class: 'tl-hbar', title: 'Drag to move along the timeline' });
+    hthumb = el('div', { class: 'tl-hthumb' });
+    hbar.append(hthumb);
+    wrap.append(cv, scroller, ruler, hbar);
+    bindScrollbar();
     buildHead();
     bindInput();
     new ResizeObserver(() => TL.render()).observe(wrap);
@@ -13908,7 +14450,23 @@ window.Mp4Muxer = Mp4Muxer;
       hb('i-onion', 'Onion skin on/off (O)', () => { const o = E.doc.anim.onion; o.on = !o.on; E.doc.dirtySave = true; A.updateOnion(); TL.render(); }, 'tl-onion'),
       hb('i-down', 'Onion skin settings', (e) => onionPop(e.currentTarget), 'tl-onion-set'),
       fps,
+    );
+    // zoom (like a video editor): out, slider, in, normal size, whole animation
+    const zr = el('input', { type: 'range', class: 'tl-zr', id: 'tl-zr', min: 0, max: 1000, step: 1, 'aria-label': 'Timeline zoom', title: 'Timeline zoom (Ctrl + scroll)' });
+    zr.addEventListener('input', () => TL.zoomTo(cwFromSlider(+zr.value)));
+    const gz = el('div', { class: 'tl-g tl-zoom' },
+      hb('i-zoomout', 'Zoom the timeline out', () => TL.zoomTo(CW / 1.4)),
+      zr,
+      hb('i-zoomin', 'Zoom the timeline in', () => TL.zoomTo(CW * 1.4)),
+      hb('i-actual', 'Normal frame size', () => TL.zoomTo(BASE_CW), 'tl-z1'),
+      hb('i-fit', 'Show the whole animation', () => TL.fit(), 'tl-zfit'),
+    );
+    // sound monitor: on/off and volume (doesn't change the tracks themselves)
+    const vol = el('input', { type: 'range', class: 'tl-vol', id: 'tl-vol', min: 0, max: 100, step: 1, 'aria-label': 'Volume', title: 'Volume' });
+    vol.addEventListener('input', () => { HZ.MD.setMasterVolume(+vol.value / 100); vol.title = 'Volume ' + vol.value + '%'; });
+    const gs = el('div', { class: 'tl-g tl-sound', id: 'tl-soundg' },
       hb('i-sound', 'Sound on / off', () => HZ.MD.toggleMaster(), 'tl-sound'),
+      vol,
     );
     const g3 = el('div', { class: 'tl-g' },
       hb('i-newframe', 'New drawing on this frame (C)', () => A.addDrawing()),
@@ -13926,7 +14484,7 @@ window.Mp4Muxer = Mp4Muxer;
       hb('i-more', 'More timeline actions', (e) => moreMenu(e.currentTarget)),
       hb('i-down', 'Collapse timeline', () => { collapsed = !collapsed; $('#tl').classList.toggle('collapsed', collapsed); TL.render(); }, 'tl-collapse'),
     );
-    h.append(g1, el('div', { class: 'opt-sep' }), g2, el('div', { class: 'opt-sep' }), g3, el('div', { class: 'tl-fill' }), g4);
+    h.append(g1, el('div', { class: 'opt-sep' }), g2, el('div', { class: 'opt-sep' }), g3, el('div', { class: 'tl-fill' }), gz, gs, g4);
   }
 
   async function gotoDialog() {
@@ -13968,9 +14526,10 @@ window.Mp4Muxer = Mp4Muxer;
       { label: 'Insert a frame for all layers', icon: 'i-holdplus', run: () => A.holdMore(true) },
       { label: 'Delete this frame for all layers', icon: 'i-holdminus', run: () => A.removeFrame(true) },
       '-',
-      { label: 'Import video reference…', icon: 'i-video', run: () => pickFiles('video/*,.mp4,.m4v,.mov,.webm,.mkv', false) },
+      { label: 'Import video…', icon: 'i-video', run: () => pickFiles('video/*,.mp4,.m4v,.mov,.webm,.mkv', false) },
+      { label: 'Import reference…', icon: 'i-eye', run: () => pickFiles('video/*,.mp4,.m4v,.mov,.webm,.mkv,image/*', true, (fs) => HZ.MD.importReference(fs)) },
       { label: 'Import sound…', icon: 'i-sound', run: () => pickFiles('audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac', false) },
-      { label: 'Import image sequence…', icon: 'i-image', run: () => pickFiles('image/*', true) },
+      { label: 'Import image sequence…', icon: 'i-image', run: () => pickFiles('image/*', true, (fs) => HZ.MD.importImageSequence(fs)) },
       { label: (E.doc.anim.scrubAudio === false ? 'Turn on' : 'Turn off') + ' sound while stepping frames', icon: 'i-scrub', run: () => HZ.MD.toggleScrub() },
       '-',
       { label: 'Set length…', icon: 'i-film', run: lengthDialog },
@@ -13979,10 +14538,10 @@ window.Mp4Muxer = Mp4Muxer;
     items.push('-', { label: 'Hide timeline', icon: 'i-x', run: () => TL.toggle(false) });
     menuItems(anchor, items);
   }
-  function pickFiles(accept, multiple) {
+  function pickFiles(accept, multiple, handle) {
     const f = el('input', { type: 'file', accept, hidden: true });
     if (multiple) f.multiple = true;
-    f.addEventListener('change', () => { const fs = Array.from(f.files); f.remove(); if (fs.length) HZ.MD.importFiles(fs); });
+    f.addEventListener('change', () => { const fs = Array.from(f.files); f.remove(); if (fs.length) (handle || HZ.MD.importFiles)(fs); });
     document.body.append(f); f.click();
   }
   TL.pickFiles = pickFiles;
@@ -14058,6 +14617,7 @@ window.Mp4Muxer = Mp4Muxer;
 
   /* ---------- visibility ---------- */
   TL.attach = () => {
+    if (TL._doc !== E.doc) { TL._doc = E.doc; TL._zoomSet = false; CW = BASE_CW; sx = 0; sy = 0; }
     const on = A.on();
     $('#tl').hidden = !on;
     if (on) { TL.render(); A.updateOnion(); }
@@ -14146,7 +14706,8 @@ window.Mp4Muxer = Mp4Muxer;
     $('#tl-onion').classList.toggle('on', s.onion.on);
     const sb = $('#tl-sound'), sm = !!s.audioMuted;
     if (sb.dataset.m !== String(sm)) { sb.dataset.m = String(sm); sb.innerHTML = svg(sm ? 'i-mute' : 'i-sound'); sb.title = sm ? 'Sound is off — tap to turn on' : 'Sound on / off'; }
-    sb.hidden = !(HZ.MD && HZ.MD.sounds().length);
+    $('#tl-soundg').hidden = !(HZ.MD && HZ.MD.sounds().length);
+    const vol = $('#tl-vol'); if (document.activeElement !== vol) vol.value = Math.round(HZ.MD.masterVolume() * 100);
     $('#tl-frame').textContent = `${s.frame + 1} / ${s.length}`;
     $('#tl-len').textContent = `${s.length} frames · ${(s.length / s.fps).toFixed(1)}s`;
     const fps = $('#tl-fps');
@@ -14202,13 +14763,15 @@ window.Mp4Muxer = Mp4Muxer;
     const W = wrap.clientWidth, H = wrap.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const totalW = (s.length + 40) * CW, totalH = RULER + Math.max(1, rows.length) * RH + 8;
+    if (s.tlZoom && !TL._zoomSet) { CW = U.clamp(s.tlZoom, MIN_CW, MAX_CW); }
+    TL._zoomSet = true;
+    const totalW = s.length * CW + Math.max(W * 0.4, 40), totalH = RULER + Math.max(1, rows.length) * RH + 8 + 14;
     spacer.style.width = totalW + 'px'; spacer.style.height = totalH + 'px';
     sx = U.clamp(sx, 0, Math.max(0, totalW - W)); sy = U.clamp(sy, 0, Math.max(0, totalH - H));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#121119'; ctx.fillRect(0, 0, W, H);
-    const f0 = Math.floor(sx / CW), f1 = Math.min(f0 + Math.ceil(W / CW) + 1, s.length + 40);
+    const f0 = Math.floor(sx / CW), f1 = Math.min(f0 + Math.ceil(W / CW) + 1, s.length + Math.ceil(Math.max(W * 0.4, 40) / CW));
     const X = (f) => f * CW - sx;
     // second bands + out-of-range shade
     for (let f = f0; f < f1; f++) {
@@ -14227,7 +14790,7 @@ window.Mp4Muxer = Mp4Muxer;
       if (L === act) { ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fillRect(0, y, W, RH); }
       ctx.strokeStyle = '#24222f'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, y + RH - 0.5); ctx.lineTo(W, y + RH - 0.5); ctx.stroke();
-      for (let f = f0; f < f1; f++) { ctx.beginPath(); ctx.moveTo(X(f) + 0.5, y + 4); ctx.lineTo(X(f) + 0.5, y + RH - 4); ctx.strokeStyle = '#1e1c28'; ctx.stroke(); }
+      if (CW >= 6) for (let f = f0; f < f1; f++) { ctx.beginPath(); ctx.moveTo(X(f) + 0.5, y + 4); ctx.lineTo(X(f) + 0.5, y + RH - 4); ctx.strokeStyle = '#1e1c28'; ctx.stroke(); }
       if (L.video) { drawVideoRow(L, y, f0, f1, X); return; }
       if (L.snd) { drawSoundRow(L.snd, y, f0, f1, X); return; }
       const keys = L.anim.keys;
@@ -14237,6 +14800,7 @@ window.Mp4Muxer = Mp4Muxer;
         if (end < f0 || k.f > f1) return;
         const x = X(k.f);
         if (!k.cel) {
+          if (CW < 14) { ctx.fillStyle = '#6f6a84'; ctx.fillRect(x, y + RH - 12, Math.max(1, CW - 0.5), 3); return; }
           ctx.strokeStyle = '#6f6a84'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.moveTo(x + 10, y + 14); ctx.lineTo(x + CW - 10, y + RH - 14); ctx.moveTo(x + CW - 10, y + 14); ctx.lineTo(x + 10, y + RH - 14); ctx.stroke();
           return;
@@ -14248,7 +14812,8 @@ window.Mp4Muxer = Mp4Muxer;
           ctx.fillStyle = col + 'aa';
           ctx.fillRect(X(end) + CW - 5, y + RH / 2 - 7, 2, 14);
         }
-        // key cell
+        // key cell (zoomed far out: a plain colored mark)
+        if (CW < 16) { ctx.fillStyle = col; ctx.fillRect(x, y + 6, Math.max(1, CW - (CW > 3 ? 1 : 0)), RH - 12); return; }
         ctx.fillStyle = col;
         roundRect(x + 3, y + 5, CW - 6, RH - 10, 5); ctx.fill();
         const img = thumbImg(k.cel);
@@ -14270,22 +14835,35 @@ window.Mp4Muxer = Mp4Muxer;
     // ruler
     ctx.fillStyle = '#1a1924'; ctx.fillRect(0, 0, W, RULER);
     ctx.font = '700 11px Manrope, system-ui, sans-serif'; ctx.textAlign = 'center';
-    for (let f = f0; f < f1; f++) {
+    // labels every few frames, spaced to stay readable at any zoom
+    const steps = [1, 5, 10, s.fps, s.fps * 2, s.fps * 5, s.fps * 10, s.fps * 30, s.fps * 60, s.fps * 120, s.fps * 300];
+    const step = steps.find((k) => k * CW >= 34) || steps[steps.length - 1];
+    const tick = CW >= 4 ? 1 : CW * s.fps >= 4 ? s.fps : step;
+    for (let f = f0 - (f0 % tick); f < f1; f += tick) {
+      if (f < 0) continue;
       const x = X(f);
       const sec = f % s.fps === 0;
       ctx.fillStyle = sec ? '#a29db5' : '#4a465c';
       ctx.fillRect(x, sec ? 12 : 17, 1, RULER - (sec ? 12 : 17));
-      if (f < s.length && ((f + 1) % 5 === 0 || f === 0)) { ctx.fillStyle = '#8f8aa3'; ctx.fillText(String(f + 1), x + CW / 2, 11); }
+    }
+    for (let f = Math.max(0, f0 - (f0 % step)) - 1; f < f1; f += step) {
+      const g = f < 0 ? 0 : f;
+      if (g >= s.length) break;
+      if (g === 0 || (g + 1) % step === 0) { ctx.fillStyle = '#8f8aa3'; ctx.fillText(step >= s.fps && step % s.fps === 0 ? fmtTime(g, s.fps) : String(g + 1), X(g) + CW / 2, 11); }
     }
     // playhead
-    const px = X(s.frame);
-    ctx.fillStyle = U.tc('--sun-soft', 'rgba(255,77,61,.16)'); ctx.fillRect(px, RULER, CW, H);
+    const px = X(s.frame), pc = px + CW / 2;
+    ctx.fillStyle = U.tc('--sun-soft', 'rgba(255,77,61,.16)'); ctx.fillRect(px, RULER, Math.max(CW, 1), H);
     ctx.fillStyle = U.tc('--sun');
-    ctx.fillRect(px + CW / 2 - 1, RULER, 2, H);
-    roundRect(px + 1, 2, CW - 2, RULER - 4, 5); ctx.fill();
+    ctx.fillRect(pc - 1, RULER, 2, H);
+    const lw = Math.max(CW - 2, 8 + 7 * String(s.frame + 1).length);
+    roundRect(pc - lw / 2, 2, lw, RULER - 4, 5); ctx.fill();
     ctx.fillStyle = U.tc('--on-accent', '#1a0d0b'); ctx.font = '800 11px Manrope, system-ui, sans-serif';
-    ctx.fillText(String(s.frame + 1), px + CW / 2, RULER - 8);
+    ctx.fillText(String(s.frame + 1), pc, RULER - 8);
     ctx.textAlign = 'start';
+    // zoom slider + scroll bar follow the view
+    const zr = $('#tl-zr'); if (zr && document.activeElement !== zr) zr.value = sliderFromCw(CW);
+    updateScrollbar(W, totalW);
     if (A.playing || TL.follow) keepVisible();
   };
   const slideOff = (item) => (slide && slide.item === item ? slide.d : 0);
@@ -14304,9 +14882,14 @@ window.Mp4Muxer = Mp4Muxer;
     roundRect(X(st) + 1, y + 4, n * CW - 2, RH - 8, 6); ctx.fill();
     ctx.save();
     roundRect(X(st) + 1, y + 4, n * CW - 2, RH - 8, 6); ctx.clip();
-    for (let f = a; f < b; f++) {
+    // one picture per frame when there's room, otherwise one every few frames
+    const th = RH - 10, tw = th * (MD.aspect(L) || 16 / 9);
+    const every = CW >= 18 ? 1 : Math.max(1, Math.ceil(tw / CW));
+    const first = a - ((a - st) % every);
+    for (let f = first; f < b; f += every) {
+      if (f < st) continue;
       const img = MD.thumb(L, f - st);
-      const x = X(f) + 1, w = CW - 2, h = RH - 10;
+      const x = X(f) + 1, w = every === 1 ? CW - 2 : Math.min(every * CW, (st + n - f) * CW) - 2, h = th;
       if (img) {
         const sc = Math.max(w / img.width, h / img.height), iw = img.width * sc, ih = img.height * sc;
         ctx.save(); ctx.beginPath(); ctx.rect(x, y + 5, w, h); ctx.clip();
@@ -14327,17 +14910,78 @@ window.Mp4Muxer = Mp4Muxer;
     const n = p.frames, a = Math.max(f0, st), b = Math.min(f1, st + n);
     ctx.fillStyle = col + '22'; roundRect(X(st) + 1, y + 4, n * CW - 2, RH - 8, 6); ctx.fill();
     if (b <= a) return;
-    const mid = y + RH / 2, amp = (RH - 12) / 2, bw = CW / p.bins;
+    const mid = y + RH / 2, amp = (RH - 12) / 2;
     ctx.fillStyle = col;
-    for (let f = a; f < b; f++) {
-      const vi = f - st;
-      for (let k = 0; k < p.bins; k++) {
-        const v = Math.min(1, p.data[vi * p.bins + k] * (s.volume ?? 1)), h = Math.max(1, v * amp);
-        ctx.fillRect(X(f) + k * bw, mid - h, Math.max(1, bw - 1), h * 2);
-      }
+    // one bar per 2 screen pixels: works at any zoom
+    const x0 = Math.max(0, X(a)), x1 = Math.min(W_(), X(b));
+    const perPx = p.bins / CW;               // peak slices per screen pixel
+    for (let x = x0; x < x1; x += 2) {
+      const i0 = Math.floor((x + sx - st * CW) * perPx), i1 = Math.max(i0 + 1, Math.floor((x + 2 + sx - st * CW) * perPx));
+      let m = 0;
+      for (let i = Math.max(0, i0); i < Math.min(p.data.length, i1); i++) if (p.data[i] > m) m = p.data[i];
+      const h = Math.max(0.5, Math.min(1, m * (s.volume ?? 1)) * amp);
+      ctx.fillRect(x, mid - h, 1.4, h * 2);
     }
   }
   const W_ = () => (wrap ? wrap.clientWidth : 600);
+  const fmtTime = (f, fps) => { const t = Math.round(f / fps); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  // zoom: slider position <-> frame width (logarithmic)
+  const LMIN = Math.log(MIN_CW), LMAX = Math.log(MAX_CW);
+  const cwFromSlider = (v) => Math.exp(LMIN + (v / 1000) * (LMAX - LMIN));
+  const sliderFromCw = (cw) => Math.round((Math.log(cw) - LMIN) / (LMAX - LMIN) * 1000);
+  // keep the frame under the pointer (or the playhead) where it is while zooming
+  TL.zoomTo = (cw, anchorX = null) => {
+    if (!E.doc || !wrap) return;
+    cw = U.clamp(cw, MIN_CW, MAX_CW);
+    const W = wrap.clientWidth;
+    let ax = anchorX;
+    if (ax === null) { const ph = E.doc.anim.frame * CW + CW / 2 - sx; ax = ph >= 0 && ph <= W ? ph : W / 2; }
+    const f = (ax + sx) / CW;
+    CW = cw;
+    sx = Math.max(0, f * CW - ax);
+    E.doc.anim.tlZoom = CW;
+    TL.render();
+  };
+  TL.fit = () => { if (!E.doc || !wrap) return; const W = wrap.clientWidth; sx = 0; TL.zoomTo(Math.max(MIN_CW, (W - 24) / Math.max(1, E.doc.anim.length)), 0); sx = 0; TL.render(); };
+  TL.zoom = () => CW;
+  TL.scrollX = () => sx;
+  function updateScrollbar(W, totalW) {
+    if (!hbar) return;
+    // shown only when the frames themselves don't fit (the empty room after the end doesn't count)
+    const need = E.doc.anim.length * CW + 24 > W + 1 || sx > 0;
+    hbar.classList.toggle('on', need);
+    if (!need) return;
+    const track = hbar.clientWidth, tw = Math.max(36, track * W / totalW);
+    hthumb.style.width = tw + 'px';
+    hthumb.style.transform = `translateX(${(track - tw) * (sx / Math.max(1, totalW - W))}px)`;
+    hbar._geo = { track, tw, totalW, W };
+  }
+  function bindScrollbar() {
+    let drag = null;
+    hthumb.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      try { hthumb.setPointerCapture(e.pointerId); } catch (er) { }
+      drag = { x: e.clientX, sx };
+      hthumb.classList.add('drag');
+    });
+    hthumb.addEventListener('pointermove', (e) => {
+      if (!drag || !hbar._geo) return;
+      const g = hbar._geo;
+      sx = U.clamp(drag.sx + (e.clientX - drag.x) * (g.totalW - g.W) / Math.max(1, g.track - g.tw), 0, g.totalW - g.W);
+      TL.render();
+    });
+    const up = () => { drag = null; hthumb.classList.remove('drag'); };
+    hthumb.addEventListener('pointerup', up); hthumb.addEventListener('pointercancel', up);
+    // click the bar: jump there
+    hbar.addEventListener('pointerdown', (e) => {
+      if (e.target !== hbar || !hbar._geo) return;
+      e.preventDefault();
+      const g = hbar._geo, r = hbar.getBoundingClientRect();
+      const t = U.clamp((e.clientX - r.left - g.tw / 2) / Math.max(1, g.track - g.tw), 0, 1);
+      sx = t * (g.totalW - g.W);
+      TL.render();
+    });
+  }
   let slide = null;   // { item, d } while dragging a reference along the timeline
   function roundRect(x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -14434,6 +15078,7 @@ window.Mp4Muxer = Mp4Muxer;
     scroller.addEventListener('contextmenu', (e) => { e.preventDefault(); cellMenu(cellAt(e.clientX, e.clientY), e.clientX, e.clientY); });
     wrap.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (e.ctrlKey || e.metaKey) { const r = wrap.getBoundingClientRect(); TL.zoomTo(CW * Math.exp(-e.deltaY * 0.0025), e.clientX - r.left); return; }
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey ? (e.deltaX || e.deltaY) : 0;
       if (d) sx = Math.max(0, sx + d); else sy = Math.max(0, sy + e.deltaY);
       TL.render();
@@ -15114,6 +15759,17 @@ window.Mp4Muxer = Mp4Muxer;
       b.append(p);
       if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((u) => { p.textContent = `Storage used on this device: ${(u.usage / 1048576).toFixed(1)} MB${HZ.ST && HZ.ST.persistent === false ? ' (temporary — export projects to keep them)' : ''}`; });
       b.append(el('p', { class: 'f-help', text: `HorizonZ ${HZ.HM ? HZ.HM.VERSION : ''} by RadiantWave Studios.` }));
+      const UP = HZ.UP;
+      if (UP) {
+        const st = el('p', { class: 'f-help', text: UP.enabled() ? `Build ${UP.BUILD.replace(/^hz-/, '')}` + (UP.lastCheck ? ` · last checked ${new Date(UP.lastCheck).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '') : 'Updates come from the HorizonZ website (your GitHub Pages link), and the installed app gets them from there too.' });
+        b.append(field('Updates', 'HorizonZ checks for a new version when it starts and every 30 minutes. With automatic updates on, it installs on Home, or when you leave a canvas; while you draw you only see “Update ready”.',
+          el('div', {},
+            seg([[true, 'Install automatically'], [false, 'Ask me first']], () => S.settings.autoUpdate !== false, (v) => { S.settings.autoUpdate = v; save(); }),
+            st,
+            el('div', { class: 'acts' },
+              el('button', { type: 'button', class: 'btn ghost sm', text: 'Check for updates', onclick: async (e) => { e.currentTarget.disabled = true; await UP.check(true); e.currentTarget.disabled = false; } }),
+              el('button', { type: 'button', class: 'btn ghost sm', text: 'What’s new', onclick: () => UP.showNotes() })))));
+      }
       b.append(el('div', { class: 'acts' },
         el('button', { type: 'button', class: 'btn ghost sm', text: 'System & maintenance', onclick: () => { if (HZ.ED && HZ.ED.closePanel) HZ.ED.closePanel(); HZ.APP.toGallery && HZ.E.doc ? HZ.APP.toGallery().then(() => HZ.HM.openDoc('system')) : HZ.HM.openDoc('system'); } }),
         el('button', { type: 'button', class: 'btn ghost sm', text: 'Shortcuts', onclick: () => ED().showHelp() })));
@@ -15133,11 +15789,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.6 (pre-release)';
+  HM.VERSION = '0.7 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-23', tag: 'Update', title: 'Videos in seconds, a zoomable timeline, and automatic updates', body: 'A 3-minute video now imports in about two seconds instead of half an hour. Zoom the timeline with the slider or Ctrl + mouse wheel, jump back with Normal size, and scroll anywhere with the bar at the bottom. File ▸ Import and Export are tidy submenus, there’s a master volume, and the installed app updates itself.' },
     { date: '2026-12-22', tag: 'Phase 5', title: 'Open Photoshop, Clip Studio, Krita and Procreate files', body: 'Open .psd, .clip, .kra, .procreate and .ora files with their layers, folders, masks and blend modes. Export PSD, OpenRaster, MP4 video, and PNG sequences for Toon Boom Harmony.' },
     { date: '2026-12-22', tag: 'Animation', title: 'Video and sound references in the timeline', body: 'Import a video and it steps frame-accurately at your animation’s fps, with its sound as a waveform track. Several images become one drawing per frame.' },
     { date: '2026-12-19', tag: 'Update', title: 'Navigator, Materials, Auto actions and a new Home', body: 'Move around the canvas from the Navigator, keep downloads in Materials, record Auto actions, arrange panels like Clip Studio Paint, and pick seasonal themes.' },
@@ -15147,8 +15804,9 @@ window.Mp4Muxer = Mp4Muxer;
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
-    ['i-video', 'Animate over a reference video', 'Drop a video on the canvas (or Timeline ⋯ → Import video reference). Each frame matches your fps exactly, and its sound plays while you step through frames.'],
-    ['i-layers', 'Bring your Clip Studio or Photoshop files', 'Use Import on Home to open .clip, .psd, .kra or .procreate files with their layers. In a canvas, File → Import layers adds them in a folder.'],
+    ['i-zoomin', 'Zoom the timeline like a video editor', 'Drag the zoom slider above the timeline, or hold Ctrl and scroll. The 1:1 button brings back the normal frame size, Fit shows the whole animation, and the bar at the bottom scrolls anywhere.'],
+    ['i-video', 'Animate over a reference video', 'Drop a video on the canvas, or use File ▸ Import ▸ Reference. Each frame matches your fps exactly, and its sound plays while you step through frames.'],
+    ['i-layers', 'Bring your Clip Studio or Photoshop files', 'Use Import on Home to open .clip, .psd, .kra or .procreate files with their layers. In a canvas, File ▸ Import ▸ Layers from another program adds them in a folder.'],
     ['i-edges', 'Fix edges after drawing', 'Select a layer and switch Edges to Smooth or Pixel. Every line and fill you already drew is redrawn — no other app does that.'],
     ['i-insertcell', 'Make room for an in-between', 'On the timeline, go to the frame after a key and press Shift+J to open a blank cell. Ctrl+Shift+J does it for every layer.'],
     ['i-nav', 'Move around without the Hand tool', 'Drag inside the Navigator to jump anywhere on the canvas. Its sliders zoom and rotate.'],
@@ -15377,6 +16035,116 @@ window.Mp4Muxer = Mp4Muxer;
 
 </script>
 <script>
+/* HorizonZ — updates for the installed app (and the website).
+   Each published build has an id (the offline worker's version). The website carries a small version.json;
+   HorizonZ checks it when it starts, every 30 minutes and when you come back to it.
+   A newer build: on Home it updates right away (nothing is open); in a canvas you get "Update ready" and
+   choose when — your canvas is saved and opens again after the restart. */
+'use strict';
+(function (HZ) {
+  const { U, S, E } = HZ;
+  const UP = {};
+  HZ.UP = UP;
+  UP.BUILD = 'hz-2026-12-23a';              // filled in by the build (the published site); stays like this while developing
+  // what's new in this build (shown once after updating)
+  UP.NOTES = [
+    'Timeline: zoom slider, Normal size and Fit buttons, and a scrollbar that matches the zoom (Ctrl + mouse wheel zooms too)',
+    'Videos import in seconds — frames are read straight from the file while you work',
+    'File ▸ Import and File ▸ Export menus, with Reference for videos and images you draw over',
+    'Master volume next to the zoom, and a volume slider for each sound track',
+    'Updates install by themselves',
+  ];
+  const EVERY = 30 * 60 * 1000;
+  UP.available = null;
+  UP.lastCheck = 0;
+  UP.enabled = () => !UP.BUILD.startsWith('__') && /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname);
+  UP.auto = () => S.settings.autoUpdate !== false;
+  const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { } return null; };
+  const short = (v) => String(v || '').replace(/\s*\(.*\)\s*$/, '');      // "0.7 (pre-release)" -> "0.7"
+  const editing = () => !!(E.doc && !document.getElementById('editor').hidden);
+
+  // ask the website which build is current
+  UP.check = async (manual = false) => {
+    if (!UP.enabled()) { if (manual) U.toast('Updates come from the HorizonZ website (your GitHub Pages link)'); return null; }
+    if (navigator.onLine === false) { if (manual) U.toast('You are offline — HorizonZ checks for updates when you are back online'); return null; }
+    UP.lastCheck = Date.now();
+    let j = null;
+    try {
+      const r = await fetch('version.json', { cache: 'no-store' });
+      if (r.ok) j = await r.json();
+    } catch (e) { }
+    if (!j || !j.build) { if (manual) U.toast('Could not reach the HorizonZ website to check for updates', 'warn'); return null; }
+    if (j.build > UP.BUILD && !UP.failed) {
+      UP.available = j;
+      offer(manual);
+      return j;
+    }
+    if (manual) U.toast(UP.failed ? 'The update could not finish — try again later or reload the page' : `HorizonZ is up to date (${short(j.version || HZ.HM.VERSION)})`);
+    return null;
+  };
+
+  // nothing open: update now (automatic) — otherwise a small "Update ready" bar
+  function offer(manual) {
+    if (UP.auto() && !editing() && !document.querySelector('.modal-wrap')) { UP.apply(); return; }
+    showBar();
+    if (manual) U.toast('An update is ready');
+  }
+  function showBar() {
+    if (document.getElementById('up-bar')) return;
+    const v = UP.available && UP.available.version ? 'HorizonZ ' + short(UP.available.version) : 'A new HorizonZ';
+    const bar = U.el('div', { id: 'up-bar', class: 'up-bar', role: 'status' },
+      U.el('span', { class: 'up-dot', 'aria-hidden': 'true' }),
+      U.el('span', { text: `${v} is ready` }),
+      U.el('button', { type: 'button', class: 'btn primary sm', text: editing() ? 'Save & restart' : 'Restart', onclick: () => UP.apply() }),
+      U.el('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Later', title: 'Later', html: '<svg><use href="#i-x"/></svg>', onclick: () => bar.remove() }));
+    document.body.append(bar);
+  }
+
+  // save, fetch the new version, restart (and open the same canvas again)
+  UP.apply = async () => {
+    const bar = document.getElementById('up-bar'); if (bar) bar.remove();
+    U.toast('Updating HorizonZ…');
+    try {
+      if (E.doc && HZ.ED) { await HZ.ED.saveNow(); ss('hz-reopen', E.doc.id); }
+    } catch (e) { U.toast('Could not save — the update waits until your canvas is saved', 'warn'); ss('hz-reopen', null); return; }
+    ss('hz-updated-from', UP.BUILD);
+    // the page itself: ask for a fresh copy so the browser's cache can't hand back the old one
+    try { await Promise.all([new URL('./', location.href).href, new URL('index.html', location.href).href].map((u) => fetch(u, { cache: 'reload' }).catch(() => null))); } catch (e) { }
+    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { }
+    location.reload();
+  };
+
+  // after a restart: say what changed, reopen the canvas
+  async function afterRestart() {
+    const from = ss('hz-updated-from'), reopen = ss('hz-reopen');
+    ss('hz-updated-from', null); ss('hz-reopen', null);
+    if (from && from === UP.BUILD) UP.failed = true;          // still the old version: don't try again this session
+    if (reopen && HZ.APP.openArt) { try { if (await HZ.ST.get('art', reopen)) await HZ.APP.openArt(reopen); } catch (e) { } }
+    if (from && from !== UP.BUILD) {
+      S.settings.lastBuild = UP.BUILD; S.save();
+      U.toast(`HorizonZ updated to ${short(HZ.HM.VERSION)}`);
+      if (S.settings.updateNotes !== false) setTimeout(UP.showNotes, 600);
+    }
+  }
+  UP.showNotes = () => {
+    const body = U.el('div', {}, U.el('ul', { class: 'up-notes' }, ...UP.NOTES.map((n) => U.el('li', { text: n }))));
+    U.dialog({ title: `What’s new in HorizonZ ${short(HZ.HM.VERSION)}`, node: body, ok: 'Nice', cancel: null });
+  };
+
+  UP.init = () => {
+    afterRestart();
+    if (!UP.enabled()) return;
+    setTimeout(() => UP.check(), 4000);
+    setInterval(() => UP.check(), EVERY);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - UP.lastCheck > 10 * 60 * 1000) UP.check(); });
+    window.addEventListener('online', () => { if (Date.now() - UP.lastCheck > 10 * 60 * 1000) UP.check(); });
+    // leaving a canvas with an update waiting: install it now
+    if (E.on) E.on('doc-closed', () => { if (UP.available && UP.auto()) setTimeout(() => { if (!editing()) UP.apply(); }, 300); });
+  };
+})(window.HZ);
+
+</script>
+<script>
 /* HorizonZ — boot, navigation between splash, gallery and editor. */
 'use strict';
 (function (HZ) {
@@ -15482,7 +16250,9 @@ window.Mp4Muxer = Mp4Muxer;
     };
     sp.addEventListener('pointerdown', finish);
     const reduced = document.documentElement.classList.contains('calm');
-    setTimeout(finish, reduced ? 600 : 4300);
+    // restarting to finish an update: straight back to work
+    let updating = false; try { updating = !!sessionStorage.getItem('hz-updated-from'); } catch (e) { }
+    setTimeout(finish, updating ? 0 : reduced ? 600 : 4300);
   });
 
   /* ---------- installing as an app (PC, Mac, iPad) ---------- */
@@ -15552,6 +16322,7 @@ window.Mp4Muxer = Mp4Muxer;
     await ST.all('art').catch(() => { ST.persistent = false; });
     await splash;
     await GA.show();
+    if (HZ.UP) HZ.UP.init();
   };
 
   window.addEventListener('error', (e) => { console.error(e.error || e.message); });
