@@ -1,7 +1,7 @@
 /* HorizonZ offline support: the app opens without internet once it has been opened online.
    Pages: newest version from the network when online, saved copy when offline.
    Fonts and icons: saved copy first. Your art is never stored here (it lives in the app's own database). */
-const VERSION = 'hz-2026-12-23a';
+const VERSION = 'hz-2026-12-26b';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', (e) => {
@@ -19,6 +19,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // the Windows installer is a plain download, never cached
+  if (url.pathname.endsWith('.exe')) return;
   // the app page: network first, so updates arrive right away
   if (req.mode === 'navigate') {
     e.respondWith(fromNetwork(req, './index.html').catch(async () => (await caches.match('./index.html')) || (await caches.match('./')) || Response.error()));
