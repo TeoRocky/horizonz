@@ -768,7 +768,7 @@ button svg, button use { pointer-events: none; }
 .ws-dock.open { display: flex; }
 .ws-left { border-right: 1px solid var(--line); }
 .ws-right { border-left: 1px solid var(--line); flex-direction: row-reverse; padding-right: var(--safe-r); }
-.ws-col { width: var(--dock-w, 300px); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.ws-col { width: var(--dock-w, 300px); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .ws-col > .wsp { flex-shrink: 0; }
 .ws-icons { display: none; flex-direction: column; gap: 4px; padding: 8px 6px; }
 .ws-dock.icons .ws-icons { display: flex; }
@@ -1068,9 +1068,9 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 /* Layers panel: settings on top, the list always in sight below, the divider between them drags */
 .ws-layers { overflow: hidden; }
 .ws-layers .ed-layers { min-height: 0; overflow: hidden; }
-.ws-layers .lp-props { flex: 0 1 auto; max-height: 46%; min-height: 40px; overflow-y: auto; border-bottom: 0; align-content: start; scrollbar-width: thin; }
+.ws-layers .lp-props { flex: 0 1 auto; max-height: 46%; min-height: 40px; overflow-y: auto; border-bottom: 0; align-content: start; }
 .props-set .ws-layers .lp-props { flex: 0 0 auto; height: var(--lp-props); max-height: calc(100% - 150px); }
-.ws-layers .lp-list { flex: 1 1 60px; min-height: 60px; overflow-y: auto; scrollbar-width: thin; }
+.ws-layers .lp-list { flex: 1 1 60px; min-height: 60px; overflow-y: auto; }
 .ws-layers .layer { flex: none; }
 .ws-layers .lp-paper { flex: none; min-height: 40px; padding: 4px 10px; margin-top: 4px; }
 .ws-layers .lp-paper .sw { width: 28px; height: 28px; }
@@ -1146,6 +1146,39 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 .pr-sz { display: grid; gap: 6px; } .pr-wh { display: grid; grid-template-columns: 1fr auto 1fr 74px; gap: 6px; align-items: center; } .pr-wh[hidden] { display: none; }
 .pr-x { display: flex; gap: 18px; } .bl-check[hidden] { display: none; }
 .pr-info { font-size: 13.5px; line-height: 1.45; color: var(--mute); margin: 4px 0 0; min-height: 58px; } .pr-info.bad { color: #ffb38a; }
+
+/* slim scroll bars: the wide Windows ones ate the small panels */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; } }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line2); border: 2px solid transparent; background-clip: padding-box; border-radius: 6px; min-height: 26px; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-button { display: none; }
+/* pop-up menus always fit the window */
+.tl-menu { max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+.tl-menu kbd { margin-left: auto; padding-left: 16px; font: 600 11.5px var(--ui); color: var(--dim); }
+@media (pointer: fine) { .tl-menu button { min-height: 34px; } .tl-menu hr { margin: 4px; } }
+/* Layers panel: everything in one place, the list gets the room */
+.ws-layers .lp-head { display: none; }
+.wsp-h .lp-count { flex: none; min-width: 20px; padding: 1px 6px; border-radius: 9px; background: var(--raise2); color: var(--mute); font-size: 11.5px; text-align: center; }
+.wsp-add { color: var(--ink); } .wsp-add svg { width: 18px; height: 18px; }
+@media (pointer: coarse) { .wsp-add { width: 40px; height: 36px; } }
+.ws-layers .lp-list .lp-paper { margin: 2px 0 0; }
+.ws-layers .lp-foot { flex: none; flex-wrap: wrap; justify-content: flex-start; }
+.ws-layers .lp-foot .icon-btn { flex: 1 1 26px; min-width: 26px; width: auto; }
+.lp-foot [data-l="del"]:hover { color: #ff8a80; background: #3a1619; }
+#editor.compact .ws-layers .lp-list { padding: 4px 6px; gap: 3px; }
+#editor.compact .ws-layers .layer { min-height: 40px; padding-top: 2px; padding-bottom: 2px; } #editor.compact .ws-layers .layer .vis { height: 34px; }
+#editor.compact .ws-layers .lp-props { min-height: 72px; } #editor.compact.props-set .ws-layers .lp-props { min-height: 40px; }
+/* Navigator: its controls shrink with the panel instead of scrolling sideways */
+.ws-nav { container-type: inline-size; overflow-x: hidden; }
+.ws-nav .nv-view { min-height: 42px; }
+@container (max-width: 275px) { .nv-row { gap: 0; } .nv-row .nv-num { width: 42px; padding: 0 4px; } .nv-row .slider { min-width: 36px; } .nv-row .icon-btn { width: 26px; } }
+@container (max-width: 212px) { .nv-row .slider { display: none; } .nv-row .nv-num { flex: 1; } }
+.wsp-h .wsp-btn, .wsp-h .wsp-ic, .wsp-h .lp-count { flex: none; } .wsp-h b { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.wsp-h .wsp-sp { flex: 1 1 0; }
+.wsp[data-p="layers"] .wsp-h { gap: 5px; } .wsp[data-p="layers"] .wsp-btn { width: 27px; }
+@media (pointer: coarse) { .wsp[data-p="layers"] .wsp-add { width: 40px; } }
 
 </style>
 </head>
@@ -1995,7 +2028,7 @@ void main(){
   a *= u_alpha;
   vec4 k = texture(u_carry, e * 0.5 + 0.5);
   float m = u_mix * k.a;
-  if (u_mix > 0.995) a *= smoothstep(0.02, 0.35, k.a);      // a pure blender lays down nothing of its own
+  if (u_mix > 0.995) { a *= smoothstep(0.02, 0.35, k.a); m = 1.0; }      // a pure blender adds nothing of its own, not even at soft edges
   // streaks sit in the fresh paint only; what was picked up already has its own
   vec3 paint = mix(dabStreak(u_col.rgb, l.y, u_seed), k.a > 0.01 ? k.rgb / k.a : u_col.rgb, m);
   if (u_hasAtop == 1) o = vec4(paint * b.a * a + b.rgb * (1.0 - a), b.a);
@@ -10198,16 +10231,15 @@ void main(){
   // right-click menu for a layer (PC); on iPad the same marks are in the layer properties
   ED.layerMenu = (n, x, y) => {
     const folder = E.isFolder(n);
-    const items = [];
-    if (!folder) items.push(...HZ.TL.roleMenuItems(n), '-');
+    const items = [{ label: 'Rename…', icon: 'i-text', run: () => ED.renameLayer(n) }, { label: 'Duplicate', icon: 'i-dup', run: () => E.duplicateNode(n) }];
+    if (!folder) items.push({ label: 'Merge down', icon: 'i-merge', key: 'Ctrl+E', run: () => E.mergeDown(n) });
+    items.push({ label: folder ? 'Delete folder' : 'Delete layer', icon: 'i-trash', danger: true, run: () => E.deleteNode(n) }, '-');
     if (!folder) items.push({ label: 'Layer style…', icon: 'i-fx', run: () => HZ.FX.openDialog(n) });
     if (!folder && HZ.MAT) items.push({ label: 'Add to Materials', icon: 'i-materials', run: () => HZ.MAT.addLayer(n) });
-    items.push({ label: 'Duplicate', icon: 'i-dup', run: () => E.duplicateNode(n) });
-    if (!folder) items.push({ label: 'Merge down', icon: 'i-merge', run: () => E.mergeDown(n) });
-    items.push({ label: 'Rename…', icon: 'i-text', run: () => ED.renameLayer(n) });
-    items.push('-', { label: 'Move up  (Ctrl+])', icon: 'i-up', run: () => ED.moveLayer(n, 'up') }, { label: 'Move down  (Ctrl+[)', icon: 'i-down', run: () => ED.moveLayer(n, 'down') },
-      { label: 'Move to top', run: () => ED.moveLayer(n, 'top') }, { label: 'Move to bottom', run: () => ED.moveLayer(n, 'bottom') });
-    items.push('-', { label: 'Delete', icon: 'i-trash', danger: true, run: () => E.deleteNode(n) });
+    if (!folder) items.push('-');
+    items.push({ label: 'Move up', key: 'Ctrl+]', icon: 'i-up', run: () => ED.moveLayer(n, 'up') }, { label: 'Move down', key: 'Ctrl+[', icon: 'i-down', run: () => ED.moveLayer(n, 'down') },
+      { label: 'Move to top', icon: 'i-up', run: () => ED.moveLayer(n, 'top') }, { label: 'Move to bottom', icon: 'i-down', run: () => ED.moveLayer(n, 'bottom') });
+    if (!folder) items.push('-', ...HZ.TL.roleMenuItems(n));
     HZ.TL.menu({ left: x, top: y, bottom: y + 4 }, items);
   };
   // move a layer or folder one step up/down in the stack, or to the top/bottom of its folder
@@ -10282,10 +10314,10 @@ void main(){
     const d = E.doc; if (!d) return;
     const list = $('#lp-list');
     if (ED.layerDrag) return;
-    const keepScroll = list.scrollTop;
+    const keepScroll = list.scrollTop, paper = ED._paper || (ED._paper = $('#lp-paper'));   // the paper is the last row of the list
     list.textContent = '';
     const nLeaves = E.leaves().length;
-    $('#lp-count').textContent = `${nLeaves} layer${nLeaves === 1 ? '' : 's'}`;
+    $('#lp-count').textContent = nLeaves; $('#lp-count').title = `${nLeaves} layer${nLeaves === 1 ? '' : 's'}`;
     for (const r of visualRows()) {
       const n = r.node, folder = E.isFolder(n);
       const on = n.id === d.activeId;
@@ -10348,12 +10380,12 @@ void main(){
       setupLayerDrag(row, r);
       list.append(row);
     }
+    list.append(paper);
     list.scrollTop = keepScroll;
     // the selected layer comes into view when the selection changes
     if (ED._shownActive !== d.activeId) { ED._shownActive = d.activeId; const on = list.querySelector('.layer.on'); if (on && list.clientHeight) { const t = on.offsetTop, b = t + on.offsetHeight; if (t < list.scrollTop) list.scrollTop = t - 4; else if (b > list.scrollTop + list.clientHeight) list.scrollTop = b - list.clientHeight + 4; } }
     ED.renderLayerProps();
     // paper row
-    const paper = $('#lp-paper');
     paper.textContent = '';
     const sw = el('label', { class: 'sw', style: `background:${d.bg.transparent ? 'repeating-conic-gradient(#bbb 0 25%, #eee 0 50%) 0 0/12px 12px' : d.bg.color}`, title: 'Paper color' });
     const ci = el('input', { type: 'color', value: d.bg.color || '#ffffff', 'aria-label': 'Paper color' });
@@ -11652,7 +11684,13 @@ void main(){
     return $('#ed-opts');
   };
   function buildColor(b) { b.classList.add('ws-color'); ED().renderColor(b); }
-  function buildLayers(b) { b.classList.add('ws-layers'); const lp = $('#ed-layers'); lp.querySelector('#lp-props').after(HZ.BARS.propsDivider()); b.append(lp); }
+  function buildLayers(b) {
+    b.classList.add('ws-layers'); const lp = $('#ed-layers');
+    // new layer / new folder sit in the title bar, so the list gets the whole row they used to take
+    const first = b.previousElementSibling.querySelector('.wsp-min');
+    for (const id of ['#lp-folder', '#lp-add']) { const x = lp.querySelector(id); x.className = 'wsp-btn wsp-add'; first.before(x); }
+    b.previousElementSibling.querySelector('b').after(lp.querySelector('#lp-count'));
+    lp.querySelector('#lp-props').after(HZ.BARS.propsDivider()); b.append(lp); }
   function buildBrushes(b) {
     b.classList.add('ws-brushes');
     WS.renderBrushes = () => { if (b.isConnected || !b.children.length) HZ.BL.renderPanel(b); };
@@ -15923,8 +15961,9 @@ window.Mp4Muxer = Mp4Muxer;
     document.body.append(m);
     const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor;
     m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, r.left)) + 'px';
-    const top = r.top - m.offsetHeight - 8;
-    m.style.top = (top > 8 ? top : r.bottom + 8) + 'px';
+    // above the button, else below it, else wherever the whole menu fits (it scrolls if the window is shorter than the menu)
+    const H = window.innerHeight, top = r.top - m.offsetHeight - 8, low = r.bottom + 8;
+    m.style.top = (top > 8 ? top : low + m.offsetHeight <= H - 8 ? low : Math.max(8, H - 8 - m.offsetHeight)) + 'px';
     const out = (e) => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', out, true); } };
     setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
     return () => { m.remove(); document.removeEventListener('pointerdown', out, true); };
@@ -15935,7 +15974,7 @@ window.Mp4Muxer = Mp4Muxer;
     let close;
     for (const it of items) {
       if (it === '-') { box.append(el('hr')); continue; }
-      const b = el('button', { type: 'button', class: it.danger ? 'danger' : '', html: (it.icon ? svg(it.icon) : '') + `<span>${U.esc(it.label)}</span>`, onclick: () => { close(); it.run(); } });
+      const b = el('button', { type: 'button', class: it.danger ? 'danger' : '', html: (it.icon ? svg(it.icon) : '') + `<span>${U.esc(it.label)}</span>` + (it.key ? `<kbd>${U.esc(it.key)}</kbd>` : ''), onclick: () => { close(); it.run(); } });
       if (it.color) b.style.setProperty('--dot', it.color), b.classList.add('dotted');
       box.append(b);
     }
@@ -16119,7 +16158,7 @@ window.Mp4Muxer = Mp4Muxer;
   };
   TL.layerMenu = (L, x, y) => {
     const items = [...TL.roleMenuItems(L)];
-    if (L.anim) items.push('-', { label: 'Insert blank cell here (Shift+J)', icon: 'i-insertcell', run: () => { E.setActive(L.id); A.insertBlankCell(false); } });
+    if (L.anim) items.push('-', { label: 'Insert blank cell here', key: 'Shift+J', icon: 'i-insertcell', run: () => { E.setActive(L.id); A.insertBlankCell(false); } });
     items.push('-', { label: 'Role colors…', icon: 'i-palette', run: () => HZ.ED.showSettings('timeline') });
     menuItems({ left: x, top: y, bottom: y + 4 }, items);
   };
@@ -17634,11 +17673,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.9 (pre-release)';
+  HM.VERSION = '0.9.1 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-27', tag: 'Fix', title: 'A Layers panel that fits', body: 'On smaller windows the layer menu ran off the screen and only a layer or two showed at a time. Now the menu always fits, and the list has more room.' },
     { date: '2026-12-26', tag: 'Phase 6', title: 'Make your own brushes, and sort them your way', body: 'The new brush maker shapes every part of a brush, from its tip to how it mixes paint. Put brushes in categories you name yourself. There is a gouache set, brushes for painted backgrounds, manga inking and tone brushes, and you can import brushes from Photoshop, Clip Studio Paint, Procreate and GIMP.' },
     { date: '2026-12-26', tag: 'New', title: 'A canvas made for comics and manga', body: 'Tick Comic / manga in New canvas and pick a page format. Cut lines, bleed and a safe area show you where to draw, and never end up in your art. New page keeps every page together in order, and Print makes a PDF or PNG pages for any paper size.' },
     { date: '2026-12-23', tag: 'Update', title: 'HorizonZ is a real Windows program, and every bar resizes', body: 'Install HorizonZ on your PC with its own window, icon and Save As windows, no browser needed. Drag the edge of the timeline, side panels, tool strip, top bar or tool options to give your drawing more room. Hide any layer, references included, with the eye in its timeline row. And one backup file moves everything you made to another device.' },
@@ -18050,16 +18090,14 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-26b';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-27a';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
-    'Brush maker: change the tip, texture, spread, pen response, paint mixing and color of any brush, or start your own',
-    'Your own brush categories: make them, name them, and drag brushes wherever you want',
-    'New brushes: a gouache set, painted-background brushes, and manga inking and tone brushes',
-    'Import brushes from Photoshop, Clip Studio Paint, Procreate and GIMP, and share your own',
-    'New canvas sizes in inches, centimeters or millimeters',
-    'Comic / manga canvas: page formats with print guides, a New page button, and pages that stay together in order',
-    'Print a comic as PDF or PNG pages at any size, with bleed and crop marks',
+    'Layers panel: right-clicking a layer now shows the whole menu on any window size, with Delete layer near the top',
+    'Layers panel: more of your layers show at once in small windows, and New layer and New folder moved to the title bar',
+    'Navigator: all of its buttons fit without scrolling sideways',
+    'Slimmer scroll bars everywhere',
+    'Gouache Blender no longer pulls in your selected color at the edges of paint',
   ];
   const EVERY = 30 * 60 * 1000;
   UP.available = null;
