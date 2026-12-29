@@ -1207,6 +1207,27 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 .pp-note { min-height: 18px; }
 .ed-opts > .btn { flex: none; white-space: nowrap; }
 
+/* ---------- panels, balloons: more settings from the tool options ---------- */
+.opt-more { display: inline-flex; align-items: center; gap: 6px; }
+.opt-more svg { width: 14px; height: 14px; transition: transform .15s; }
+.opt-more.on { border-color: var(--accent); }
+.opt-more.on svg { transform: rotate(180deg); }
+.opt-pop { position: fixed; z-index: 60; width: min(340px, calc(100vw - 16px)); max-height: min(520px, calc(100vh - 16px)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 18px 46px rgba(0,0,0,.55); }
+.op-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 4px 14px; font: 800 14px var(--disp); flex: none; }
+.op-body { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 9px; padding: 4px 14px 14px; overflow-y: auto; overscroll-behavior: contain; }
+.op-body .row { width: 100%; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.op-body .row > span { width: 122px; flex: none; font-size: 13px; font-weight: 700; color: var(--mute); }
+.op-body .row > .slider, .op-body .row > select { flex: 1; min-width: 0; }
+.op-body select, .ed-opts .opt > select { min-height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line2); background: var(--raise); color: var(--ink); font: 600 13px var(--ui); max-width: 100%; }
+.op-body .toggle, .op-body > .btn { justify-self: start; }
+.op-body > .btn { min-height: 34px; font-size: 13px; }
+.op-body .opt-sep { width: 100%; height: 1px; }
+.op-body .opt-note { white-space: normal; width: 100%; }
+.opt-sw { width: 46px; height: 28px; border-radius: 8px; border: 1px solid var(--line2); background: var(--c, #000); position: relative; overflow: hidden; flex: none; cursor: pointer; }
+.opt-sw input { position: absolute; inset: -6px; width: 150%; height: 200%; opacity: 0; cursor: pointer; }
+.opt-sw:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lpanel { color: var(--sun2); }
+
 </style>
 </head>
 <body>
@@ -1216,7 +1237,7 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
   <defs>
     <linearGradient id="g-sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff3d3d"/></linearGradient>
   </defs>
-  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20.5c2.6 0 4.6-1.2 4.6-3.6a2.2 2.2 0 0 0-4.4 0c0 1.2-.4 2.4-1.2 3.4"/><path d="M8.2 14.6 18.6 4.2a1.6 1.6 0 0 1 2.3 2.3L10.5 16.9"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M10 12.4 18.3 4.1a1.8 1.8 0 0 1 2.55 0 1.8 1.8 0 0 1 0 2.55L12.6 15"/><path d="M10 12.4 12.6 15c.5 4.3-4.3 6.7-9.4 5.3 1.7-.8 1.9-2 2.1-3.5.3-2.5 2.2-4.2 4.7-4.4z"/></symbol>
   <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M4.4 14.6 13.6 5.4a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.6 19.4a2 2 0 0 1-1.4.6H8.3a2 2 0 0 1-1.4-.6L4.4 17.4a2 2 0 0 1 0-2.8z"/><path d="m8.6 10.4 6 6"/></symbol>
   <symbol id="i-blend" viewBox="0 0 24 24"><path d="M12 3.2c3.2 4 6 7.2 6 10.6a6 6 0 0 1-12 0C6 10.4 8.8 7.2 12 3.2z"/><path d="M9.2 14.6c.6 1.4 1.8 2.2 3.4 2.2"/></symbol>
   <symbol id="i-fill" viewBox="0 0 24 24"><path d="M3.8 11.6 10.6 4.8l7.2 7.2-6.8 6.8a1.6 1.6 0 0 1-2.2 0l-5-5a1.6 1.6 0 0 1 0-2.2z"/><path d="M3.6 12h14.2"/><path d="M20 14.6s1.6 2 1.6 3.2a1.6 1.6 0 0 1-3.2 0c0-1.2 1.6-3.2 1.6-3.2z"/><path d="M8.4 7 6.2 4.8"/></symbol>
@@ -1248,6 +1269,8 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
   <symbol id="i-fx" viewBox="0 0 24 24"><path d="M10 4.5c-2.2 0-3 1.2-3.3 3L5 19.5"/><path d="M4.5 10h6"/><path d="M12.5 10.5l6 8M18.5 10.5l-6 8"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5V4.5h14v2"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/></symbol>
   <symbol id="i-shape" viewBox="0 0 24 24"><circle cx="15.5" cy="8.5" r="4.5"/><path d="M3.5 20.5 11 13"/><path d="M3.5 14v6.5H10"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><path d="M4 4h16v6.2H4z"/><path d="M4 13.6h5.6L8.2 20H4z"/><path d="M13.2 13.6H20V20h-8.2z"/></symbol>
+  <symbol id="i-balloon" viewBox="0 0 24 24"><path d="M12 4c5 0 8.7 2.9 8.7 6.7S17 17.4 12 17.4c-.8 0-1.6-.1-2.3-.2-1.3 1.5-3 2.6-5.2 3.1 1-1.2 1.5-2.7 1.5-4.3-1.7-1.2-2.7-3.1-2.7-5.3C3.3 6.9 7 4 12 4z"/></symbol>
   <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3.6 15.8 15.8 3.6l4.6 4.6L8.2 20.4z"/><path d="m7.2 12.2 1.9 1.9M10 9.4l2.7 2.7M12.8 6.6l1.9 1.9"/></symbol>
   <symbol id="i-liquify" viewBox="0 0 24 24"><path d="M5 4v4.5c0 4 8 2.5 8 7V20"/><path d="M10.5 4v3c0 3 8 2.5 8 7.5V20"/><path d="m3 17.5 3-2.5-3-2.5"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3 2.6"/></symbol>
@@ -2654,7 +2677,7 @@ void main(){
   E.closeDoc = () => {
     if (!E.doc) return;
     if (HZ.A) HZ.A.closeDoc();
-    E.walk((n) => { if (!E.isFolder(n)) { G.destroy(n.tex); G.destroy(n.mask); if (HZ.FX) HZ.FX.free(n); } });
+    E.walk((n) => { if (E.isFolder(n)) HZ.PN.free(n); else { G.destroy(n.tex); G.destroy(n.mask); if (HZ.FX) HZ.FX.free(n); } });
     if (HZ.FX) HZ.FX.flush();
     G.destroy(E.comp); G.destroy(E.stroke); G.destroy(E.backup);
     if (E.scrD) for (const s of E.scrD) Object.values(s).forEach(G.destroy);
@@ -2714,14 +2737,14 @@ void main(){
       visible: props.visible !== false, opacity: props.opacity ?? 1, blend: props.blend || 0,
       clip: !!props.clip, alphaLock: !!props.alphaLock, locked: !!props.locked, reference: !!props.reference,
       tag: props.tag ?? null, lockColor: props.lockColor || null, aaMode: props.aaMode || 'drawn',
-      thumbV: 0, bounds: null, rec: null,
+      thumbV: 0, bounds: null, rec: null, free: !!props.free,
     };
     return L;
   };
   E.makeFolder = (props = {}) => ({
     type: 'folder', id: props.id || U.uid(), name: props.name || 'Folder', children: props.children || [],
     visible: props.visible !== false, opacity: props.opacity ?? 1, blend: props.blend || 0,
-    collapsed: !!props.collapsed, tag: props.tag ?? null, locked: false, thumbV: 0,
+    collapsed: !!props.collapsed, tag: props.tag ?? null, locked: false, thumbV: 0, panel: props.panel || null, free: !!props.free,
   });
 
   E.setActive = (id, editMask = false) => {
@@ -2806,11 +2829,12 @@ void main(){
   };
   // records whose undo is asynchronous (re-rendering layers)
   const invertAsync = async (rec) => { await rec.undo(); return { kind: 'afn', undo: rec.redo, redo: rec.undo, bytes: rec.bytes, label: rec.label }; };
-  // multi: undo items in reverse order
+  // multi: undo items last to first. The way back is stored in that same turned order, so redoing it (again last to
+  // first) replays the changes in the order they were made
   const undoRec = (rec) => {
     if (rec.kind === 'multi') {
       const inv = [];
-      for (let i = rec.items.length - 1; i >= 0; i--) inv.unshift(undoRec(rec.items[i]));
+      for (let i = rec.items.length - 1; i >= 0; i--) inv.push(undoRec(rec.items[i]));
       return { kind: 'multi', items: inv, label: rec.label };
     }
     return invert(rec);
@@ -2843,10 +2867,10 @@ void main(){
   // opts.text: the caller handles live text layers itself (Transform)
   E.beforeEdit = (L, opts = {}) => {
     if (!L || E.isFolder(L)) return false;
-    if (L.text) {
+    if (E.isLive(L)) {
       if (opts.text) return true;
       if (E.doc.editMask && L.mask && !opts.tex) return true; // painting the mask keeps the text editable
-      if (HZ.T && HZ.T.askRasterize) HZ.T.askRasterize(L);
+      if (L.balloon) HZ.BN.askRasterize(L); else if (HZ.T && HZ.T.askRasterize) HZ.T.askRasterize(L);
       return false;
     }
     if (HZ.A && L.anim && !HZ.A.ensureCel(L)) return false;
@@ -2895,7 +2919,7 @@ void main(){
   const opBytes = (op) => (op.d ? op.d.byteLength : 0) + (op.m ? op.m.byteLength : 0) + (op.px ? op.px.byteLength : 0) + (op.pts ? op.pts.byteLength : 0) + 64;
   // add an op to L's log; returns the link stored on the undo record
   E.logOp = (L, op) => {
-    if (L.text) return null;
+    if (E.isLive(L)) return null;
     const rec = E.prepRec(L);
     if (!rec) return null;
     rec.ops.push(op); rec.ver++;
@@ -2931,7 +2955,7 @@ void main(){
   /* ================= layer operations (undoable) ================= */
   // store a layer's pixels on the CPU so its GPU memory is freed while it sits in history
   const stash = (n) => {
-    if (E.isFolder(n)) { n.children.forEach(stash); return; }
+    if (E.isFolder(n)) { HZ.PN.free(n); n.children.forEach(stash); return; }
     const r = { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
     if (HZ.A && n.anim) HZ.A.store(n);
     n._px = G.read(n.tex, r); G.destroy(n.tex); n.tex = null;
@@ -3030,21 +3054,25 @@ void main(){
   const cloneNode = (n) => {
     const d = E.doc, full = { x: 0, y: 0, w: d.w, h: d.h };
     if (E.isFolder(n)) {
-      const F = E.makeFolder({ name: n.name + ' copy', visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed });
+      const F = E.makeFolder({ name: n.name + ' copy', visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, free: n.free, panel: n.panel });
       F.children = n.children.map(cloneNode);
       return F;
     }
     if (HZ.A && n.anim) HZ.A.store(n);
-    const N = E.makeLayer({ name: n.name + ' copy', opacity: n.opacity, blend: n.blend, clip: n.clip, alphaLock: n.alphaLock, visible: n.visible, tag: n.tag, lockColor: n.lockColor, reference: n.reference, aaMode: n.aaMode });
+    const N = E.makeLayer({ name: n.name + ' copy', opacity: n.opacity, blend: n.blend, clip: n.clip, alphaLock: n.alphaLock, visible: n.visible, tag: n.tag, lockColor: n.lockColor, reference: n.reference, aaMode: n.aaMode, free: n.free });
     G.copy(n.tex, N.tex, full);
     N.bounds = n.bounds ? { ...n.bounds } : null;
     N.rec = E.cloneRec(n.rec);
     if (n.text) { N.text = JSON.parse(JSON.stringify(n.text)); N.textAutoName = false; }
+    if (n.balloon) { N.balloon = JSON.parse(JSON.stringify(n.balloon)); N.textAutoName = false; }
     if (n.fx) N.fx = JSON.parse(JSON.stringify(n.fx));
     if (n.mask) { N.mask = G.createTarget(d.w, d.h, 0, 0, 'r8', 'linear'); G.copy(n.mask, N.mask, full); N.maskOn = n.maskOn; }
     if (HZ.A && n.anim) HZ.A.cloneAnim(n, N);
     return N;
   };
+  E.cloneNode = cloneNode;
+  // text and balloons: drawn from their settings, not from strokes
+  E.isLive = (L) => !!(L && (L.text || L.balloon));
   E.duplicateNode = (n) => {
     const f = E.find(n.id);
     const N = cloneNode(n);
@@ -3088,7 +3116,7 @@ void main(){
     const below = f.list[f.index - 1];
     if (!below || E.isFolder(below) || E.isFolder(L)) { U.toast('Merge down needs a normal layer right below'); return; }
     if (L.anim || below.anim) { U.toast('Merging animation layers isn’t supported yet'); return; }
-    if (below.text && !E._batch) { E.batch('Merge down', () => { HZ.T.rasterize(below); E.mergeDown(L); }); return; }
+    if (E.isLive(below) && !E._batch) { E.batch('Merge down', () => { if (below.balloon) HZ.BN.rasterize(below); else HZ.T.rasterize(below); E.mergeDown(L); }); return; }
     const i = f.index, list = f.list;
     const full = { x: 0, y: 0, w: d.w, h: d.h };
     const beforeBelow = G.read(below.tex, full);
@@ -3281,6 +3309,7 @@ void main(){
   };
   const shows = (n, opts, tr) => {
     if (!n.visible || n.opacity <= 0) return false;
+    if (n.panel && (!opts.filter || opts.filter(n)) && HZ.PN.hits(n, tr)) return true;
     if (E.isFolder(n)) return E.leaves(n.children).some((c) => c.visible && c.tex && (!opts.filter || opts.filter(c)) && leafHits(c, tr));
     return !!n.tex && (!opts.filter || opts.filter(n)) && leafHits(n, tr);
   };
@@ -3299,6 +3328,17 @@ void main(){
       HZ.FX.drawCov(bh, target, tr, opacity, S.B, atop);
     }
   };
+  // a comic panel: its fill, then the art inside cut to the shape, then the border, then what breaks out
+  const composePanel = (F, S, tr, opts, depth) => {
+    const PN = HZ.PN, p = PN.parts(F), { inn, out } = PN.sort(F), own = !opts.filter || opts.filter(F);
+    G.clear(S.F, tr, own && F.panel.fill ? [...U.hexToGL(F.panel.fill), 1] : [0, 0, 0, 0]);
+    if (p.shape) {
+      composeList(inn, S.F, tr, opts, depth + 1);
+      G.pass('maskMul', { u_src: S.F, u_mask: p.shape, u_hasMask: 1, u_invert: 0 }, S.Gr, tr); G.copy(S.Gr, S.F, tr);
+      if (own && p.border) G.pass('fillMask', { u_mask: p.border, u_color: p.color }, S.F, tr, 'over');
+    } else G.clear(S.F, tr);
+    if (out.length) composeList(out, S.F, tr, opts, depth + 1);
+  };
   // Composite one list (bottom to top) onto target within tile tr
   const composeList = (list, target, tr, opts, depth) => {
     const S = scratchAt(depth);
@@ -3309,8 +3349,8 @@ void main(){
       if (!shows(base, opts, tr)) continue;
       let src, msk = null, tint = NOTINT;
       if (E.isFolder(base)) {
-        G.clear(S.F, tr);
-        composeList(base.children, S.F, tr, opts, depth + 1);
+        if (base.panel) composePanel(base, S, tr, opts, depth);
+        else { G.clear(S.F, tr); composeList(base.children, S.F, tr, opts, depth + 1); }
         src = S.F;
       } else {
         const fx = styled(base);
@@ -3888,15 +3928,20 @@ void main(){
   /* ================= transform (floating) ================= */
   // all=true moves every visible, unlocked layer together
   E.transformLayers = (all) => {
-    if (!all) { const L = E.active(); return L ? [L] : []; }
+    if (!all) {
+      const L = E.active(), F = E.activeNode(); if (L) return [L];
+      // a panel moves with everything in it
+      return F && F.panel ? E.leaves(F.children).filter((x) => x.tex && !x.locked && (!x.anim || A_hasDrawing(x)) && !x.video) : [];
+    }
     return E.leaves().filter((L) => L.tex && !L.locked && E.effectivelyVisible(L) && (!L.anim || A_hasDrawing(L)));
   };
   const A_hasDrawing = (L) => !!(HZ.A && HZ.A.celAt(L, E.doc.anim.frame));
   E.beginTransform = (all = false) => {
     if (E.floating) return false;
-    const layers = E.transformLayers(all);
-    if (!layers.length) { U.toast(all ? 'No visible, unlocked layers to move' : 'Select a layer first'); return false; }
-    if (!all) {
+    const layers = E.transformLayers(all), top = !all && E.activeNode() && E.activeNode().panel ? [E.activeNode()] : all ? E.doc.layers : [], panels = [];
+    if (!E.sel.has) E.walk((n) => { if (n.panel && (!all || E.effectivelyVisible(n))) panels.push({ F: n, before: n.panel }); }, top);
+    if (!layers.length && !panels.length) { U.toast(all ? 'No visible, unlocked layers to move' : 'Select a layer first'); return false; }
+    if (!all && !panels.length) {
       const L = layers[0];
       if (L.locked) { U.toast('Layer is locked'); return false; }
       if (L.anim && !L.animLoaded) { U.toast('Nothing drawn on this frame'); return false; }
@@ -3905,6 +3950,7 @@ void main(){
     let b = null;
     if (E.sel.has) b = E.selBounds();
     else for (const L of layers) { const cb = L.bounds ? E.contentBounds(L) : null; if (cb) b = b ? U.rectUnion(b, cb) : cb; }
+    for (const { F } of panels) { const r = HZ.PN.parts(F).region; if (r && !r.empty && r.w > 0) b = b ? U.rectUnion(b, r) : { ...r }; }
     if (!b) { U.toast('Nothing to transform'); return false; }
     const sref = E.selRef();
     const items = layers.map((L) => {
@@ -3924,7 +3970,7 @@ void main(){
       G.pass('maskMul', { u_src: E.sel.tex, u_hasMask: 0, u_mask: E.sel.tex, u_invert: 0 }, selTex, b);
     }
     E.floating = {
-      items, layer: items[0].layer, tex: items[0].tex, selTex, src: b, nearest: false, sref, all,
+      items, panels, layer: items.length ? items[0].layer : null, tex: items.length ? items[0].tex : null, selTex, src: b, nearest: false, sref, all,
       quad: [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }],
       inv: null, lastBounds: b, selBefore: E.sel.data ? E.sel.data.slice() : null,
     };
@@ -3941,6 +3987,7 @@ void main(){
     const inv = U.mat3Invert(H);
     if (inv) f.inv = [inv[0], inv[3], inv[6], inv[1], inv[4], inv[7], inv[2], inv[5], inv[8]]; // column-major
     const nb = E.quadBounds(f.quad);
+    for (const p of f.panels) p.F.panel = { ...p.before, nodes: HZ.SH.map(p.before.nodes, (x, y) => { const u = (x - f.src.x) / f.src.w, v = (y - f.src.y) / f.src.h, k = H[6] * u + H[7] * v + H[8]; return { x: (H[0] * u + H[1] * v + H[2]) / k, y: (H[3] * u + H[4] * v + H[5]) / k }; }) };
     E.markDirty(U.rectUnion(f.lastBounds, nb));
     f.lastBounds = nb;
   };
@@ -3966,7 +4013,7 @@ void main(){
       const hist = E.pxRec(L, 'tex', all, beforeOf(it, all, f.src), 'Transform');
       G.setFilter(it.tex, nearest ? 'nearest' : 'linear');
       if (!qb.empty) G.pass('warp', { u_src: it.tex, u_inv: f.inv, u_srcSize: [it.tex.w, it.tex.h], u_nearest: nearest ? 1 : 0 }, L.tex, qb, 'over');
-      if (!L.text) hist.log = E.logOp(L, { t: 'xform', src: { ...f.src }, quad: f.quad.map((p) => ({ ...p })), nearest, sel: f.sref });
+      if (!E.isLive(L)) hist.log = E.logOp(L, { t: 'xform', src: { ...f.src }, quad: f.quad.map((p) => ({ ...p })), nearest, sel: f.sref });
       items.push(hist);
       if (L.text) {
         // moves, uniform scales and rotations keep the text editable; anything else turns it into pixels
@@ -3982,10 +4029,16 @@ void main(){
           U.toast('Text was distorted, so it is now pixels');
         }
       }
+      if (L.balloon) {
+        const BN = HZ.BN, before = L.balloon, after = f.selTex ? null : BN.transformed(before, f.src, f.quad), put = (b, r) => { L.balloon = b; L.rec = null; if (r) BN.render(L); };
+        items.push({ kind: 'fn', bytes: 512, undo: () => put(before, true), redo: () => put(after, !!after) }); put(after, !!after);
+        if (!after) U.toast('The balloon was distorted, so it is now pixels');
+      }
       E.growBounds(L, qb);
       L.thumbV++;
       G.destroy(it.tex);
     }
+    for (const p of f.panels) { const a = p.F.panel; items.push({ kind: 'fn', bytes: 600, undo: () => { p.F.panel = p.before; }, redo: () => { p.F.panel = a; } }); }
     if (f.selTex) {
       items.push({ kind: 'sel', before: { data: f.selBefore } });
       G.clear(E.sel.tex);
@@ -4006,6 +4059,7 @@ void main(){
     const r = U.rectClip(U.rectUnion(f.src, E.quadBounds(f.quad)), E.doc.w, E.doc.h);
     for (const it of f.items) { G.write(it.layer.tex, f.src, it.before); G.destroy(it.tex); }
     if (f.selTex) G.destroy(f.selTex);
+    for (const p of f.panels) p.F.panel = p.before;
     E.floating = null; E.hideAnts = false;
     E.markDirty(r);
     E.emit('transform');
@@ -4429,6 +4483,7 @@ void main(){
   A.makeAnimLayer = (L) => {
     if (!L || L.anim || E.isFolder(L)) return;
     if (L.text) { U.toast('Rasterize this text layer before animating it'); return; }
+    if (L.balloon) { U.toast('Turn this balloon into pixels before animating it'); return; }
     const f = 0;
     const px = E.readLayerFull(L);
     const res = crop(px, E.doc.w, E.doc.h);
@@ -5000,6 +5055,9 @@ void main(){
     } else if (L.text) {
       L.aaMode = mode;
       await HZ.T.renderText(L);
+    } else if (L.balloon) {
+      L.aaMode = mode;
+      await HZ.BN.render(L);
     } else {
       const rec = E.prepRec(L);
       await R.render(rec, mode, L.tex, progress);
@@ -5627,6 +5685,7 @@ void main(){
     blend: { size: 40, strength: 0.6, hard: 0.3 },
     liquify: { mode: 'push', size: 160, strength: 0.6 },
     ruler: { kind: 'line' },
+    panel: {}, balloon: {},      // panels.js and balloon.js fill in what is missing
     transform: { nearest: false, keepAspect: true, distort: false },
     picker: { sample: 'all' },
     settings: { pressure: 'normal', fingerDraw: 'auto', handed: 'right', grid: true, colorBar: true, motion: 'system', roleColorsOn: true, roleColors: { key: '#ff4d4d', breakdown: '#ffb020', inbetween: '#3a8df0' } },
@@ -5704,7 +5763,9 @@ void main(){
   T.strokeOpts = () => ({ color: colorGL(), sub: subGL(), restart: () => E.restartStroke() });
   const layerOK = (quiet) => {
     if (HZ.A && HZ.A.playing) { HZ.A.stop(); return false; }
-    const n = E.activeNode();
+    let n = E.activeNode();
+    // drawing on a panel means drawing in it: on its top layer, or on a new one when it is still empty
+    if (n && n.panel && !quiet && E.effectivelyVisible(n)) { const L = HZ.PN.paper(n); if (L && E.doc.activeId !== L.id) E.setActive(L.id); n = E.activeNode(); }
     if (n && E.isFolder(n)) { if (!quiet) U.toast('That’s a folder — pick a layer inside it to draw'); return false; }
     const L = E.active();
     if (!L) return false;
@@ -6536,6 +6597,1084 @@ void main(){
 
 </script>
 <script>
+/* HorizonZ — editable shapes, shared by comic panels and speech balloons.
+   A shape is a closed list of points {x, y, i, o}; i and o are optional handles [dx, dy] into and out of the
+   point. No handles: a corner. Everything drawn from a shape is made fresh from these points, so it can be
+   reshaped at any time without losing quality. */
+'use strict';
+(function (HZ) {
+  const { U, E } = HZ;
+  const SH = {};
+  HZ.SH = SH;
+  const TAU = Math.PI * 2;
+  const K = 0.5522847498;                 // handle length that makes a quarter circle
+
+  /* ================= points ================= */
+  const num = (v) => (Number.isFinite(+v) ? U.clamp(+v, -1e6, 1e6) : 0);
+  const h2 = (h) => (Array.isArray(h) && (num(h[0]) || num(h[1])) ? [num(h[0]), num(h[1])] : null);
+  SH.node = (p) => { const n = { x: num(p.x), y: num(p.y) }, i = h2(p.i), o = h2(p.o); if (i) n.i = i; if (o) n.o = o; return n; };
+  SH.clean = (a) => (Array.isArray(a) && a.length > 2 ? a.slice(0, 400).map(SH.node) : null);
+  SH.copy = (a) => a.map((n) => { const c = { x: n.x, y: n.y }; if (n.i) c.i = [...n.i]; if (n.o) c.o = [...n.o]; return c; });
+  // f maps a point; handles follow as the ends of short arrows, so any straight-line-keeping map works
+  SH.map = (a, f) => a.map((n) => {
+    const p = f(n.x, n.y), c = { x: p.x, y: p.y }, arm = (h) => { const q = f(n.x + h[0], n.y + h[1]); return [q.x - p.x, q.y - p.y]; };
+    if (n.i) c.i = arm(n.i); if (n.o) c.o = arm(n.o); return c;
+  });
+  SH.rect = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+  SH.ellipse = (cx, cy, rx, ry) => [
+    { x: cx, y: cy - ry, i: [-rx * K, 0], o: [rx * K, 0] }, { x: cx + rx, y: cy, i: [0, -ry * K], o: [0, ry * K] },
+    { x: cx, y: cy + ry, i: [rx * K, 0], o: [-rx * K, 0] }, { x: cx - rx, y: cy, i: [0, ry * K], o: [0, -ry * K] }];
+
+  /* ================= outline ================= */
+  const bez = (a, b, c, d, t) => { const m = 1 - t; return m * m * m * a + 3 * m * m * t * b + 3 * m * t * t * c + t * t * t * d; };
+  const straight = (a, b) => !a.o && !b.i;
+  SH.straight = straight;
+  SH.at = (a, b, t) => (straight(a, b) ? { x: U.lerp(a.x, b.x, t), y: U.lerp(a.y, b.y, t) }
+    : { x: bez(a.x, a.x + (a.o ? a.o[0] : 0), b.x + (b.i ? b.i[0] : 0), b.x, t), y: bez(a.y, a.y + (a.o ? a.o[1] : 0), b.y + (b.i ? b.i[1] : 0), b.y, t) });
+  // outline as many short lines: { x, y, k: edge number, t: place on that edge }
+  SH.flat = (a) => {
+    const out = [];
+    for (let k = 0; k < a.length; k++) {
+      const p = a[k], q = a[(k + 1) % a.length]; out.push({ x: p.x, y: p.y, k, t: 0 });
+      if (straight(p, q)) continue;
+      const L = U.dist(p.x, p.y, q.x, q.y) + (p.o ? Math.hypot(...p.o) : 0) + (q.i ? Math.hypot(...q.i) : 0), n = U.clamp(Math.ceil(Math.sqrt(L) * 1.5), 6, 160);
+      for (let j = 1; j < n; j++) out.push({ ...SH.at(p, q, j / n), k, t: j / n });
+    }
+    return out;
+  };
+  SH.box = (pts) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; };
+  SH.inside = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  SH.area = (pts) => { let s = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) s += pts[j].x * pts[i].y - pts[i].x * pts[j].y; return s / 2; };
+  // nearest spot on the outline: { d, k, t, x, y }
+  SH.near = (pts, x, y) => {
+    let b = null;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length], l = (q.x - p.x) ** 2 + (q.y - p.y) ** 2, u = l ? U.clamp(((x - p.x) * (q.x - p.x) + (y - p.y) * (q.y - p.y)) / l, 0, 1) : 0;
+      const nx = U.lerp(p.x, q.x, u), ny = U.lerp(p.y, q.y, u), d = U.dist(x, y, nx, ny);
+      if (!b || d < b.d) b = { d, k: p.k, t: U.lerp(p.t, q.k === p.k && i + 1 < pts.length ? q.t : 1, u), x: nx, y: ny };
+    }
+    return b;
+  };
+  // where a line from (x, y) in direction (dx, dy) leaves the outline for good
+  SH.exit = (pts, x, y, dx, dy) => {
+    let best = null;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length], ex = q.x - p.x, ey = q.y - p.y, D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) continue;
+      const s = ((p.x - x) * ey - (p.y - y) * ex) / D, u = ((p.x - x) * dy - (p.y - y) * dx) / D;
+      if (s > 0 && u >= 0 && u <= 1 && (!best || s > best.s)) best = { s, x: x + dx * s, y: y + dy * s };
+    }
+    return best;
+  };
+
+  /* ================= changing points ================= */
+  // cut an edge in two at t without changing its look; returns the new list and the new point's number
+  SH.split = (a, k, t) => {
+    const n = SH.copy(a), p = n[k], q = n[(k + 1) % n.length];
+    if (straight(p, q)) { n.splice(k + 1, 0, { x: U.lerp(p.x, q.x, t), y: U.lerp(p.y, q.y, t) }); return { nodes: n, index: k + 1 }; }
+    const L = (u, v) => [U.lerp(u[0], v[0], t), U.lerp(u[1], v[1], t)], A = [p.x, p.y], B = [p.x + (p.o ? p.o[0] : 0), p.y + (p.o ? p.o[1] : 0)], C = [q.x + (q.i ? q.i[0] : 0), q.y + (q.i ? q.i[1] : 0)], D = [q.x, q.y];
+    const ab = L(A, B), bc = L(B, C), cd = L(C, D), abc = L(ab, bc), bcd = L(bc, cd), m = L(abc, bcd), arm = (h, o) => h2([h[0] - o[0], h[1] - o[1]]);
+    const set = (o, key, v) => { if (v) o[key] = v; else delete o[key]; };
+    set(p, 'o', arm(ab, A)); set(q, 'i', arm(cd, D));
+    const nn = { x: m[0], y: m[1] }; set(nn, 'i', arm(abc, m)); set(nn, 'o', arm(bcd, m));
+    n.splice(k + 1, 0, nn); return { nodes: n, index: k + 1 };
+  };
+  SH.isSmooth = (n) => !!(n.i || n.o);
+  // corner <-> smooth
+  SH.toggleSmooth = (a, k) => {
+    const n = SH.copy(a), p = n[k];
+    if (SH.isSmooth(p)) { delete p.i; delete p.o; return n; }
+    const b = n[(k - 1 + n.length) % n.length], c = n[(k + 1) % n.length], dx = c.x - b.x, dy = c.y - b.y, l = Math.hypot(dx, dy) || 1, e = U.dist(b.x, b.y, p.x, p.y) / 3, f = U.dist(c.x, c.y, p.x, p.y) / 3;
+    p.i = [-dx / l * e, -dy / l * e]; p.o = [dx / l * f, dy / l * f]; return n;
+  };
+  // round every plain corner by radius r
+  SH.round = (a, r) => {
+    if (!(r > 0)) return a;
+    const out = [];
+    a.forEach((n, i) => {
+      const p = a[(i - 1 + a.length) % a.length], q = a[(i + 1) % a.length];
+      if (SH.isSmooth(n) || !straight(p, n) || !straight(n, q)) { out.push(n); return; }
+      const l1 = U.dist(p.x, p.y, n.x, n.y), l2 = U.dist(q.x, q.y, n.x, n.y); if (l1 < 1e-6 || l2 < 1e-6) { out.push(n); return; }
+      const u = [(p.x - n.x) / l1, (p.y - n.y) / l1], v = [(q.x - n.x) / l2, (q.y - n.y) / l2], ang = Math.acos(U.clamp(u[0] * v[0] + u[1] * v[1], -1, 1));
+      const d = Math.min(r / Math.tan(Math.max(0.05, ang / 2)), l1 / 2, l2 / 2), k = d * 4 / 3 * Math.tan((Math.PI - ang) / 4) * Math.tan(ang / 2);
+      out.push({ x: n.x + u[0] * d, y: n.y + u[1] * d, o: [-u[0] * k, -u[1] * k] }, { x: n.x + v[0] * d, y: n.y + v[1] * d, i: [-v[0] * k, -v[1] * k] });
+    });
+    return out;
+  };
+  // a drawn line -> as few points as keep its shape; soft bends become smooth points, sharp ones corners
+  const thin = (p, tol) => {
+    if (p.length < 3) return p.map((_, i) => i);
+    const keep = new Set([0, p.length - 1]), todo = [[0, p.length - 1]];
+    while (todo.length) {
+      const [a, b] = todo.pop(); let m = 0, at = -1; const A = p[a], B = p[b], l = U.dist(A.x, A.y, B.x, B.y);
+      for (let i = a + 1; i < b; i++) { const d = l < 1e-6 ? U.dist(A.x, A.y, p[i].x, p[i].y) : Math.abs((B.x - A.x) * (A.y - p[i].y) - (A.x - p[i].x) * (B.y - A.y)) / l; if (d > m) { m = d; at = i; } }
+      if (m > tol) { keep.add(at); todo.push([a, at], [at, b]); }
+    }
+    return [...keep].sort((x, y) => x - y);
+  };
+  SH.fit = (pts, closed, tol, sharp = 0.9) => {
+    let p = pts.map((q) => ({ x: q.x, y: q.y }));
+    if (closed) { let m = 0, at = 0; p.forEach((q, i) => { const d = U.dist(q.x, q.y, p[0].x, p[0].y); if (d > m) { m = d; at = i; } }); const a = thin(p.slice(0, at + 1), tol), b = thin([...p.slice(at), p[0]], tol); p = [...a.map((i) => p[i]), ...b.slice(1, -1).map((i) => p[(i + at) % p.length])]; }
+    else p = thin(p, tol).map((i) => p[i]);
+    const n = p.length;
+    return p.map((q, i) => {
+      if (!closed && (i === 0 || i === n - 1)) return q;
+      const a = p[(i - 1 + n) % n], b = p[(i + 1) % n], a1 = Math.atan2(q.y - a.y, q.x - a.x), a2 = Math.atan2(b.y - q.y, b.x - q.x), turn = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)));
+      if (turn > sharp) return q;
+      const l = U.dist(a.x, a.y, b.x, b.y) || 1, u = [(b.x - a.x) / l, (b.y - a.y) / l], e = U.dist(a.x, a.y, q.x, q.y) / 3, f = U.dist(b.x, b.y, q.x, q.y) / 3;
+      return { ...q, i: [-u[0] * e, -u[1] * e], o: [u[0] * f, u[1] * f] };
+    });
+  };
+
+  /* ================= cutting ================= */
+  // every place the open line crosses the outline: { s: along the line, x, y, k, t }
+  const crossings = (pts, line) => {
+    const out = []; let s0 = 0;
+    for (let j = 1; j < line.length; j++) {
+      const a = line[j - 1], b = line[j], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy); if (!len) continue;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], q = pts[(i + 1) % pts.length], ex = q.x - p.x, ey = q.y - p.y, D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) continue;
+        const u = ((p.x - a.x) * ey - (p.y - a.y) * ex) / D, v = ((p.x - a.x) * dy - (p.y - a.y) * dx) / D;
+        if (u >= 0 && u < 1 && v >= 0 && v < 1) out.push({ s: s0 + u * len, x: a.x + dx * u, y: a.y + dy * u, k: p.k, t: U.lerp(p.t, q.k === p.k && i + 1 < pts.length ? q.t : 1, v) });
+      }
+      s0 += len;
+    }
+    return out.sort((a, b) => a.s - b.s);
+  };
+  const along = (line, s) => { let a = 0; for (let j = 1; j < line.length; j++) { const l = U.dist(line[j - 1].x, line[j - 1].y, line[j].x, line[j].y); if (a + l >= s || j === line.length - 1) { const u = l ? U.clamp((s - a) / l, 0, 1) : 0; return { x: U.lerp(line[j - 1].x, line[j].x, u), y: U.lerp(line[j - 1].y, line[j].y, u) }; } a += l; } return line[0]; };
+  // the longest stretch of the line that runs inside the shape
+  const stretch = (pts, line, close = null) => {
+    const X = crossings(pts, line); let best = null;
+    for (let i = 1; i < X.length; i++) {
+      const a = X[i - 1], b = X[i], m = along(line, (a.s + b.s) / 2); if (b.s - a.s < 1e-3 || !SH.inside(pts, m.x, m.y)) continue;
+      const score = close ? -U.dist(m.x, m.y, close.x, close.y) : b.s - a.s; if (!best || score > best.score) best = { a, b, m, score };
+    }
+    return best;
+  };
+  SH.offset = (line, d) => line.map((p, i) => {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], n1 = i ? Math.atan2(p.y - a.y, p.x - a.x) : null, n2 = i < line.length - 1 ? Math.atan2(b.y - p.y, b.x - p.x) : null;
+    const A = n1 === null ? n2 : n1, B = n2 === null ? A : n2, h = Math.atan2(Math.sin(B - A), Math.cos(B - A)) / 2, m = A + h, k = d / Math.max(0.35, Math.cos(h));
+    return { x: p.x - Math.sin(m) * k, y: p.y + Math.cos(m) * k };
+  });
+  // both sides of a cut from crossing a to crossing b
+  const halves = (nodes, line, cut, smooth) => {
+    const { a, b } = cut; let n = SH.copy(nodes);
+    // add the two crossing points to the outline (the later one on the same edge first)
+    const first = a.k > b.k || (a.k === b.k && a.t > b.t) ? a : b, second = first === a ? b : a;
+    const r1 = SH.split(n, first.k, first.t); n = r1.nodes; let i1 = r1.index;
+    const t2 = second.k === first.k ? second.t / Math.max(1e-6, first.t) : second.t, r2 = SH.split(n, second.k, U.clamp(t2, 0, 1)); n = r2.nodes; const i2 = r2.index; if (i2 <= i1) i1++;
+    const ia = first === a ? i1 : i2, ib = first === a ? i2 : i1, walk = (from, to) => { const o = []; for (let i = from; ; i = (i + 1) % n.length) { o.push(n[i]); if (i === to) break; } return SH.copy(o); };
+    // the line itself between them
+    let mid = []; let s = 0; for (let j = 0; j < line.length; j++) { if (j) s += U.dist(line[j - 1].x, line[j - 1].y, line[j].x, line[j].y); if (s > a.s + 1e-3 && s < b.s - 1e-3) mid.push({ x: line[j].x, y: line[j].y }); }
+    let ends = null; if (smooth && mid.length) { const f = SH.fit([{ x: a.x, y: a.y }, ...mid, { x: b.x, y: b.y }], false, smooth); mid = f.slice(1, -1); ends = f; } void ends;
+    const flip = (l) => l.slice().reverse().map((q) => { const c = { x: q.x, y: q.y }; if (q.o) c.i = [...q.o]; if (q.i) c.o = [...q.i]; return c; });
+    const w1 = walk(ib, ia), w2 = walk(ia, ib); delete w1[0].i; delete w1[w1.length - 1].o; delete w2[0].i; delete w2[w2.length - 1].o;
+    const tidy = (l) => l.filter((q, i) => { const z = l[(i + 1) % l.length]; return U.dist(q.x, q.y, z.x, z.y) > 1e-3; });
+    return [tidy([...w1, ...SH.copy(mid)]), tidy([...w2, ...flip(mid)])];
+  };
+  // cut a shape along an open line, leaving a gap. Returns two shapes, or null when the line doesn't run through
+  SH.cut = (nodes, line, gap, smooth = 0) => {
+    const pts = SH.flat(nodes), c = stretch(pts, line); if (!c) return null;
+    if (gap < 1) return halves(nodes, line, c, smooth);
+    const out = [];
+    for (const d of [gap / 2, -gap / 2]) {
+      const off = SH.offset(line, d), s = stretch(pts, off, c.m); if (!s) return null;
+      // keep the side that the middle of the cut is not on
+      const h = halves(nodes, off, s, smooth).filter((x) => x.length > 2), far = h.filter((x) => !SH.inside(SH.flat(x), c.m.x, c.m.y)); if (!far.length) return null;
+      out.push(far.length === 1 ? far[0] : far.sort((x, y) => Math.abs(SH.area(SH.flat(x))) - Math.abs(SH.area(SH.flat(y))))[0]);
+    }
+    return out;
+  };
+  SH.reach = (nodes, line) => { const pts = SH.flat(nodes), c = stretch(pts, line); return c ? c.b.s - c.a.s : 0; };
+
+  /* ================= hand-drawn feel ================= */
+  const hash = (n, s) => { let h = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(s | 0, 0xc2b2ae35); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967295; };
+  SH.hash = hash;
+  // smooth random numbers around a loop of `per` steps, -1..1
+  const wave = (u, per, seed) => { const i = Math.floor(u), f = u - i, a = hash(((i % per) + per) % per, seed), b = hash((((i + 1) % per) + per) % per, seed), s = f * f * (3 - 2 * f); return (a + (b - a) * s) * 2 - 1; };
+  const evenly = (pts, step, closed = true) => {
+    const out = [], n = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], l = U.dist(a.x, a.y, b.x, b.y), m = Math.max(1, Math.round(l / step)); for (let j = 0; j < m; j++) out.push({ x: U.lerp(a.x, b.x, j / m), y: U.lerp(a.y, b.y, j / m) }); }
+    if (!closed) out.push({ ...pts[pts.length - 1] }); return out;
+  };
+  SH.evenly = evenly;
+  SH.wobble = (pts, amp, len, seed, closed = true) => {
+    if (!(amp > 0)) return pts;
+    const p = evenly(pts, Math.max(1.5, len / 7), closed), n = p.length, per = Math.max(3, Math.round(n / 7)), p2 = per * 3;
+    return p.map((q, i) => {
+      const a = p[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = p[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], l = U.dist(a.x, a.y, b.x, b.y) || 1, u = i / n, d = (wave(u * per, per, seed) * 0.75 + wave(u * p2, p2, seed + 7) * 0.25) * amp;
+      return { x: q.x + (b.y - a.y) / l * d, y: q.y - (b.x - a.x) / l * d };
+    });
+  };
+
+  /* ================= drawing ================= */
+  SH.LINES = [['solid', 'Solid'], ['ink', 'Inked'], ['sketchy', 'Sketchy'], ['double', 'Double'], ['dashed', 'Dashed'], ['dotted', 'Dotted'], ['none', 'None']];
+  const trace = (x, p, closed = true) => { p.forEach((q, i) => (i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y))); if (closed) x.closePath(); };
+  SH.trace = trace;
+  const sheet = (r) => { const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const x = c.getContext('2d', { willReadFrequently: true }); x.translate(-r.x, -r.y); x.lineJoin = 'round'; x.lineCap = 'round'; return { c, x }; };
+  const stamp = (x, c, r) => x.drawImage(c, r.x, r.y);
+  SH.margin = (style, w) => (style === 'none' ? 2 : style === 'double' ? w * 2 : style === 'sketchy' ? w * 2.2 : style === 'ink' ? w * 1.7 : w * 1.1) + 3;
+  // parts: { p: points, open } — closed ones are filled areas that melt together. Returns the line as a sheet
+  SH.line = (r, parts, { style, w, color, outside, seed = 1 }) => {
+    const out = sheet(r), x = out.x, shut = parts.filter((q) => !q.open), open = parts.filter((q) => q.open);
+    if (style === 'none' || !(w > 0)) return out;
+    x.strokeStyle = x.fillStyle = color;
+    const all = (width) => { x.lineWidth = width; for (const q of shut) { x.beginPath(); trace(x, q.p); x.stroke(); } };
+    const inked = (p, closed, k) => { const e = evenly(p, Math.max(1, w * 0.6), closed), n = e.length, per = Math.max(3, Math.round(n * Math.max(1, w * 0.6) / (w * 16))); for (let i = 0; i < (closed ? n : n - 1); i++) { x.lineWidth = Math.max(0.6, w * k * (0.85 + 0.6 * wave(i / n * per, per, seed))); x.beginPath(); x.moveTo(e[i].x, e[i].y); const b = e[(i + 1) % n]; x.lineTo(b.x, b.y); x.stroke(); } };
+    const rough = (p, closed) => { x.lineWidth = Math.max(0.6, w * 0.5); for (let k = 0; k < 3; k++) { x.beginPath(); trace(x, SH.wobble(p, w * 1.1, w * 26, seed + 31 * k + 5, closed), closed); x.stroke(); } };
+    // the inside of joined shapes stays clean. outside: the line sits around the shape, otherwise along its edge
+    const clear = (inset) => {
+      x.globalCompositeOperation = 'destination-out';
+      if (!inset) for (const q of shut) { x.beginPath(); trace(x, q.p); x.fill(); }
+      else if (shut.length > 1) for (const q of shut) { const s = sheet(r); s.x.beginPath(); trace(s.x, q.p); s.x.fill(); s.x.globalCompositeOperation = 'destination-out'; s.x.lineWidth = inset * 2; s.x.stroke(); stamp(x, s.c, r); s.c.width = 0; }
+      x.globalCompositeOperation = 'source-over';
+    };
+    if (style === 'solid') { if (outside) { all(w * 2); clear(0); } else { all(w); clear(w / 2); } }
+    else if (style === 'ink') { for (const q of shut) inked(q.p, true, outside ? 2 : 1); clear(outside ? 0 : w); }
+    else if (style === 'sketchy') { for (const q of shut) rough(q.p, true); clear(w * 1.5); }
+    else if (style === 'double') { all(w * 3); x.globalCompositeOperation = 'destination-out'; all(w); x.globalCompositeOperation = 'source-over'; clear(w * 1.5); }
+    else { x.setLineDash(style === 'dotted' ? [0.01, w * 2.3] : [w * 4, w * 3.2]); if (style === 'dashed') x.lineCap = 'butt'; all(w); x.setLineDash([]); x.lineCap = 'round'; clear(w / 2); }
+    // open lines (tails that are just a stroke) stop at the balloon
+    if (open.length) {
+      const s = sheet(r); s.x.strokeStyle = color; s.x.lineWidth = w; for (const q of open) { s.x.beginPath(); trace(s.x, q.p, false); s.x.stroke(); }
+      s.x.globalCompositeOperation = 'destination-out'; for (const q of shut) { s.x.beginPath(); trace(s.x, q.p); s.x.fill(); } stamp(x, s.c, r); s.c.width = 0;
+    }
+    return out;
+  };
+  SH.fill = (r, parts, color, grow = 0) => { const s = sheet(r), x = s.x; x.fillStyle = x.strokeStyle = color; x.lineWidth = grow * 2; for (const q of parts) if (!q.open) { x.beginPath(); trace(x, q.p); x.fill(); if (grow) x.stroke(); } return s; };
+  SH.sheet = sheet; SH.stamp = stamp;
+  SH.alpha = (s, r, hard) => { const d = s.x.getImageData(0, 0, r.w, r.h).data, o = new Uint8Array(r.w * r.h); s.c.width = 0; for (let i = 0, j = 3; i < o.length; i++, j += 4) o[i] = hard ? (d[j] >= 128 ? 255 : 0) : d[j]; return o; };
+
+  /* ================= ink an outline with the current brush ================= */
+  // the visible outline of melted shapes, as open or closed runs
+  SH.outline = (parts) => {
+    const shut = parts.filter((q) => !q.open), out = parts.filter((q) => q.open).map((q) => ({ p: q.p, closed: false }));
+    shut.forEach((q, n) => {
+      const e = evenly(q.p, 2.5), free = e.map((a) => !shut.some((o, m) => m !== n && SH.inside(o.p, a.x, a.y))); if (free.every(Boolean)) { out.push({ p: e, closed: true }); return; }
+      const s = free.findIndex((v, i) => v && !free[(i - 1 + e.length) % e.length]); if (s < 0) return; let run = [];
+      for (let i = 0; i <= e.length; i++) { const j = (s + i) % e.length; if (i < e.length && free[j]) run.push(e[j]); else { if (run.length > 3) out.push({ p: run, closed: false }); run = []; } }
+    });
+    return out;
+  };
+  SH.inkOutline = (parts, label) => {
+    const { S, T } = HZ, L = E.active(), runs = SH.outline(parts), was = { taper: S.shape.taper }; if (!L || !runs.length) return;
+    for (const r of runs) {
+      if (!E.beginStroke({ mode: 'paint', opacity: S.brush().opacity, edge: S.brush().edge })) break;
+      const n = r.p.length; T.shape.seed = (Math.random() * 1e9) | 0;
+      T.shape.strokePath(r.p.map((q, i) => ({ x: q.x, y: q.y, p: r.closed ? 0.62 + 0.3 * Math.sin(i / n * TAU * 2 + 1) : Math.min(1, 0.25 + Math.min(i, n - i) / 40) })), r.closed); E.endStroke(label);
+    }
+    S.shape.taper = was.taper;
+  };
+
+  /* ================= editing points on the canvas ================= */
+  // screen handles of a list of points; `on` is the chosen one (its curve handles show)
+  SH.handles = (nodes, on) => {
+    const P = (x, y) => E.docToScreen(x, y), h = nodes.map((n, i) => ({ ...P(n.x, n.y), key: 'n' + i, kind: SH.isSmooth(n) ? 'smooth' : 'corner', on: i === on }));
+    nodes.forEach((n, i) => { const q = nodes[(i + 1) % nodes.length], m = SH.at(n, q, 0.5), a = P(n.x, n.y), b = P(q.x, q.y); if (U.dist(a.x, a.y, b.x, b.y) > 36) h.push({ ...P(m.x, m.y), key: 'm' + i, kind: 'mid' }); });
+    const n = nodes[on]; if (n) for (const k of ['i', 'o']) if (n[k]) h.push({ ...P(n.x + n[k][0], n.y + n[k][1]), key: k + on, kind: 'arm', from: P(n.x, n.y) });
+    return h;
+  };
+  SH.pick = (h, p, first = ['arm']) => { const near = p.type === 'touch' ? 24 : 12; let b = null; for (const pass of [true, false]) { for (const q of h) { if (first.includes(q.kind) !== pass) continue; const d = Math.hypot(q.x - p.sx, q.y - p.sy); if (d <= near && (!b || d < b.d - 0.5 || (Math.abs(d - b.d) <= 0.5 && b.kind === 'mid'))) b = { ...q, d }; } if (b) return b; } return b; };
+  // drag: returns { nodes, on, key } after moving handle `key` to p (alt breaks a smooth pair of handles)
+  SH.drag = (nodes, key, p, alt) => {
+    const n = SH.copy(nodes), i = +key.slice(1), k = key[0];
+    if (k === 'm') { const s = SH.split(n, i, 0.5); s.nodes[s.index].x = p.x; s.nodes[s.index].y = p.y; return { nodes: s.nodes, on: s.index, key: 'n' + s.index }; }
+    if (k === 'n') { n[i].x = p.x; n[i].y = p.y; return { nodes: n, on: i, key }; }
+    const o = k === 'i' ? 'o' : 'i'; n[i][k] = [p.x - n[i].x, p.y - n[i].y];
+    if (!alt && n[i][o]) { const l = Math.hypot(...n[i][o]), m = Math.hypot(...n[i][k]) || 1; n[i][o] = [-n[i][k][0] / m * l, -n[i][k][1] / m * l]; }
+    return { nodes: n, on: i, key };
+  };
+  SH.drawHandles = (x, h) => {
+    const col = U.tc('--sun') || '#ffb03a';
+    for (const q of h) {
+      if (q.kind === 'arm') { x.beginPath(); x.moveTo(q.from.x, q.from.y); x.lineTo(q.x, q.y); x.strokeStyle = 'rgba(12,10,20,.5)'; x.lineWidth = 3; x.stroke(); x.strokeStyle = col; x.lineWidth = 1.4; x.stroke(); }
+      const r = q.kind === 'mid' ? 3.5 : q.kind === 'arm' ? 5 : q.on ? 7.5 : 6; x.beginPath(); if (q.kind === 'corner' || q.kind === 'size') x.rect(q.x - r + 0.5, q.y - r + 0.5, r * 2 - 1, r * 2 - 1); else x.arc(q.x, q.y, r, 0, TAU);
+      const solid = q.on || q.kind === 'arm' || q.kind === 'tip'; x.fillStyle = solid ? col : '#fff'; x.fill(); x.strokeStyle = solid ? '#fff' : col; x.lineWidth = 1.8; x.stroke();
+    }
+  };
+  SH.drawPath = (x, pts, w = 1.6, dash = null) => {
+    x.beginPath(); pts.forEach((p, i) => { const s = E.docToScreen(p.x, p.y); i ? x.lineTo(s.x, s.y) : x.moveTo(s.x, s.y); }); x.closePath();
+    x.strokeStyle = 'rgba(12,10,20,.5)'; x.lineWidth = w + 1.6; x.stroke(); if (dash) x.setLineDash(dash); x.strokeStyle = U.tc('--sun') || '#ffb03a'; x.lineWidth = w; x.stroke(); x.setLineDash([]);
+  };
+  // sizes that mean the same on every canvas are kept in millimetres of the page
+  SH.px = (mm) => mm / 25.4 * (E.doc.dpi || 144);
+  SH.mm = (px) => px / (E.doc.dpi || 144) * 25.4;
+  SH.fmt = (mm) => (E.doc.comic ? mm.toFixed(mm < 10 ? 1 : 0) + ' mm' : Math.round(SH.px(mm) * 10) / 10 + ' px');
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — comic panels. A panel is a folder with a shape: everything inside the folder shows only inside the
+   shape, under its border. The art is never cut away, so a panel can be reshaped, moved or cut again at any time.
+   F.panel = { nodes, radius, line: { style, w, color, rough }, fill }   (sizes in mm of the page, points in canvas px)
+   A layer or folder marked `free` breaks out: it is drawn whole, on top of the border. */
+'use strict';
+(function (HZ) {
+  const { U, E, G, S, T, SH } = HZ;
+  const PN = {};
+  HZ.PN = PN;
+  const ED = () => HZ.ED;
+
+  const DEF = { mode: 'draw', draw: 'rect', cut: 'straight', gapR: 5, gapC: 2.5, linked: true, art: true, both: false, snap: true, follow: true, line: { style: 'solid', w: 0.8, color: '#000000', rough: 0 }, radius: 0, fill: '#ffffff', rows: 3, cols: 2, layouts: [] };
+  S.panel = Object.assign({}, DEF, S.panel || {}); S.panel.line = Object.assign({}, DEF.line, S.panel.line || {});
+  const hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d);
+  const cleanLine = (l) => ({ style: SH.LINES.some(([k]) => k === (l || {}).style) ? l.style : 'solid', w: U.clamp(+(l || {}).w || 0, 0.02, 40), color: hex((l || {}).color, '#000000'), rough: U.clamp(+(l || {}).rough || 0, 0, 1) });
+  PN.cleanLine = cleanLine;
+  PN.clean = (p) => { const nodes = p && SH.clean(p.nodes); return nodes ? { nodes, radius: U.clamp(+p.radius || 0, 0, 200), line: cleanLine(p.line), fill: p.fill ? hex(p.fill, '#ffffff') : null, seed: (p.seed | 0) || 1 } : null; };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  PN.is = (n) => !!(n && n.type === 'folder' && n.panel);
+  PN.all = () => { const o = []; if (E.doc) E.walk((n) => { if (PN.is(n)) o.push(n); }); return o; };
+  // the panel a node is in (or is)
+  PN.of = (n) => { let f = n && E.find(n.id); while (f) { if (PN.is(f.node)) return f.node; f = f.parent ? E.find(f.parent.id) : null; } return null; };
+  const sel = () => { const n = E.activeNode(); return n ? PN.of(n) : null; };
+  PN.selected = sel;
+  PN.outline = (p) => { const f = SH.flat(SH.round(p.nodes, SH.px(p.radius))), r = p.line.rough; return r ? SH.wobble(f, r * (SH.px(p.line.w) * 0.7 + SH.px(1)), SH.px(8), p.seed) : f; };
+
+  /* ================= pixels: shape and border as two small masks ================= */
+  PN.free = (n) => { if (n && n._pn) { G.destroy(n._pn.shape); G.destroy(n._pn.border); n._pn = null; } };
+  PN.parts = (F) => {
+    const p = F.panel, c = F._pn; if (c && c.src === p) return c;
+    PN.free(F);
+    const pts = PN.outline(p), w = SH.px(p.line.w), m = SH.margin(p.line.style, w), b = SH.box(pts), clip = (g) => U.rectClip({ x: Math.floor(b.x - g), y: Math.floor(b.y - g), w: Math.ceil(b.w + g * 2 + 1), h: Math.ceil(b.h + g * 2 + 1) }, E.doc.w, E.doc.h);
+    const r = clip(m), out = { src: p, region: r, shape: null, border: null, color: U.hexToGL(p.line.color) };
+    if (!r.empty && r.w > 0 && r.h > 0) {
+      const mk = (sheet) => { const t = G.createTarget(r.w, r.h, r.x, r.y, 'r8', 'nearest'); G.write(t, r, SH.alpha(sheet, r)); return t; };
+      out.shape = mk(SH.fill(r, [{ p: pts }], '#fff'));
+      if (p.line.style !== 'none') out.border = mk(SH.line(r, [{ p: pts }], { style: p.line.style, w, color: '#fff', outside: false, seed: p.seed }));
+    }
+    F._pn = out; return out;
+  };
+  PN.hits = (F, tr) => { const r = PN.parts(F).region; return !!r && !r.empty && r.x < tr.x + tr.w && tr.x < r.x + r.w && r.y < tr.y + tr.h && tr.y < r.y + r.h; };
+  // children inside the panel, and those that break out of it (clipped layers go with the layer they hang on)
+  PN.sort = (F) => { const inn = [], out = []; for (const g of E.clipGroups(F.children)) (g.base.free ? out : inn).push(g.base, ...g.clips); return { inn, out }; };
+
+  // for Photoshop and OpenRaster files: the panel's shape as numbers, and its fill and border as plain layers
+  PN.shapeAt = (F, r) => { const p = PN.parts(F), out = new Uint8Array(r.w * r.h); if (!p.shape) return out; const q = U.rectClip(p.region, E.doc.w, E.doc.h), a = G.read(p.shape, q); for (let y = Math.max(q.y, r.y); y < Math.min(q.y + q.h, r.y + r.h); y++) { const x0 = Math.max(q.x, r.x), x1 = Math.min(q.x + q.w, r.x + r.w); if (x1 > x0) out.set(a.subarray((y - q.y) * q.w + x0 - q.x, (y - q.y) * q.w + x1 - q.x), (y - r.y) * r.w + x0 - r.x); } return out; };
+  PN.decor = (F) => {
+    const p = PN.parts(F), mk = (name, mask, color) => { if (!mask) return null; const r = U.rectClip({ x: p.region.x - 4, y: p.region.y - 4, w: p.region.w + 8, h: p.region.h + 8 }, E.doc.w, E.doc.h), t = G.createTarget(r.w, r.h, r.x, r.y); G.clear(t); G.pass('fillMask', { u_mask: mask, u_color: color }, t, r); return { type: 'layer', name, visible: true, opacity: 1, blend: 0, clip: false, maskOn: true, mask: null, tex: t, bounds: { ...p.region }, decor: true }; };
+    return { fill: F.panel.fill ? mk(F.name + ' fill', p.shape, U.hexToGL(F.panel.fill)) : null, border: mk(F.name + ' border', p.border, p.color) };
+  };
+
+  /* ================= changing panels ================= */
+  const touch = (F, p) => { const a = F._pn ? F._pn.region : null; F.panel = p; const b = PN.parts(F).region; F.thumbV++; E.markDirty(a ? U.rectUnion(a, b) : b); if (E.doc) E.doc.dirtySave = true; };
+  // changes: [[folder, new panel], ...] as one undo step. before: what they were, when they already changed on screen
+  PN.set = (changes, label = 'Change panel', before = null) => {
+    const a = changes.map(([F, p]) => [F, p]), b = changes.map(([F], i) => [F, before ? before[i] : F.panel]), put = (l) => { for (const [F, p] of l) touch(F, p); };
+    put(a); E.push({ kind: 'fn', label, bytes: 600 * a.length, undo: () => { put(b); ED().overlayDirty(); }, redo: () => { put(a); ED().overlayDirty(); } });
+    ED().overlayDirty();
+  };
+  const style = () => ({ radius: S.panel.radius, line: { ...S.panel.line }, fill: S.panel.fill });
+  // new panels go beside the panel you are in, never inside it
+  const place = () => {
+    let f = E.activeNode() && E.find(E.activeNode().id), top = null; while (f) { if (PN.is(f.node)) top = f; f = f.parent ? E.find(f.parent.id) : null; }
+    return top ? { list: top.list, index: top.index + 1 } : null;
+  };
+  const nextName = () => { let n = 0; for (const F of PN.all()) { const m = /^Panel (\d+)$/.exec(F.name); if (m) n = Math.max(n, +m[1]); } return 'Panel ' + (n + 1); };
+  PN.add = (nodes, where = place(), st = style()) => E.addFolder({ name: nextName(), panel: PN.clean({ ...st, nodes, seed: (Math.random() * 1e6) | 1 }) }, where);
+
+  // the area a page's panels usually fill: the safe area of a comic page, or the canvas with a margin
+  PN.pageBox = () => { const d = E.doc; if (d.comic) return HZ.CM.lines(d.comic, d.w, d.h).safe; const m = Math.round(Math.min(d.w, d.h) * 0.05); return { x: m, y: m, w: d.w - m * 2, h: d.h - m * 2 }; };
+  PN.framePage = () => { const b = PN.pageBox(); return PN.add(SH.rect(b.x, b.y, b.w, b.h)); };
+
+  const gapFor = (dx, dy) => { const s = Math.abs(dy) / (Math.hypot(dx, dy) || 1); return SH.px(U.lerp(S.panel.gapR, S.panel.gapC, s)); };
+  // cut one panel along a line. The larger part keeps the art; the other starts empty, or with a copy
+  const cutOne = (F, line, gap, smooth) => {
+    const two = SH.cut(F.panel.nodes, line, gap, smooth); if (!two) return null;
+    const area = (n) => Math.abs(SH.area(SH.flat(n))); two.sort((a, b) => area(b) - area(a)); if (area(two[1]) < 16) return null;
+    const f = E.find(F.id), kids = S.panel.both ? F.children.map((c) => E.cloneNode(c)) : [];
+    for (const k of kids) k.name = k.name.replace(/ copy$/, '');
+    PN.set([[F, { ...F.panel, nodes: two[0] }]], 'Cut panel');
+    const N = E.addFolder({ name: nextName(), children: kids, opacity: F.opacity, blend: F.blend, tag: F.tag, panel: { ...clone(F.panel), nodes: two[1], seed: (Math.random() * 1e6) | 1 } }, { list: f.list, index: f.index + 1 });
+    return N;
+  };
+  const cutAll = (list, line, gap, smooth) => { let n = 0; E.batch('Cut panel', () => { for (const F of list) if (cutOne(F, line, gap, smooth)) n++; }); if (n) E.checkMemory(); return n; };
+  PN.divide = (F, rows, cols) => {
+    E.batch('Divide panel', () => {
+      const b = SH.box(SH.flat(F.panel.nodes)), far = b.w + b.h, gr = SH.px(S.panel.gapR), gc = SH.px(S.panel.gapC); let list = [F];
+      const run = (n, size, start, gap, line) => { const one = (size - gap * (n - 1)) / n; if (one <= 2) return; for (let i = 1; i < n; i++) { const at = start + one * i + gap * (i - 0.5), next = []; for (const P of list) { next.push(P); const N = cutOne(P, line(at), gap, 0); if (N) next.push(N); } list = next; } };
+      run(rows, b.h, b.y, gr, (v) => [{ x: b.x - far, y: v }, { x: b.x + far, y: v }]); run(cols, b.w, b.x, gc, (v) => [{ x: v, y: b.y - far }, { x: v, y: b.y + far }]);
+      // names follow the reading order
+      const rtl = E.doc.comic && E.doc.comic.dir === 'rtl', pos = (P) => SH.box(SH.flat(P.panel.nodes)), sorted = list.slice().sort((p, q) => { const a = pos(p), c = pos(q); return Math.abs(a.y - c.y) > Math.min(a.h, c.h) / 2 ? a.y - c.y : rtl ? c.x - a.x : a.x - c.x; }), names = list.map((P) => P.name).sort((x, y) => (+(/\d+$/.exec(x) || [0])[0]) - (+(/\d+$/.exec(y) || [0])[0]));
+      // and so does the Layers panel: the first panel on top
+      const home = E.find(F.id).list, spots = list.map((P) => home.indexOf(P)).sort((x, y) => x - y), was = spots.map((i) => home[i]), now = sorted.slice().reverse();
+      const old = sorted.map((P) => P.name), put = (l, order) => { sorted.forEach((P, i) => { P.name = l[i]; }); spots.forEach((i, k) => { home[i] = order[k]; }); }; put(names, now); E.push({ kind: 'fn', label: 'Name panels', bytes: 64, undo: () => put(old, was), redo: () => put(names, now) });
+    });
+    E.emit('layers'); ED().overlayDirty();
+  };
+
+  // move everything drawn in a panel by whole pixels
+  const shiftArt = (F, dx, dy) => {
+    dx = Math.round(dx); dy = Math.round(dy); if (!dx && !dy) return;
+    const { w, h } = E.doc, items = [];
+    const slide = (L, which, r, back) => {
+      const t = L[which], all = U.rectClip(U.rectUnion(r, { x: r.x + dx, y: r.y + dy, w: r.w, h: r.h }), w, h); if (all.empty || all.w <= 0) return;
+      const rec = E.pxRec(L, which, all, G.read(t, all), 'Move panel'), c = G.createTarget(r.w, r.h, r.x, r.y, t.fmt || 'rgba', 'nearest'); G.copy(t, c, r); G.clear(t, r, back); c.ox += dx; c.oy += dy;
+      const to = U.rectClip({ x: r.x + dx, y: r.y + dy, w: r.w, h: r.h }, w, h); if (!to.empty && to.w > 0 && to.h > 0) G.copy(c, t, to); G.destroy(c);
+      if (which === 'tex') { rec.log = E.logOp(L, { t: 'xform', src: { ...r }, quad: [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => ({ x: r.x + dx + a * r.w, y: r.y + dy + b * r.h })), nearest: true, sel: null }); E.growBounds(L, to); }
+      L.thumbV++; items.push(rec); E.markDirty(all);
+    };
+    E.walk((n) => {
+      if (PN.is(n)) { PN.set([[n, { ...n.panel, nodes: SH.map(n.panel.nodes, (x, y) => ({ x: x + dx, y: y + dy })) }]], 'Move panel'); return; }
+      if (E.isFolder(n) || !n.tex || n.anim || n.video) return;
+      if (n.text) { const a = clone(n.text); a.x += dx; a.y += dy; T.setText(n, a, n.text, 'Move text'); }
+      else if (n.balloon) { const B = HZ.BN; B.set(n, B.moved(n.balloon, dx, dy), n.balloon, 'Move balloon'); }
+      else { const r = n.bounds ? U.rectClip(n.bounds, w, h) : null; if (r && !r.empty && r.w > 0) { E.prepRec(n); slide(n, 'tex', r, [0, 0, 0, 0]); } }
+      if (n.mask) slide(n, 'mask', { x: 0, y: 0, w, h }, [1, 1, 1, 1]);
+    }, F.children);
+    if (items.length) E.push({ kind: 'multi', items, label: 'Move panel' });
+  };
+
+  /* ================= pen follows the panels ================= */
+  const PAINTS = new Set(['brush', 'eraser', 'blend', 'fill', 'gradient', 'shape', 'liquify']);
+  // before a stroke: when the pen lands in another panel, that panel becomes the one you draw in
+  PN.beforeDown = (id, p) => {
+    if (!S.panel.follow || !PAINTS.has(id) || !E.doc || E.doc.editMask) return;
+    const n = E.activeNode(), cur = n && PN.of(n); if (!cur) return;
+    let k = E.find(n.id); while (k && k.node !== cur) { if (k.node.free) return; k = k.parent ? E.find(k.parent.id) : null; }
+    const inn = (F) => SH.inside(SH.flat(F.panel.nodes), p.x, p.y); if (inn(cur)) return;
+    const all = PN.all().filter((F) => F !== cur && E.effectivelyVisible(F) && inn(F)), F = all[all.length - 1]; if (!F) return;
+    E.setActive(PN.paper(F, false) ? PN.paper(F, false).id : F.id); U.toast(F.name);
+  };
+  // the layer to draw on in a panel: its topmost ordinary layer; make: add one when there is none
+  PN.paper = (F, make = true) => {
+    for (let i = F.children.length - 1; i >= 0; i--) { const n = F.children[i]; if (!E.isFolder(n) && !n.text && !n.balloon && !n.locked && !n.free && n.visible && !E.isRef(n)) return n; }
+    return make ? E.addLayer({ name: 'Art' }, { list: F.children, index: F.children.length }) : null;
+  };
+  PN.toggleFree = (n) => { E.setLayerProps(n, { free: !n.free }); U.toast(n.free ? 'This layer breaks out of its panel' : 'This layer stays inside its panel'); };
+  PN.inPanel = (n) => { const f = n && E.find(n.id); return !!(f && f.parent && PN.is(f.parent)); };
+
+  /* ================= edges ================= */
+  const outward = (pts) => (SH.area(pts) > 0 ? 1 : -1);
+  const edge = (F, k) => { const n = F.panel.nodes, a = n[k], b = n[(k + 1) % n.length]; return SH.straight(a, b) ? { F, k, a, b } : null; };
+  const normal = (e) => { const s = outward(e.F.panel.nodes), l = U.dist(e.a.x, e.a.y, e.b.x, e.b.y) || 1; return [(e.b.y - e.a.y) / l * s, -(e.b.x - e.a.x) / l * s]; };
+  // the edges across the gutter, and the ones across from those: they all move together
+  const neighbors = (e0) => {
+    const got = [e0], seen = new Set([e0.F.id + e0.k]), max = SH.px(Math.max(S.panel.gapR, S.panel.gapC)) * 1.7 + 4, all = [];
+    for (const F of PN.all()) if (E.effectivelyVisible(F)) F.panel.nodes.forEach((_, k) => { const e = edge(F, k); if (e) all.push(e); });
+    for (let i = 0; i < got.length; i++) {
+      const e = got[i], n = normal(e), u = [-n[1], n[0]], at = (p) => p.x * u[0] + p.y * u[1], r = [at(e.a), at(e.b)].sort((x, y) => x - y);
+      for (const f of all) {
+        const id = f.F.id + f.k; if (seen.has(id) || f.F === e.F) continue; const m = normal(f); if (n[0] * m[0] + n[1] * m[1] > -0.996) continue;
+        const d = ((f.a.x + f.b.x) / 2 - e.a.x) * n[0] + ((f.a.y + f.b.y) / 2 - e.a.y) * n[1], q = [at(f.a), at(f.b)].sort((x, y) => x - y), over = Math.min(r[1], q[1]) - Math.max(r[0], q[0]);
+        if (d > -2 && d < max && over > Math.min(r[1] - r[0], q[1] - q[0]) * 0.15) { seen.add(id); got.push(f); }
+      }
+    }
+    return got;
+  };
+  const meet = (p, q, a, b) => { const D = (p.x - q.x) * (a.y - b.y) - (p.y - q.y) * (a.x - b.x); if (Math.abs(D) < 1e-6 * (1 + U.dist(p.x, p.y, q.x, q.y) * U.dist(a.x, a.y, b.x, b.y))) return null; const s = ((p.x - a.x) * (a.y - b.y) - (p.y - a.y) * (a.x - b.x)) / D; return { x: p.x + s * (q.x - p.x), y: p.y + s * (q.y - p.y) }; };
+  // slide an edge sideways; its ends run along the edges next to it, so slants stay as they are
+  const slide = (nodes, k, dx, dy) => {
+    const n = SH.copy(nodes), N = n.length, a = nodes[k], b = nodes[(k + 1) % N], z = nodes[(k - 1 + N) % N], c = nodes[(k + 2) % N], A = { x: a.x + dx, y: a.y + dy }, B = { x: b.x + dx, y: b.y + dy };
+    const lim = (U.dist(a.x, a.y, b.x, b.y) + Math.hypot(dx, dy)) * 2, ok = (q, o) => q && U.dist(q.x, q.y, o.x, o.y) < lim;
+    const p = SH.straight(z, a) ? meet(A, B, z, a) : null, q = SH.straight(b, c) ? meet(A, B, b, c) : null; Object.assign(n[k], ok(p, A) ? p : A); Object.assign(n[(k + 1) % N], ok(q, B) ? q : B); return n;
+  };
+
+  /* ================= snapping to the page and to other panels ================= */
+  let marks = [];
+  const guides = (skip) => {
+    const d = E.doc, X = [0, d.w / 2, d.w], Y = [0, d.h / 2, d.h];
+    if (d.comic) { const g = HZ.CM.lines(d.comic, d.w, d.h); for (const r of [g.trim, g.safe, g.bleed]) { X.push(r.x, r.x + r.w); Y.push(r.y, r.y + r.h); } } else { const b = PN.pageBox(); X.push(b.x, b.x + b.w); Y.push(b.y, b.y + b.h); }
+    const gc = SH.px(S.panel.gapC), gr = SH.px(S.panel.gapR);
+    for (const F of PN.all()) if (!skip.includes(F)) for (const n of F.panel.nodes) { X.push(n.x, n.x + gc, n.x - gc); Y.push(n.y, n.y + gr, n.y - gr); }
+    return { X, Y };
+  };
+  const snapTo = (list, v) => { let b = null; const lim = 7 / E.view.zoom; for (const g of list) { const d = Math.abs(g - v); if (d < lim && (!b || d < Math.abs(b - v))) b = g; } return b; };
+  const snapPt = (g, p) => { marks = []; if (!g) return { x: p.x, y: p.y }; const x = snapTo(g.X, p.x), y = snapTo(g.Y, p.y); if (x !== null) marks.push(['x', x]); if (y !== null) marks.push(['y', y]); return { x: x ?? p.x, y: y ?? p.y }; };
+
+  /* ================= the tool ================= */
+  const live = (F) => { const b = SH.box(F.panel.nodes); return b.w * b.h < 5e6; };      // big print pages redraw when you let go; the outline always follows
+  const at = (p, only = null) => { const l = PN.all().filter((F) => E.effectivelyVisible(F) && SH.inside(SH.flat(F.panel.nodes), p.x, p.y)); if (only && l.includes(only)) return only; return l[l.length - 1] || null; };
+  const straightCut = (a, b, shift) => { let ang = Math.atan2(b.y - a.y, b.x - a.x); const st = shift ? Math.PI / 12 : Math.PI / 2, q = Math.round(ang / st) * st; if (shift || Math.abs(q - ang) < 0.05) ang = q; const f = (E.doc.w + E.doc.h) * 2; return { ang, line: [{ x: a.x - Math.cos(ang) * f, y: a.y - Math.sin(ang) * f }, { x: a.x + Math.cos(ang) * f, y: a.y + Math.sin(ang) * f }] }; };
+  const freeCut = (pts) => { const n = pts.length, k = Math.max(1, Math.min(n - 1, Math.round(n * 0.12))), f = E.doc.w + E.doc.h, ext = (p, q) => { const l = U.dist(p.x, p.y, q.x, q.y) || 1; return { x: p.x + (p.x - q.x) / l * f, y: p.y + (p.y - q.y) / l * f }; }; return [ext(pts[0], pts[k]), ...pts.map((p) => ({ x: p.x, y: p.y })), ext(pts[n - 1], pts[n - 1 - k])]; };
+  // the panels a drawn cut is meant for: those it really passes through
+  const targets = (a, b, line) => PN.all().filter((F) => {
+    if (!E.effectivelyVisible(F)) return false; const pts = SH.flat(F.panel.nodes), total = SH.reach(F.panel.nodes, line); if (!total) return false;
+    let n = 0; const M = 60, len = U.dist(a.x, a.y, b.x, b.y); for (let i = 0; i <= M; i++) if (SH.inside(pts, U.lerp(a.x, b.x, i / M), U.lerp(a.y, b.y, i / M))) n++;
+    return n / M * len > total * 0.4;
+  });
+
+  T.panel = {
+    id: 'panel', name: 'Panel', cursor: 'cross', on: -1,
+    activate() { if (PN.all().length && S.panel.mode === 'draw' && !this.used) S.panel.mode = 'edit'; this.used = true; },
+    deactivate() { this.drop(); this.poly = null; marks = []; ED().overlayDirty(); },
+    drop() { this.a = this.path = this.d = this.preview = null; marks = []; },
+    down(p) {
+      if (HZ.A.playing) return false;
+      const m = S.panel.mode; this.p = this.start = p; this.b = { x: p.x, y: p.y };
+      if (m === 'cut') {
+        if (!PN.all().length) { PN.framePage(); U.toast('Framed the page first. Now draw a line to cut it.'); return false; }
+        this.a = { x: p.x, y: p.y, sx: p.sx, sy: p.sy }; this.path = [this.a]; return true;
+      }
+      if (m === 'draw') {
+        this.g = S.panel.snap ? guides([]) : null; const q = snapPt(this.g, p);
+        if (S.panel.draw === 'poly') {
+          const P = this.poly; if (P && P.length > 2) { const s = E.docToScreen(P[0].x, P[0].y); if (U.dist(s.x, s.y, p.sx, p.sy) < (p.type === 'touch' ? 26 : 13)) { this.closePoly(); return false; } }
+          (this.poly = P || []).push(q); this.d = { kind: 'poly' }; ED().refreshOptions(); ED().overlayDirty(); return true;
+        }
+        this.a = q; this.path = [q]; return true;
+      }
+      return this.grab(p);
+    },
+    grab(p) {
+      const F = sel();
+      if (F) {
+        const h = SH.pick(SH.handles(F.panel.nodes, this.on), p);
+        if (h) { this.d = { kind: 'node', F, key: h.key, before: F.panel, nodes: F.panel.nodes, g: S.panel.snap ? guides([F]) : null, moved: false }; this.on = +h.key.slice(1); if (h.kind === 'mid') { const r = SH.split(F.panel.nodes, this.on, 0.5); this.d.nodes = r.nodes; this.on = r.index; this.d.key = 'n' + r.index; } ED().refreshOptions(); ED().overlayDirty(); return true; }
+      }
+      // an edge, of the chosen panel first
+      const near = (p.type === 'touch' ? 20 : 9) / E.view.zoom, list = PN.all().filter((x) => E.effectivelyVisible(x)); let best = null;
+      for (const x of F ? [F, ...list.filter((y) => y !== F).reverse()] : list.reverse()) { const n = SH.near(SH.flat(x.panel.nodes), p.x, p.y); if (n && n.d <= near && (!best || n.d < best.n.d - 1)) best = { F: x, n }; if (best && best.F === F) break; }
+      if (best) {
+        const e = edge(best.F, best.n.k); this.choose(best.F);
+        const set = e ? (S.panel.linked && !p.alt ? neighbors(e) : [e]) : null, Fs = set ? [...new Set(set.map((x) => x.F))] : [best.F];
+        this.d = { kind: 'edge', e, set, k: best.n.k, Fs, before: Fs.map((x) => x.panel), g: S.panel.snap ? guides(Fs) : null, moved: false }; return true;
+      }
+      const hit = at(p, F); if (!hit) { this.on = -1; if (F) { ED().overlayDirty(); } this.d = null; return false; }
+      this.choose(hit); this.d = { kind: 'move', F: hit, before: hit.panel, g: S.panel.snap ? guides([hit]) : null, moved: false }; return true;
+    },
+    choose(F) { if (sel() !== F) { this.on = -1; E.setActive(F.id); } ED().refreshOptions(); ED().overlayDirty(); },
+    put(F, nodes) { const p = { ...F.panel, nodes }; if (live(F)) touch(F, p); else F.panel = p; },
+    move(p) {
+      const m = S.panel.mode; this.p = p;
+      if (m === 'cut') { if (!this.a) return; this.b = { x: p.x, y: p.y }; if (S.panel.cut === 'free') this.path.push(this.b); this.plan(p.shift); ED().overlayDirty(); return; }
+      if (m === 'draw') {
+        if (this.d && this.d.kind === 'poly') { this.poly[this.poly.length - 1] = snapPt(this.g, p); ED().overlayDirty(); return; }
+        if (!this.a) return; if (S.panel.draw === 'free') this.path.push({ x: p.x, y: p.y }); else this.b = snapPt(this.g, p); this.sh = p.shift; ED().overlayDirty(); return;
+      }
+      const d = this.d; if (!d) return; const s = this.start || (this.start = p);
+      if (!d.moved && U.dist(s.sx, s.sy, p.sx, p.sy) < 3) return; d.moved = true;
+      if (d.kind === 'node') { const r = SH.drag(d.nodes, d.key, d.key[0] === 'n' ? snapPt(d.g, p) : p, p.alt); this.on = r.on; d.key = r.key; d.nodes = r.nodes; this.put(d.F, r.nodes); }
+      else if (d.kind === 'edge') {
+        let dx = p.x - s.x, dy = p.y - s.y; marks = [];
+        if (d.e) {
+          const n = normal({ F: { panel: d.before[0] }, a: d.e.a, b: d.e.b }); let k = dx * n[0] + dy * n[1];
+          if (d.g) { const flat = Math.abs(n[0]) < 0.02 ? 'Y' : Math.abs(n[1]) < 0.02 ? 'X' : null; if (flat) { const c = flat === 'Y' ? 'y' : 'x', i = flat === 'Y' ? 1 : 0, v = snapTo(d.g[flat], d.e.a[c] + n[i] * k); if (v !== null) { k = (v - d.e.a[c]) / n[i]; marks = [[c, v]]; } } }
+          dx = n[0] * k; dy = n[1] * k;
+          d.Fs.forEach((F, i) => { let nodes = d.before[i].nodes; for (const e of d.set) if (e.F === F) nodes = slide(nodes, e.k, dx, dy); this.put(F, nodes); });
+        } else { const n = SH.copy(d.before[0].nodes); for (const i of [d.k, (d.k + 1) % n.length]) { n[i].x += dx; n[i].y += dy; } this.put(d.Fs[0], n); }
+      } else {
+        let dx = p.x - s.x, dy = p.y - s.y; marks = []; if (p.shift) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+        if (d.g) { const b = SH.box(d.before.nodes); let bx = null, by = null; for (const v of [b.x, b.x + b.w]) { const q = snapTo(d.g.X, v + dx); if (q !== null && (bx === null || Math.abs(q - v - dx) < Math.abs(bx[0] - dx))) bx = [q - v, q]; } for (const v of [b.y, b.y + b.h]) { const q = snapTo(d.g.Y, v + dy); if (q !== null && (by === null || Math.abs(q - v - dy) < Math.abs(by[0] - dy))) by = [q - v, q]; } if (bx) { dx = bx[0]; marks.push(['x', bx[1]]); } if (by) { dy = by[0]; marks.push(['y', by[1]]); } }
+        d.dx = dx = Math.round(dx); d.dy = dy = Math.round(dy); this.put(d.F, SH.map(d.before.nodes, (x, y) => ({ x: x + dx, y: y + dy })));
+      }
+      ED().overlayDirty();
+    },
+    plan(shift) {
+      if (S.panel.cut === 'free') { const line = freeCut(this.path), a = this.path[0], b = this.b; this.preview = { line, gap: gapFor(b.x - a.x, b.y - a.y), list: this.path.length > 2 ? targets(a, b, line) : [], smooth: 1.6 / Math.min(1, E.view.zoom) }; return; }
+      const c = straightCut(this.a, this.b, shift), L = U.dist(this.a.x, this.a.y, this.b.x, this.b.y); this.preview = { line: c.line, gap: gapFor(Math.cos(c.ang), Math.sin(c.ang)), list: targets(this.a, { x: this.a.x + Math.cos(c.ang) * L, y: this.a.y + Math.sin(c.ang) * L }, c.line), smooth: 0 };
+    },
+    up() {
+      const m = S.panel.mode, d = this.d; this.start = null;
+      if (m === 'cut') {
+        const v = this.preview, a = this.a, b = this.b; this.drop();
+        if (a && (!v || U.dist(a.x, a.y, b.x, b.y) * E.view.zoom < 8)) { const F = at(a); if (F) this.choose(F); }
+        else if (v && !(v.list.length && cutAll(v.list, v.line, v.gap, v.smooth))) U.toast('Draw the line right across a panel to cut it');
+        ED().refreshOptions(); ED().overlayDirty(); return;
+      }
+      if (m === 'draw') {
+        if (d && d.kind === 'poly') { this.d = null; marks = []; ED().overlayDirty(); return; }
+        const n = this.shape(), a = this.a; this.drop();
+        if (n) { PN.add(n); ED().refreshOptions(); } else if (a) { const F = at(a); if (F) this.choose(F); } ED().overlayDirty(); return;
+      }
+      this.d = null; marks = []; if (!d) return;
+      if (d.moved || (d.kind === 'node' && d.nodes.length !== d.before.nodes.length)) {
+        if (d.kind === 'node') { PN.set([[d.F, { ...d.F.panel, nodes: d.nodes }]], 'Shape panel', [d.before]); }
+        else if (d.kind === 'edge') PN.set(d.Fs.map((F) => [F, F.panel]), 'Move panel edge', d.before);
+        else E.batch('Move panel', () => { PN.set([[d.F, d.F.panel]], 'Move panel', [d.before]); if (S.panel.art) shiftArt(d.F, d.dx || 0, d.dy || 0); });
+      }
+      ED().refreshOptions(); ED().overlayDirty();
+    },
+    cancel() {
+      const d = this.d; this.start = null;
+      if (d && d.before) { const Fs = d.Fs || [d.F], b = d.Fs ? d.before : [d.before]; Fs.forEach((F, i) => touch(F, b[i])); }
+      if (d && d.kind === 'poly' && this.poly) this.poly.pop(); this.drop(); ED().overlayDirty();
+    },
+    // the shape being drawn, or null while it is too small to be meant
+    shape() {
+      const k = S.panel.draw, a = this.a, b = this.b; if (!a) return null; const min = 10 / E.view.zoom;
+      if (k === 'free') { if (this.path.length < 4) return null; const x = SH.box(this.path); return x.w < min || x.h < min ? null : SH.fit(this.path, true, 1.6 / Math.min(1, E.view.zoom)); }
+      let w = b.x - a.x, h = b.y - a.y; if (this.sh) { const s = Math.max(Math.abs(w), Math.abs(h)); w = Math.sign(w || 1) * s; h = Math.sign(h || 1) * s; }
+      if (Math.abs(w) < min || Math.abs(h) < min) return null; const x = Math.min(a.x, a.x + w), y = Math.min(a.y, a.y + h); w = Math.abs(w); h = Math.abs(h);
+      return k === 'ellipse' ? SH.ellipse(x + w / 2, y + h / 2, w / 2, h / 2) : SH.rect(x, y, w, h);
+    },
+    closePoly() { const P = this.poly; this.poly = null; this.d = null; marks = []; if (P && P.length > 2) PN.add(P); ED().refreshOptions(); ED().overlayDirty(); },
+    dblclick() { if (this.poly && this.poly.length > 3) { this.poly.pop(); this.closePoly(); } },
+    key(e) {
+      if (this.poly) { if (e.key === 'Enter') { this.closePoly(); return true; } if (e.key === 'Escape') { this.poly = null; ED().refreshOptions(); ED().overlayDirty(); return true; } if (e.key === 'Backspace' || e.key === 'Delete') { this.poly.pop(); if (!this.poly.length) this.poly = null; ED().overlayDirty(); return true; } }
+      const F = sel(); if (S.panel.mode !== 'edit' || !F) return false;
+      if (e.key === 'Delete' || e.key === 'Backspace') { if (this.on >= 0) this.dropPoint(); else this.removePanel(F); return true; }
+      if (e.key === 'Escape' && this.on >= 0) { this.on = -1; ED().refreshOptions(); ED().overlayDirty(); return true; }
+      return false;
+    },
+    dropPoint() { const F = sel(); if (!F || this.on < 0) return; if (F.panel.nodes.length < 4) { U.toast('A panel needs at least three points'); return; } const n = SH.copy(F.panel.nodes); n.splice(this.on, 1); this.on = -1; PN.set([[F, { ...F.panel, nodes: n }]], 'Remove point'); ED().refreshOptions(); },
+    async removePanel(F) {
+      const n = E.leaves(F.children).length;
+      if (n && !(await U.dialog({ title: `Delete ${F.name}?`, body: `Its ${n === 1 ? 'layer goes' : n + ' layers go'} with it. You can undo this.`, ok: 'Delete', danger: true }))) return;
+      if (E.leaves().length - n < 1) E.batch('Delete panel', () => { E.addLayer({}, { list: E.doc.layers, index: 0 }); E.deleteNode(F); }); else E.deleteNode(F);
+      ED().refreshOptions(); ED().overlayDirty();
+    },
+    overlay(x) {
+      const cur = sel(), m = S.panel.mode;
+      for (const F of PN.all()) { if (!E.effectivelyVisible(F)) continue; const on = F === cur, p = SH.flat(SH.round(F.panel.nodes, SH.px(F.panel.radius))); x.globalAlpha = on ? 1 : 0.45; SH.drawPath(x, p, on ? 2 : 1.2, on ? null : [5, 4]); }
+      x.globalAlpha = 1; const col = U.tc('--sun') || '#ffb03a';
+      for (const [k, v] of marks) { const a = k === 'x' ? E.docToScreen(v, 0) : E.docToScreen(0, v), b = k === 'x' ? E.docToScreen(v, E.doc.h) : E.docToScreen(E.doc.w, v); x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.strokeStyle = '#2ec5b6'; x.lineWidth = 1; x.stroke(); }
+      if (m === 'edit' && cur) SH.drawHandles(x, SH.handles(cur.panel.nodes, this.on));
+      if (m === 'cut' && this.preview) {
+        const v = this.preview; for (const F of v.list) { x.beginPath(); SH.flat(F.panel.nodes).forEach((p, i) => { const s = E.docToScreen(p.x, p.y); i ? x.lineTo(s.x, s.y) : x.moveTo(s.x, s.y); }); x.closePath(); x.save(); x.fillStyle = 'rgba(255,176,58,.14)'; x.fill(); x.clip(); for (const d of [v.gap / 2, -v.gap / 2]) { x.beginPath(); SH.offset(v.line, d).forEach((p, i) => { const s = E.docToScreen(p.x, p.y); i ? x.lineTo(s.x, s.y) : x.moveTo(s.x, s.y); }); x.strokeStyle = col; x.lineWidth = 2; x.stroke(); } x.restore(); }
+      }
+      if (m === 'cut' && this.a) { const P = S.panel.cut === 'free' ? this.path : [this.a, this.b]; x.beginPath(); P.forEach((p, i) => { const s = E.docToScreen(p.x, p.y); i ? x.lineTo(s.x, s.y) : x.moveTo(s.x, s.y); }); x.setLineDash([6, 5]); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); x.setLineDash([]); }
+      if (m === 'draw') {
+        if (this.poly) { const P = this.poly.map((p) => E.docToScreen(p.x, p.y)); x.beginPath(); P.forEach((s, i) => (i ? x.lineTo(s.x, s.y) : x.moveTo(s.x, s.y))); x.strokeStyle = 'rgba(12,10,20,.5)'; x.lineWidth = 3.4; x.stroke(); x.strokeStyle = col; x.lineWidth = 1.8; x.stroke(); SH.drawHandles(x, P.map((s, i) => ({ ...s, kind: 'corner', on: !i && P.length > 2 }))); }
+        else if (this.a) { if (S.panel.draw === 'free') SH.drawPath(x, this.path, 1.8); else { const n = this.shape(); if (n) SH.drawPath(x, SH.flat(n), 1.8); } }
+      }
+    },
+    options() {
+      const P = S.panel, F = sel(), out = [{ type: 'seg', items: [['draw', 'Draw'], ['cut', 'Cut'], ['edit', 'Edit']], get: () => P.mode, set: (v) => { P.mode = v; this.poly = null; this.on = -1; this.drop(); ED().overlayDirty(); } }];
+      const gap = (k, label) => ({ type: 'slider', label, min: 0, max: 20, step: 0.1, get: () => P[k], set: (v) => { P[k] = v; }, fmt: SH.fmt });
+      if (P.mode === 'draw') {
+        out.push({ type: 'seg', items: [['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['poly', 'Points'], ['free', 'Freehand']], get: () => P.draw, set: (v) => { P.draw = v; this.poly = null; ED().overlayDirty(); } });
+        if (this.poly) out.push({ type: 'button', label: 'Close shape', primary: true, run: () => this.closePoly() }); else if (P.draw === 'poly') out.push({ type: 'note', text: 'Tap to place corners' });
+        if (!PN.all().length) out.push({ type: 'button', label: 'Frame the page', run: () => { PN.framePage(); P.mode = 'cut'; ED().refreshOptions(); } });
+      }
+      if (P.mode === 'cut') out.push({ type: 'seg', items: [['straight', 'Straight'], ['free', 'Freehand']], get: () => P.cut, set: (v) => { P.cut = v; } }, { type: 'pop', label: 'Gaps', items: () => [gap('gapR', 'Between rows'), gap('gapC', 'Side by side'), { type: 'toggle', label: 'Copy the art into both parts', get: () => P.both, set: (v) => { P.both = v; } }] });
+      if (P.mode === 'edit') {
+        if (this.on >= 0 && F && F.panel.nodes[this.on]) { const n = F.panel.nodes[this.on]; out.push({ type: 'toggle', label: 'Smooth point', get: () => { const q = sel() && sel().panel.nodes[this.on]; return !!q && SH.isSmooth(q); }, set: () => { PN.set([[F, { ...F.panel, nodes: SH.toggleSmooth(F.panel.nodes, this.on) }]], 'Change point'); }, after: () => ED().refreshOptions() }, { type: 'button', label: 'Remove point', run: () => this.dropPoint() }); void n; }
+        out.push({ type: 'pop', label: 'Moving', items: () => [{ type: 'toggle', label: 'Edges move their neighbors', get: () => P.linked, set: (v) => { P.linked = v; } }, { type: 'toggle', label: 'Art moves with the panel', get: () => P.art, set: (v) => { P.art = v; } }, { type: 'toggle', label: 'Snap to page and panels', get: () => P.snap, set: (v) => { P.snap = v; } }] });
+      }
+      out.push({ type: 'pop', label: 'Style', items: () => this.styleItems() }, { type: 'pop', label: 'Divide', items: () => [{ type: 'slider', label: 'Rows', min: 1, max: 8, step: 1, get: () => P.rows, set: (v) => { P.rows = v; } }, { type: 'slider', label: 'Columns', min: 1, max: 8, step: 1, get: () => P.cols, set: (v) => { P.cols = v; } }, gap('gapR', 'Between rows'), gap('gapC', 'Side by side'), { type: 'button', label: sel() ? `Divide ${sel().name}` : 'Divide the page', primary: true, run: () => { ED().closeOptPop(); E.batch('Divide', () => PN.divide(sel() || PN.framePage(), P.rows, P.cols)); ED().refreshOptions(); } }] }, { type: 'button', label: 'Layouts…', run: (e) => this.layouts(e) });
+      out.push({ type: 'toggle', label: 'Pen follows panels', get: () => P.follow, set: (v) => { P.follow = v; } });
+      if (F && P.mode === 'edit') out.push({ type: 'button', label: 'Delete', run: () => this.removePanel(F) });
+      return out;
+    },
+    // style of the chosen panel; also what the next panel starts with
+    styleItems() {
+      const P = S.panel, cur = () => (sel() ? sel().panel : P); let from = null;
+      const set = (f) => { const F = sel(); f(P); P.line = { ...P.line }; if (F) { if (!from) from = F.panel; const p = { ...F.panel, line: { ...F.panel.line } }; f(p); touch(F, p); ED().overlayDirty(); } };
+      const done = () => { const F = sel(); if (F && from && from !== F.panel) PN.set([[F, F.panel]], 'Panel style', [from]); from = null; S.save(); };
+      const now = (f) => { set(f); done(); };
+      return [
+        { type: 'select', label: 'Border', items: SH.LINES, get: () => cur().line.style, set: (v) => now((p) => { p.line.style = v; }) },
+        { type: 'slider', label: 'Thickness', min: 0.1, max: 12, log: true, step: 0.05, get: () => cur().line.w, set: (v) => set((p) => { p.line.w = v; }), commit: done, fmt: SH.fmt },
+        { type: 'color', label: 'Border color', get: () => cur().line.color, set: (v) => set((p) => { p.line.color = v; }), commit: done },
+        { type: 'slider', label: 'Hand-drawn', min: 0, max: 1, step: 0.01, pct: true, get: () => cur().line.rough, set: (v) => set((p) => { p.line.rough = v; }), commit: done },
+        { type: 'slider', label: 'Round corners', min: 0, max: 40, step: 0.5, get: () => cur().radius, set: (v) => set((p) => { p.radius = v; }), commit: done, fmt: SH.fmt },
+        { type: 'toggle', label: 'Fill behind the art', get: () => !!cur().fill, set: (v) => now((p) => { p.fill = v ? (P.lastFill || '#ffffff') : null; }) },
+        { type: 'color', label: 'Fill color', get: () => cur().fill || P.lastFill || '#ffffff', set: (v) => { P.lastFill = v; set((p) => { p.fill = v; }); }, commit: done },
+        { type: 'button', label: 'Use on every panel', run: () => { const c = cur(), st = { radius: c.radius, line: { ...c.line }, fill: c.fill }, l = PN.all(); if (l.length) { PN.set(l.map((F) => [F, { ...F.panel, ...clone(st) }]), 'Style all panels'); U.toast('All panels have this style now'); } } },
+        { type: 'button', label: 'Ink the border with my brush', run: () => this.ink() },
+      ];
+    },
+    // the border drawn with whatever brush is chosen, on a layer of its own that breaks out of the panel
+    ink() {
+      const F = sel(); if (!F) { U.toast('Choose a panel first'); return; }
+      ED().closeOptPop();
+      E.batch('Ink border', () => { PN.set([[F, { ...F.panel, line: { ...F.panel.line, style: 'none' } }]], 'Panel style'); E.addLayer({ name: 'Border', free: true }, { list: F.children, index: F.children.length }); SH.inkOutline([{ p: PN.outline(F.panel) }], 'Ink border'); });
+      E.setActive(F.id); U.toast(`Border inked with ${S.brush().name}`); ED().refreshOptions();
+    },
+    layouts(anchor) {
+      const P = S.panel, d = E.doc, items = [];
+      items.push({ label: 'Save this page’s panels as a layout…', icon: 'i-plus', run: async () => {
+        const l = PN.all(); if (!l.length) { U.toast('There are no panels on this page yet'); return; }
+        const n = await U.dialog({ title: 'Save layout', input: `Layout ${P.layouts.length + 1}`, ok: 'Save' }); if (!n) return;
+        P.layouts.push({ name: String(n).trim().slice(0, 40) || 'Layout', panels: l.map((F) => ({ ...clone(F.panel), nodes: SH.map(F.panel.nodes, (x, y) => ({ x: x / d.w, y: y / d.h })) })) }); S.save(); U.toast('Layout saved');
+      } });
+      if (P.layouts.length) items.push('-');
+      P.layouts.forEach((y, i) => items.push({ label: `${y.name}, ${y.panels.length} panel${y.panels.length === 1 ? '' : 's'}`, icon: 'i-panel', run: () => PN.useLayout(i) }));
+      if (P.layouts.length) { items.push('-'); P.layouts.forEach((y, i) => items.push({ label: `Delete “${y.name}”`, icon: 'i-trash', danger: true, run: () => { P.layouts.splice(i, 1); S.save(); } })); }
+      HZ.TL.menu(anchor, items);
+    },
+  };
+  PN.useLayout = (i) => { const y = S.panel.layouts[i], d = E.doc; if (!y) return; E.batch('Panel layout', () => { for (const p of y.panels) { const q = PN.clean(p); if (q) PN.add(SH.map(q.nodes, (a, b) => ({ x: a * d.w, y: b * d.h })), place(), q); } }); ED().refreshOptions(); ED().overlayDirty(); };
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — speech balloons. A balloon layer keeps its shapes, tails and words as settings and is drawn fresh
+   from them, so all of it stays editable. Several shapes on one layer melt into one outline (joined balloons).
+   L.balloon = { style: { fill, alpha, line }, shapes: [{ id, kind, x, y, w, h, rot, n, depth, uneven, round, seed, nodes, tails, text, fit, pad }] } */
+'use strict';
+(function (HZ) {
+  const { U, E, G, S, T, SH } = HZ;
+  const BN = {};
+  HZ.BN = BN;
+  const ED = () => HZ.ED;
+  const el = U.el, TAU = Math.PI * 2;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const KINDS = [['oval', 'Oval'], ['round', 'Rounded'], ['box', 'Box'], ['cloud', 'Cloud'], ['burst', 'Burst'], ['wavy', 'Wavy'], ['free', 'Freehand']];
+  const TAILS = [['point', 'Pointed'], ['bubbles', 'Thought bubbles'], ['zigzag', 'Lightning'], ['line', 'Line']];
+  const FITS = [['grow', 'Balloon grows to fit'], ['shrink', 'Words shrink to fit'], ['off', 'Leave both as they are']];
+
+  // what each shape starts with; changed values are remembered per shape
+  const KD = { cloud: { n: 11, depth: 0.16, uneven: 0.35 }, burst: { n: 13, depth: 0.34, uneven: 0.45 }, wavy: { n: 13, depth: 0.12, uneven: 0.2 } };
+  const ways = (kind) => ({ n: 12, depth: 0.16, uneven: 0.35, round: 0.6, ...(KD[kind] || {}), ...((S.balloon.by || {})[kind] || {}) });
+  const DEF = { kind: 'oval', by: {}, tail: 'point', pin: true, join: false, snapTail: true, fit: 'grow', pad: 0.5, style: { fill: '#ffffff', alpha: 1, line: { style: 'solid', w: 0.6, color: '#000000', rough: 0 } },
+    text: { font: 'Arial', mm: 4.2, bold: false, italic: false, color: '#000000', align: 'center', leading: 1.15, tracking: 0, vertical: false, stroke: { on: false, width: 4, color: '#ffffff' } }, mine: [] };
+  S.balloon = Object.assign({}, DEF, S.balloon || {}); S.balloon.style = Object.assign({}, clone(DEF.style), S.balloon.style || {}); S.balloon.style.line = Object.assign({}, DEF.style.line, S.balloon.style.line || {}); S.balloon.text = Object.assign({}, clone(DEF.text), S.balloon.text || {});
+
+  /* ================= data ================= */
+  const n0 = (v, a, b, d) => (Number.isFinite(+v) ? U.clamp(+v, a, b) : d), hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d), P0 = (p) => ({ x: n0(p && p.x, -1e6, 1e6, 0), y: n0(p && p.y, -1e6, 1e6, 0) });
+  const cleanText = (t) => { t = t || {}; const s = t.stroke || {}; return { content: String(t.content || '').slice(0, 5000), font: String(t.font || 'Arial').slice(0, 80), size: n0(t.size, 2, 4000, 40), bold: !!t.bold, italic: !!t.italic, color: hex(t.color, '#000000'), align: ['left', 'center', 'right'].includes(t.align) ? t.align : 'center', leading: n0(t.leading, 0.5, 4, 1.15), tracking: n0(t.tracking, -300, 2000, 0), vertical: !!t.vertical, stroke: { on: !!s.on, width: n0(s.width, 0.5, 400, 4), color: hex(s.color, '#ffffff') }, dx: n0(t.dx, -1, 1, 0), dy: n0(t.dy, -1, 1, 0) }; };
+  const cleanShape = (s) => {
+    const o = { id: String(s.id || U.uid()), kind: KINDS.some(([k]) => k === s.kind) ? s.kind : 'oval', x: n0(s.x, -1e6, 1e6, 0), y: n0(s.y, -1e6, 1e6, 0), w: n0(s.w, 4, 1e5, 200), h: n0(s.h, 4, 1e5, 140), rot: n0(s.rot, -100, 100, 0), n: Math.round(n0(s.n, 3, 60, 12)), depth: n0(s.depth, 0, 0.9, 0.16), uneven: n0(s.uneven, 0, 1, 0), round: n0(s.round, 0, 1, 0.6), seed: (s.seed | 0) || 1,
+      tails: (Array.isArray(s.tails) ? s.tails : []).slice(0, 12).map((t) => ({ kind: TAILS.some(([k]) => k === t.kind) ? t.kind : 'point', tip: P0(t.tip), bend: P0(t.bend), root: t.root === null || t.root === undefined ? null : n0(t.root, -100, 100, null), w: n0(t.w, 1, 1e4, 30) })), text: cleanText(s.text), fit: FITS.some(([k]) => k === s.fit) ? s.fit : 'grow', pad: n0(s.pad, 0, 3, 0.5) };
+    if (o.kind === 'free') { o.nodes = SH.clean(s.nodes); if (!o.nodes) { o.kind = 'oval'; delete o.nodes; } }
+    return o;
+  };
+  BN.clean = (b) => { if (!b || !Array.isArray(b.shapes) || !b.shapes.length) return null; const st = b.style || {}; return { style: { fill: hex(st.fill, '#ffffff'), alpha: n0(st.alpha, 0, 1, 1), line: HZ.PN.cleanLine(st.line) }, shapes: b.shapes.slice(0, 60).map(cleanShape) }; };
+  BN.is = (L) => !!(L && L.balloon);
+
+  /* ================= shapes ================= */
+  // points around the middle of the balloon, not turned yet
+  const local = (s) => {
+    const { w, h, n, depth: d, uneven: u, seed } = s, m = Math.min(w, h), R = (i, k = 0) => SH.hash(i, seed + k);
+    if (s.kind === 'free') return SH.map(s.nodes, (x, y) => ({ x: x * w, y: y * h }));
+    if (s.kind === 'oval') return SH.ellipse(0, 0, w / 2, h / 2);
+    if (s.kind === 'box') return SH.rect(-w / 2, -h / 2, w, h);
+    if (s.kind === 'round') return SH.round(SH.rect(-w / 2, -h / 2, w, h), s.round * m / 2);
+    // places around the oval, evenly along its edge rather than by angle so long balloons don't bunch up
+    const N = s.kind === 'cloud' ? n : n * 2, ring = [], M = 240; let L = 0; const acc = [0];
+    for (let i = 1; i <= M; i++) { const a = (i - 1) / M * TAU, b = i / M * TAU; L += Math.hypot((Math.cos(b) - Math.cos(a)) * w, (Math.sin(b) - Math.sin(a)) * h); acc.push(L); }
+    for (let i = 0; i < N; i++) { const j = s.kind === 'cloud' ? (R(i, 3) - 0.5) * 0.75 * u : (R(i, 3) - 0.5) * 0.7 * u, t = ((i + j) / N * L + L) % L; let k = 1; while (acc[k] < t) k++; ring.push((k - 1 + (t - acc[k - 1]) / Math.max(1e-9, acc[k] - acc[k - 1])) / M * TAU - Math.PI / 2); }
+    if (s.kind === 'cloud') {
+      const e = d * m * 0.75, rx = Math.max(1, w / 2 - e), ry = Math.max(1, h / 2 - e), pt = ring.map((a) => ({ x: Math.cos(a) * rx, y: Math.sin(a) * ry }));
+      return pt.map((p, i) => {
+        const q = pt[(i + 1) % N], z = pt[(i - 1 + N) % N], arm = (a, b, k) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, bul = e * 4 / 3 * (1 - u * 0.45 * R(k, 9)); return [dy / l * bul, -dx / l * bul, dx, dy]; };
+        const o = arm(p, q, i), a = arm(z, p, (i - 1 + N) % N); return { x: p.x, y: p.y, o: [o[0] - o[2] * 0.08, o[1] - o[3] * 0.08], i: [a[0] + a[2] * 0.08, a[1] + a[3] * 0.08] };
+      });
+    }
+    const far = ring.map((a, i) => { const out = i % 2 === 0, k = out ? 1 - u * d * R(i, 5) * 0.9 : 1 - d - u * d * 0.35 * R(i, 6); return { x: Math.cos(a) * (w / 2) * k, y: Math.sin(a) * (h / 2) * k }; });
+    if (s.kind === 'burst') return far;
+    return far.map((p, i) => { const a = far[(i - 1 + N) % N], b = far[(i + 1) % N], dx = b.x - a.x, dy = b.y - a.y; return { ...p, i: [-dx * 0.19, -dy * 0.19], o: [dx * 0.19, dy * 0.19] }; });
+  };
+  const toDoc = (s) => { const c = Math.cos(s.rot), n = Math.sin(s.rot); return (x, y) => ({ x: s.x + x * c - y * n, y: s.y + x * n + y * c }); };
+  const toLocal = (s, p) => { const c = Math.cos(s.rot), n = Math.sin(s.rot), x = p.x - s.x, y = p.y - s.y; return { x: x * c + y * n, y: -x * n + y * c }; };
+  BN.nodes = (s) => SH.map(local(s), toDoc(s));
+  // take edited points back into a shape: it becomes a free shape with a box that fits it
+  const fromNodes = (s, nodes) => {
+    const l = nodes.map((n) => { const p = toLocal(s, n), arm = (h) => { const q = toLocal(s, { x: n.x + h[0], y: n.y + h[1] }); return [q.x - p.x, q.y - p.y]; }, o = { x: p.x, y: p.y }; if (n.i) o.i = arm(n.i); if (n.o) o.o = arm(n.o); return o; });
+    const b = SH.box(SH.flat(l)), w = Math.max(4, b.w), h = Math.max(4, b.h), cx = b.x + b.w / 2, cy = b.y + b.h / 2, c = toDoc(s)(cx, cy);
+    return { ...s, kind: 'free', x: c.x, y: c.y, w, h, nodes: l.map((n) => { const o = { x: (n.x - cx) / w, y: (n.y - cy) / h }; if (n.i) o.i = [n.i[0] / w, n.i[1] / h]; if (n.o) o.o = [n.o[0] / w, n.o[1] / h]; return o; }) };
+  };
+
+  /* ================= tails ================= */
+  // the bones of a tail: root on the outline, a start buried in the balloon, the bend and the tip
+  const bones = (s, body, t) => {
+    let dx, dy; if (t.root === null) { dx = t.tip.x - s.x; dy = t.tip.y - s.y; } else { dx = Math.cos(t.root + s.rot); dy = Math.sin(t.root + s.rot); }
+    const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const r = SH.exit(body, s.x, s.y, dx, dy) || { x: s.x, y: s.y }, back = Math.min(Math.max(t.w * 0.9, 6), U.dist(r.x, r.y, s.x, s.y) * 0.6);
+    return { r, s: { x: r.x - dx * back, y: r.y - dy * back }, q: { x: (r.x + t.tip.x) / 2 + t.bend.x, y: (r.y + t.tip.y) / 2 + t.bend.y }, t: t.tip };
+  };
+  const quad = (a, q, b, t) => { const m = 1 - t; return { x: m * m * a.x + 2 * m * t * q.x + t * t * b.x, y: m * m * a.y + 2 * m * t * q.y + t * t * b.y }; };
+  const ribbon = (pts, half) => { const l = [], r = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d, h = half(i / (pts.length - 1)); l.push({ x: p.x + nx * h, y: p.y + ny * h }); r.push({ x: p.x - nx * h, y: p.y - ny * h }); }); return [...l, ...r.reverse()]; };
+  const tailParts = (s, body, t) => {
+    if (SH.inside(body, t.tip.x, t.tip.y)) return [];
+    const b = bones(s, body, t);
+    if (t.kind === 'bubbles') return [[0.3, 0.5], [0.62, 0.34], [0.93, 0.21]].map(([k, r]) => { const c = quad(b.r, b.q, b.t, k), R = Math.max(1.5, t.w * r); return { p: SH.flat(SH.ellipse(c.x, c.y, R * 1.12, R)) }; });
+    if (t.kind === 'line') return [{ p: Array.from({ length: 25 }, (_, i) => quad(b.s, b.q, b.t, i / 24)), open: true }];
+    if (t.kind === 'zigzag') {
+      const at = (k, side) => { const p = quad(b.s, b.q, b.t, k), q = quad(b.s, b.q, b.t, Math.min(1, k + 0.02)), l = Math.hypot(q.x - p.x, q.y - p.y) || 1; return { x: p.x - (q.y - p.y) / l * side * t.w * 0.75, y: p.y + (q.x - p.x) / l * side * t.w * 0.75 }; };
+      const h = t.w / 2, a0 = at(0, 0.667), a1 = at(0, -0.667); void h; return [{ p: [a0, at(0.58, 0.95), at(0.5, 0.1), b.t, at(0.44, -0.95), at(0.54, -0.1), a1] }];
+    }
+    return [{ p: ribbon(Array.from({ length: 33 }, (_, i) => quad(b.s, b.q, b.t, i / 32)), (k) => t.w / 2 * Math.pow(1 - k, 0.92)) }];
+  };
+  // everything that makes the outline
+  BN.parts = (b) => {
+    const out = [], ln = b.style.line, amp = ln.rough * (SH.px(ln.w) * 0.8 + SH.px(0.9));
+    for (const s of b.shapes) { const body = SH.flat(BN.nodes(s)), all = [{ p: body }, ...s.tails.flatMap((t) => tailParts(s, body, t))]; for (const q of all) out.push(amp ? { ...q, p: SH.wobble(q.p, Math.min(amp, Math.max(1, SH.box(q.p).w * 0.06)), SH.px(7), s.seed + out.length, !q.open) } : q); }
+    return out;
+  };
+
+  /* ================= words ================= */
+  let mx = null;
+  const ruler = (t) => { if (!mx) mx = document.createElement('canvas').getContext('2d'); mx.font = T.fontCSS(t); return mx; };
+  const cjk = /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/;
+  // room across the balloon at one height (or, for vertical words, down it at one place), measured from the words' middle
+  const room = (poly, a, b, mid, turned) => {
+    let half = Infinity;
+    for (const v of [a, (a + b) / 2, b]) {
+      let lo = -Infinity, hi = Infinity, any = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const p = poly[i], q = poly[j], py = turned ? p.x : p.y, qy = turned ? q.x : q.y, px = turned ? p.y : p.x, qx = turned ? q.y : q.x; if ((py > v) === (qy > v)) continue; const x = px + (qx - px) * (v - py) / (qy - py); any = true; if (x <= mid) lo = Math.max(lo, x); else hi = Math.min(hi, x); }
+      if (!any || lo === -Infinity || hi === Infinity) return 0; half = Math.min(half, mid - lo, hi - mid);
+    }
+    return half * 2;
+  };
+  // quick: only ask whether the words fit. Otherwise the roomiest way to break them is chosen, so they sit as an even block
+  const layout = (s, size = s.text.size, force = false, quick = false) => {
+    const t = { ...s.text, size, box: null }, poly = SH.flat(local(s)), pad = size * s.pad, lh = size * t.leading, cx = t.dx * s.w / 2, cy = t.dy * s.h / 2, V = t.vertical, extra = t.tracking / 1000 * size;
+    const x = ruler(t), seen = new Map(), wide = (str) => { let w = seen.get(str); if (w === undefined) { w = T.advance(x, str, t); seen.set(str, w); } return w; }, len = V ? (str) => [...str].length * (size + extra) - extra : wide, paras = t.content.replace(/\r/g, '').split('\n').map((p) => p.match(new RegExp(`${cjk.source}|[^\\s${cjk.source.slice(1, -1)}]+\\s*|\\s+`, 'g')) || ['']);
+    const mid = V ? cy : cx, c2 = V ? cx : cy;
+    const wrap = (width) => { const out = []; for (const toks of paras) { let line = ''; for (const k of toks) { if (line && len((line + k).trimEnd()) > width(out.length)) { out.push(line.trimEnd()); line = k.trimStart(); } else line += k; } out.push(line.trimEnd()); } return out; };
+    const done = (lines) => { const W = lines.map(len), lay = V ? { kind: 'v', cols: lines.map((l) => [...l]), w: lines.length * lh, h: Math.max(size, ...W), lh, step: size + extra } : { kind: 'h', lines, widths: W, w: Math.max(1, ...W), h: lines.length * lh, lh }; return { t, lay, x: cx - lay.w / 2, y: cy - lay.h / 2 }; };
+    let best = null; const across = V ? s.w : s.h;
+    for (let k = Math.max(1, paras.length); k <= 60; k++) {
+      const H = k * lh, W = []; if (H - lh + size > across || (best && k > best.k + 4)) break;
+      for (let i = 0; i < k; i++) { const p = V ? c2 + H / 2 - (i + 1) * lh : c2 - H / 2 + i * lh; W.push(room(poly, p + (lh - size) / 2, p + (lh + size) / 2, mid, V) - pad * 2); }
+      if (Math.min(...W) < size * 0.6) continue;
+      const tryAt = (f) => { const l = wrap((i) => W[Math.min(i, k - 1)] * f); return l.length <= k && l.every((q, i) => len(q) <= W[i] * f + 0.5) ? l : null; };
+      let lines = tryAt(1); if (!lines) continue; if (quick) return true;
+      let lo = 0.3, hi = 1; for (let j = 0; j < 7; j++) { const m = (lo + hi) / 2, l = tryAt(m); if (l) { hi = m; lines = l; } else lo = m; }
+      const side = Math.min(...lines.map((l, i) => W[i] - len(l))) / 2, score = Math.min(side, (across - H) / 2 * 0.8) - (lines.length > 1 && len(lines[lines.length - 1]) < Math.max(...lines.map(len)) * 0.3 ? size * 0.5 : 0);
+      if (!best || score > best.score + 0.5) best = { k, score, lines };
+    }
+    if (best) return done(best.lines); if (quick) return false;
+    if (!force) return null; const w = Math.max(size, (V ? s.h : s.w) * 0.78 - pad); return { ...done(wrap(() => w)), over: true };
+  };
+  const fits = (s) => layout(s, s.text.size, false, true);
+  // make shape and words agree, the way the balloon is set to
+  const settle = (s) => {
+    if (!s.text.content.trim() || s.fit !== 'grow' || fits(s)) return s;
+    let k = { ...s }; for (let i = 0; i < 90; i++) { k = { ...k, w: k.w * 1.04, h: k.h * 1.04 }; if (fits(k)) return k; } return k;
+  };
+  const snug = (s) => { if (!s.text.content.trim()) return s; let k = settle(s); for (let i = 0; i < 120; i++) { const q = { ...k, w: k.w * 0.97, h: k.h * 0.97 }; if (q.w < 12 || q.h < 12 || !fits(q)) break; k = q; } return k; };
+  const words = (s) => {
+    if (!s.text.content.trim()) return null; if (s.fit !== 'shrink') return layout(s, s.text.size, true);
+    const a = layout(s); if (a) return a; let lo = 2, hi = s.text.size, best = null; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (layout(s, m, false, true)) { best = m; lo = m; } else hi = m; } return layout(s, best || lo, true);
+  };
+
+  /* ================= pixels ================= */
+  const queue = new Map(), busy = new Set();
+  const ready = (b) => b.shapes.every((s) => { if (!s.text.content.trim()) return true; try { return document.fonts.check(T.fontCSS(s.text, 32), s.text.content.slice(0, 40)); } catch (e) { return true; } });
+  const paint = (L) => {
+    const b = L.balloon; if (!b || !L.tex) return; const d = E.doc, parts = BN.parts(b), ln = b.style.line, w = SH.px(ln.w), g = SH.margin(ln.style, w), ws = b.shapes.map((s) => ({ s, l: words(s) })).filter((q) => q.l);
+    const boxes = parts.map((q) => SH.box(q.p)).map((r) => [r.x - g, r.y - g, r.x + r.w + g, r.y + r.h + g]);
+    for (const { s, l } of ws) { const M = toDoc(s), e = l.t.size * 0.5 + (l.t.stroke.on ? l.t.stroke.width : 0), c = [[l.x, l.y], [l.x + l.lay.w, l.y], [l.x + l.lay.w, l.y + l.lay.h], [l.x, l.y + l.lay.h]].map(([x, y]) => M(x, y)), r = SH.box(c); boxes.push([r.x - e, r.y - e, r.x + r.w + e, r.y + r.h + e]); }
+    const x0 = Math.floor(Math.min(...boxes.map((r) => r[0]))), y0 = Math.floor(Math.min(...boxes.map((r) => r[1]))), r = U.rectClip({ x: x0, y: y0, w: Math.ceil(Math.max(...boxes.map((q) => q[2]))) - x0, h: Math.ceil(Math.max(...boxes.map((q) => q[3]))) - y0 }, d.w, d.h), old = L.bounds;
+    if (old) G.clear(L.tex, U.rectClip({ x: old.x - 2, y: old.y - 2, w: old.w + 4, h: old.h + 4 }, d.w, d.h)); L.bounds = null;
+    if (!r.empty && r.w > 0 && r.h > 0) {
+      const main = SH.sheet(r), x = main.x;
+      if (b.style.alpha > 0) { const f = SH.fill(r, parts, b.style.fill, ln.style === 'none' ? 0 : Math.min(1, w / 2)); x.globalAlpha = b.style.alpha; SH.stamp(x, f.c, r); x.globalAlpha = 1; f.c.width = 0; }
+      const li = SH.line(r, parts, { style: ln.style, w, color: ln.color, outside: true, seed: b.shapes[0].seed }); SH.stamp(x, li.c, r); li.c.width = 0;
+      for (const { s, l } of ws) {
+        x.save(); x.translate(s.x, s.y); x.rotate(s.rot); x.translate(l.x, l.y);
+        if (l.t.stroke.on) { x.strokeStyle = l.t.stroke.color; x.lineWidth = l.t.stroke.width * 2 * l.t.size / s.text.size; x.lineJoin = 'round'; T.drawBlock(x, l.t, l.lay, 'stroke'); }
+        x.fillStyle = l.t.color; T.drawBlock(x, l.t, l.lay, 'fill'); x.restore();
+      }
+      const img = x.getImageData(0, 0, r.w, r.h).data, hard = E.aaMode(L) === 'off', pm = new Uint8Array(img.length); main.c.width = 0;
+      for (let i = 0; i < pm.length; i += 4) { let a = img[i + 3]; if (hard) a = a >= 128 ? 255 : 0; if (!a) continue; pm[i] = (img[i] * a + 127) / 255; pm[i + 1] = (img[i + 1] * a + 127) / 255; pm[i + 2] = (img[i + 2] * a + 127) / 255; pm[i + 3] = a; }
+      G.write(L.tex, r, pm); L.bounds = r;
+    }
+    L.thumbV++; E.markDirty(U.rectUnion(old || U.rectEmpty(), L.bounds || U.rectEmpty())); d.dirtySave = true;
+  };
+  BN.render = (L) => {
+    const b = L.balloon; if (!b) return Promise.resolve(); if (ready(b)) { paint(L); return Promise.resolve(); }
+    const p = (async () => { await Promise.all(b.shapes.map((s) => T.ensureFont(s.text))); if (L.balloon === b && L.tex) paint(L); })(); busy.add(p); p.finally(() => busy.delete(p)); return p;
+  };
+  const later = (L) => { if (!queue.has(L)) queue.set(L, requestAnimationFrame(() => { queue.delete(L); BN.render(L); })); };
+  BN.flush = async () => { BN.commit(); for (const [L, id] of queue) { cancelAnimationFrame(id); queue.delete(L); BN.render(L); } await Promise.all([...busy]); };
+  { const text = T.flush; T.flush = async () => { await BN.flush(); await text(); }; }
+
+  /* ================= changing balloons ================= */
+  const nameOf = (b) => { const s = b.shapes.map((q) => q.text.content.split('\n')[0].trim()).find(Boolean); return (s || 'Balloon').slice(0, 28); };
+  BN.set = (L, after, before, label = 'Change balloon') => {
+    const nb = L.name, na = L.textAutoName ? nameOf(after) : nb, put = (b, n) => { L.balloon = b; L.name = n; BN.render(L); };
+    put(after, na); E.push({ kind: 'fn', label, bytes: 1500, undo: () => { put(before, nb); ED().overlayDirty(); }, redo: () => { put(after, na); ED().overlayDirty(); } }); E.emit('layers'); ED().overlayDirty();
+  };
+  const withShape = (b, id, f) => ({ ...b, shapes: b.shapes.map((s) => (s.id === id ? f(s) : s)) });
+  const movedShape = (s, dx, dy, tips = true) => ({ ...s, x: s.x + dx, y: s.y + dy, tails: tips ? s.tails.map((t) => ({ ...t, tip: { x: t.tip.x + dx, y: t.tip.y + dy } })) : s.tails });
+  BN.moved = (b, dx, dy) => ({ ...b, shapes: b.shapes.map((s) => movedShape(s, dx, dy)) });
+  // Transform: anything that keeps straight lines parallel keeps the balloon live. Returns null for the rest
+  BN.transformed = (b, src, q) => {
+    const u = { x: q[1].x - q[0].x, y: q[1].y - q[0].y }, v = { x: q[3].x - q[0].x, y: q[3].y - q[0].y }; if (Math.hypot(q[0].x + u.x + v.x - q[2].x, q[0].y + u.y + v.y - q[2].y) > 0.6) return null;
+    const M = (x, y) => { const s = (x - src.x) / src.w, t = (y - src.y) / src.h; return { x: q[0].x + u.x * s + v.x * t, y: q[0].y + u.y * s + v.y * t }; }, D = (x, y) => ({ x: u.x * x / src.w + v.x * y / src.h, y: u.y * x / src.w + v.y * y / src.h });
+    const sx = Math.hypot(u.x, u.y) / src.w, sy = Math.hypot(v.x, v.y) / src.h, det = (u.x * v.y - u.y * v.x) / (src.w * src.h), k = Math.sqrt(Math.abs(det)); if (!(k > 1e-4)) return null;
+    const square = Math.abs((u.x * v.x + u.y * v.y) / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y))) < 0.004, turn = Math.atan2(u.y, u.x), even = Math.abs(sx - sy) / Math.max(sx, sy) < 0.004;
+    return { style: { ...b.style, line: { ...b.style.line, w: Math.max(0.02, b.style.line.w * k) } }, shapes: b.shapes.map((s) => {
+      const c = M(s.x, s.y), tails = s.tails.map((t) => ({ ...t, tip: M(t.tip.x, t.tip.y), bend: D(t.bend.x, t.bend.y), w: t.w * k, root: t.root })), text = { ...s.text, size: s.text.size * k, stroke: { ...s.text.stroke, width: s.text.stroke.width * k } };
+      if (square && det > 0 && (even || Math.abs(Math.sin(s.rot * 2)) < 0.004)) { const flip = !even && Math.abs(Math.sin(s.rot)) > 0.5; return { ...s, x: c.x, y: c.y, w: s.w * (flip ? sy : sx), h: s.h * (flip ? sx : sy), rot: s.rot + turn, tails, text }; }
+      return { ...fromNodes({ ...s, x: c.x, y: c.y, rot: det > 0 ? s.rot + turn : 0 }, SH.map(BN.nodes(s), M)), tails: tails.map((t) => ({ ...t, root: null })), text };
+    }) };
+  };
+  BN.rasterize = (L) => { const b = L.balloon; if (!b) return; const put = (x) => { L.balloon = x; L.rec = null; }; put(null); E.push({ kind: 'fn', label: 'Rasterize balloon', bytes: 1500, undo: () => { put(b); E.emit('layers'); }, redo: () => { put(null); E.emit('layers'); } }); E.emit('layers'); U.toast('Balloon turned into pixels. You can paint on it now.'); };
+  BN.askRasterize = async (L) => { if (await U.dialog({ title: 'Turn this balloon into pixels?', body: 'Painting on it needs pixels. Its shape, tail and words can’t be changed as a balloon after that (you can undo this).', ok: 'Turn into pixels' })) BN.rasterize(L); };
+
+  /* ================= what is chosen ================= */
+  let cur = { id: null, tail: 0, on: -1 };
+  const layer = () => { const L = E.active(); return BN.is(L) ? L : null; };
+  const shape = () => { const L = layer(); if (!L) return null; return L.balloon.shapes.find((s) => s.id === cur.id) || null; };
+  const choose = (L, s, tail = 0) => { if (cur.id !== (s && s.id)) cur = { id: s ? s.id : null, tail, on: -1 }; if (L && E.doc.activeId !== L.id) E.setActive(L.id); ED().refreshOptions(); ED().overlayDirty(); };
+  BN.find = (p) => {
+    const Ls = E.leaves().filter((L) => L.balloon && L.tex && !L.locked && E.effectivelyVisible(L));
+    for (let i = Ls.length - 1; i >= 0; i--) for (let k = Ls[i].balloon.shapes.length - 1; k >= 0; k--) { const s = Ls[i].balloon.shapes[k]; if (SH.inside(SH.flat(BN.nodes(s)), p.x, p.y)) return { L: Ls[i], s }; }
+    return null;
+  };
+  // balloons go above every panel, or above the balloon you are on
+  const place = () => {
+    const n = E.activeNode(); let f = n && E.find(n.id), top = null; if (n && n.balloon) return { list: f.list, index: f.index + 1 };
+    while (f) { if (HZ.PN.is(f.node)) top = f; f = f.parent ? E.find(f.parent.id) : null; }
+    if (top) { let i = top.index; top.list.forEach((q, k) => { if (HZ.PN.is(q)) i = Math.max(i, k); }); return { list: top.list, index: i + 1 }; } return null;
+  };
+  const freshText = () => { const t = S.balloon.text; return cleanText({ ...t, content: '', size: SH.px(t.mm) }); };
+  const freshTail = (s, kind) => { const w = Math.max(6, Math.min(s.w, s.h) * 0.2), M = toDoc({ ...s, rot: 0 }), k = s.tails.length; return { kind, tip: M(s.w * (0.18 - 0.3 * k), s.h * 0.5 + Math.min(s.w, s.h) * 0.5), bend: { x: s.w * 0.05, y: 0 }, root: null, w }; };
+  BN.make = (s0, st = null) => {
+    const B = S.balloon, s = cleanShape({ kind: B.kind, ...ways(s0.kind || B.kind), fit: B.fit, pad: B.pad, seed: (Math.random() * 1e6) | 1, text: freshText(), ...s0, id: U.uid() });
+    if (!s0.tails && B.tail !== 'none') s.tails = [freshTail(s, B.tail)];
+    const on = layer(); if (B.join && on) { BN.set(on, { ...on.balloon, shapes: [...on.balloon.shapes, s] }, on.balloon, 'Add balloon'); cur = { id: s.id, tail: 0, on: -1 }; return on; }
+    const L = E.addLayer({ name: 'Balloon' }, place()); L.balloon = BN.clean({ style: clone(st || B.style), shapes: [s] }); L.textAutoName = true; L.name = nameOf(L.balloon); cur = { id: L.balloon.shapes[0].id, tail: 0, on: -1 }; BN.render(L); E.emit('layers'); return L;
+  };
+
+  /* ================= typing ================= */
+  let card = null, area = null, edit = null;
+  const closeCard = () => { if (card) card.remove(); card = area = null; };
+  BN.editing = () => !!edit;
+  BN.edit = (L, id) => {
+    if (edit) BN.commit(); if (L.locked) { U.toast('This layer is locked'); return; } const s = L.balloon.shapes.find((q) => q.id === id) || L.balloon.shapes[0]; choose(L, s); edit = { L, id: s.id, before: L.balloon };
+    card = el('div', { class: 'text-card', role: 'dialog', 'aria-label': 'Balloon words' }); area = el('textarea', { id: 'balloon-input', rows: '3', placeholder: 'Type the words, or leave it empty', autocapitalize: 'sentences', spellcheck: 'true' }); area.value = s.text.content; area.style.fontFamily = `"${s.text.font}", system-ui, sans-serif`;
+    area.addEventListener('input', () => { if (!edit) return; edit.L.balloon = withShape(edit.L.balloon, edit.id, (q) => settle({ ...q, text: { ...q.text, content: area.value } })); later(edit.L); ED().overlayDirty(); });
+    area.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); BN.cancel(); } if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); BN.commit(); } e.stopPropagation(); });
+    const font = T.fontSelect(s.text.font, async (f) => { S.balloon.text.font = f; S.save(); await T.ensureFont({ ...s.text, font: f }); if (!edit) return; area.style.fontFamily = `"${f}", system-ui, sans-serif`; edit.L.balloon = withShape(edit.L.balloon, edit.id, (q) => settle({ ...q, text: { ...q.text, font: f } })); later(edit.L); });
+    const size = el('input', { type: 'number', min: '4', max: '2000', step: '1', class: 'text-size', 'aria-label': 'Text size (px)', title: 'Text size (px)', value: String(Math.round(s.text.size)) }); size.addEventListener('keydown', (e) => e.stopPropagation());
+    size.addEventListener('change', () => { const v = U.clamp(+size.value || 0, 4, 2000); if (!edit || !v) return; S.balloon.text.mm = SH.mm(v); S.save(); edit.L.balloon = withShape(edit.L.balloon, edit.id, (q) => settle({ ...q, text: { ...q.text, size: v } })); later(edit.L); });
+    card.append(el('div', { class: 'text-card-row text-card-font' }, font, size, el('span', { class: 'text-card-unit', text: 'px' })), area, el('div', { class: 'text-card-row' }, el('span', { class: 'text-card-hint', text: 'Ctrl+Enter or Done to finish · Esc to cancel' }), el('button', { type: 'button', class: 'btn ghost sm', text: 'Cancel', onclick: () => BN.cancel() }), el('button', { type: 'button', class: 'btn primary sm', text: 'Done', onclick: () => BN.commit() })));
+    document.getElementById('ed-stage').append(card); const focus = () => { if (area) { try { area.focus({ preventScroll: true }); area.setSelectionRange(area.value.length, area.value.length); } catch (e) { } } }; focus(); setTimeout(focus, 30);
+    T.ensureFont(s.text);
+  };
+  BN.commit = () => { const e = edit; if (!e) return; edit = null; closeCard(); const a = e.L.balloon; if (a !== e.before && E.find(e.L.id)) { e.L.balloon = e.before; BN.set(e.L, a, e.before, 'Balloon words'); } ED().refreshOptions(); ED().overlayDirty(); };
+  BN.cancel = () => { const e = edit; if (!e) return; edit = null; closeCard(); e.L.balloon = e.before; BN.render(e.L); ED().refreshOptions(); ED().overlayDirty(); };
+
+  /* ================= the tool ================= */
+  const scr = (p) => E.docToScreen(p.x, p.y);
+  const handles = (s) => {
+    const h = [], M = toDoc(s), body = SH.flat(BN.nodes(s));
+    s.tails.forEach((t, i) => { const b = bones(s, body, t), out = !SH.inside(body, t.tip.x, t.tip.y); h.push({ ...scr(t.tip), key: 't' + i, kind: 'tip' }); if (out) { h.push({ ...scr(quad(b.s, b.q, b.t, 0.5)), key: 'q' + i, kind: 'mid' }, { ...scr(b.r), key: 'r' + i, kind: 'mid' }); } });
+    if (S.balloon.points) return [...h, ...SH.handles(BN.nodes(s), cur.on).map((q) => ({ ...q, key: 'N' + q.key }))];
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]]) h.push({ ...scr(M(x * s.w / 2, y * s.h / 2)), key: `b${x},${y}`, kind: x && y ? 'size' : 'mid', side: !(x && y) });
+    const a = scr(M(0, -s.h / 2)), c = scr(M(0, 0)), l = Math.hypot(a.x - c.x, a.y - c.y) || 1; h.push({ x: a.x + (a.x - c.x) / l * 26, y: a.y + (a.y - c.y) / l * 26, key: 'rot', kind: 'arm', from: a });
+    return h;
+  };
+  T.balloon = {
+    id: 'balloon', name: 'Balloon', cursor: 'cross',
+    activate() { const L = layer(); if (L && !shape()) cur = { id: L.balloon.shapes[L.balloon.shapes.length - 1].id, tail: 0, on: -1 }; },
+    deactivate() { BN.commit(); this.a = this.path = this.d = null; ED().overlayDirty(); },
+    down(p) {
+      if (HZ.A.playing) return false; if (edit) { BN.commit(); return false; }
+      const L = layer(), s = shape(); this.p0 = p; this.moved = false; this.d = null; this.a = null;
+      if (s && !L.locked) { const h = SH.pick(handles(s), p, ['tip', 'arm']); if (h) { this.d = { key: h.key, L, id: s.id, before: L.balloon, s }; if ('tqr'.includes(h.key[0])) cur.tail = +h.key.slice(1); else if (h.key[0] === 'N') { const k = h.key.slice(1); this.d.nodes = BN.nodes(s); if (k[0] === 'm') { const r = SH.split(this.d.nodes, +k.slice(1), 0.5); this.d.nodes = r.nodes; cur.on = r.index; this.d.key = 'Nn' + r.index; } else cur.on = +k.slice(1); } if (h.key[0] !== 'N') cur.on = -1; ED().refreshOptions(); ED().overlayDirty(); return true; } }
+      const now = performance.now(), hit = BN.find(p), twice = hit && this.last && this.last.id === hit.s.id && now - this.last.t < 380 && U.dist(this.last.x, this.last.y, p.sx, p.sy) < 14; this.last = hit ? { id: hit.s.id, t: now, x: p.sx, y: p.sy } : null;
+      if (twice) { this.last = null; BN.edit(hit.L, hit.s.id); return false; }
+      if (hit) { choose(hit.L, hit.s); cur.on = -1; this.d = { key: 'move', L: hit.L, id: hit.s.id, before: hit.L.balloon, s: hit.s }; return true; }
+      this.a = { x: p.x, y: p.y }; this.b = this.a; this.path = [this.a]; return true;
+    },
+    move(p) {
+      if (this.a) { if (S.balloon.kind === 'free') this.path.push({ x: p.x, y: p.y }); this.b = { x: p.x, y: p.y }; this.sh = p.shift; this.al = p.alt; ED().overlayDirty(); return; }
+      const d = this.d; if (!d) return; if (!this.moved && U.dist(this.p0.sx, this.p0.sy, p.sx, p.sy) < 3) return; this.moved = true;
+      const s = d.s, k = d.key, dx = p.x - this.p0.x, dy = p.y - this.p0.y, tail = (f) => ({ ...s, tails: s.tails.map((t, i) => (i === cur.tail ? f(t) : t)) }); let q = s;
+      if (k === 'move') { let x = dx, y = dy; if (p.shift) { if (Math.abs(x) > Math.abs(y)) y = 0; else x = 0; } q = movedShape(s, x, y, !S.balloon.pin); }
+      else if (k === 'rot') { let a = Math.atan2(p.y - s.y, p.x - s.x) + Math.PI / 2; if (p.shift) a = Math.round(a / (Math.PI / 12)) * (Math.PI / 12); else if (Math.abs(Math.sin(a * 2)) < 0.05) a = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); q = { ...s, rot: a }; }
+      else if (k[0] === 'b') {
+        const [hx, hy] = k.slice(1).split(',').map(Number), l = toLocal(s, p), c = p.alt; let w = hx ? Math.max(12, (l.x * hx + (c ? 0 : s.w / 2)) * (c ? 2 : 1)) : s.w, h = hy ? Math.max(12, (l.y * hy + (c ? 0 : s.h / 2)) * (c ? 2 : 1)) : s.h;
+        if (p.shift && hx && hy) { const f = Math.max(w / s.w, h / s.h); w = s.w * f; h = s.h * f; } const m = c ? { x: s.x, y: s.y } : toDoc(s)(hx * (w - s.w) / 2, hy * (h - s.h) / 2); q = { ...s, w, h, x: m.x, y: m.y };
+      }
+      else if (k[0] === 't') q = tail((t) => ({ ...t, tip: { x: p.x, y: p.y } }));
+      else if (k[0] === 'q') { const b = bones(s, SH.flat(BN.nodes(s)), s.tails[cur.tail]); q = tail((t) => ({ ...t, bend: { x: 2 * p.x - b.s.x / 2 - t.tip.x / 2 - (b.r.x + t.tip.x) / 2, y: 2 * p.y - b.s.y / 2 - t.tip.y / 2 - (b.r.y + t.tip.y) / 2 } })); }
+      else if (k[0] === 'r') q = tail((t) => ({ ...t, root: Math.atan2(p.y - s.y, p.x - s.x) - s.rot }));
+      else if (k[0] === 'N') { const r = SH.drag(d.nodes, k.slice(1), p, p.alt); cur.on = r.on; q = fromNodes(s, r.nodes); }
+      d.L.balloon = withShape(d.before, d.id, () => q); later(d.L); ED().overlayDirty();
+    },
+    up() {
+      if (this.a) {
+        const a = this.a, b = this.b, B = S.balloon, min = 12 / E.view.zoom, was = shape(); let s0 = null; const path = this.path; this.a = this.path = null;
+        if (B.kind === 'free') { const x = SH.box(path); if (path.length > 5 && x.w > min && x.h > min) { const nodes = SH.fit(path, true, 1.8 / Math.min(1, E.view.zoom)); if (nodes.length > 2) { const c = fromNodes({ x: x.x + x.w / 2, y: x.y + x.h / 2, w: x.w, h: x.h, rot: 0 }, nodes); s0 = { kind: 'free', x: c.x, y: c.y, w: c.w, h: c.h, nodes: c.nodes }; } } }
+        else { const r = this.box(a, b); if (r.w > min && r.h > min) s0 = { x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h }; }
+        if (s0) { const L = BN.make(s0); ED().refreshOptions(); ED().overlayDirty(); BN.edit(L, cur.id); } else if (was) { cur = { id: null, tail: 0, on: -1 }; ED().refreshOptions(); ED().overlayDirty(); }
+        return;
+      }
+      const d = this.d; this.d = null; if (!d) return;
+      if (this.moved || (d.nodes && d.nodes.length !== BN.nodes(d.s).length)) { let a = d.L.balloon; if (a === d.before && d.nodes) a = withShape(d.before, d.id, (s) => fromNodes(s, d.nodes)); if (d.key[0] === 'b') a = withShape(a, d.id, settle); d.L.balloon = d.before; BN.set(d.L, a, d.before, d.key === 'move' ? 'Move balloon' : 'Shape balloon'); }
+      ED().refreshOptions(); ED().overlayDirty();
+    },
+    cancel() { const d = this.d; if (d) { d.L.balloon = d.before; BN.render(d.L); } this.d = this.a = this.path = null; ED().overlayDirty(); },
+    box(a, b) { let w = b.x - a.x, h = b.y - a.y; if (this.sh) { const m = Math.max(Math.abs(w), Math.abs(h)); w = Math.sign(w || 1) * m; h = Math.sign(h || 1) * m; } if (this.al) return { x: a.x - Math.abs(w), y: a.y - Math.abs(h), w: Math.abs(w) * 2, h: Math.abs(h) * 2 }; return { x: Math.min(a.x, a.x + w), y: Math.min(a.y, a.y + h), w: Math.abs(w), h: Math.abs(h) }; },
+    key(e) {
+      const s = shape(); if (!s) return false;
+      if (e.key === 'Delete' || e.key === 'Backspace') { if (S.balloon.points && cur.on >= 0) this.dropPoint(); else this.remove(); return true; }
+      if (e.key === 'Enter') { BN.edit(layer(), s.id); return true; }
+      if (e.key === 'Escape') { if (cur.on >= 0) cur.on = -1; else cur.id = null; ED().refreshOptions(); ED().overlayDirty(); return true; }
+      return false;
+    },
+    dropPoint() { const L = layer(), s = shape(), n = BN.nodes(s); if (n.length < 4) { U.toast('A balloon needs at least three points'); return; } n.splice(cur.on, 1); cur.on = -1; BN.set(L, withShape(L.balloon, s.id, (q) => fromNodes(q, n)), L.balloon, 'Remove point'); ED().refreshOptions(); },
+    remove() { const L = layer(), s = shape(); if (!s) return; cur = { id: null, tail: 0, on: -1 }; if (L.balloon.shapes.length > 1) BN.set(L, { ...L.balloon, shapes: L.balloon.shapes.filter((q) => q !== s) }, L.balloon, 'Delete balloon'); else E.deleteNode(L); ED().refreshOptions(); ED().overlayDirty(); },
+    overlay(x) {
+      if (this.a) { if (S.balloon.kind === 'free') { SH.drawPath(x, this.path, 1.8); return; } const r = this.box(this.a, this.b); if (r.w > 2 && r.h > 2) SH.drawPath(x, SH.flat(BN.nodes(cleanShape({ ...ways(S.balloon.kind), kind: S.balloon.kind, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h, seed: 1, text: null, tails: [] }))), 1.8); return; }
+      const L = layer(), s = shape(); if (!L) return; if (!s) { for (const q of L.balloon.shapes) { x.globalAlpha = 0.5; SH.drawPath(x, SH.flat(BN.nodes(q)), 1.2, [5, 4]); x.globalAlpha = 1; } return; }
+      if (!S.balloon.points) { const M = toDoc(s); SH.drawPath(x, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => M(a * s.w / 2, b * s.h / 2)), 1.1, [5, 4]); } if (edit) return;
+      const h = handles(s); if (S.balloon.points) SH.drawPath(x, SH.flat(BN.nodes(s)), 1.4); SH.drawHandles(x, h);
+    },
+    options() {
+      const B = S.balloon, s = shape(), L = layer();
+      const out = s && B.points ? [] : [{ type: 'seg', items: KINDS, get: () => (shape() ? shape().kind : B.kind), set: (v) => { B.kind = v; const q = shape(); if (v === 'free') { if (q && q.kind !== 'free') cur = { id: null, tail: 0, on: -1 }; } else if (q) BN.set(layer(), withShape(layer().balloon, q.id, (k) => { const c = { ...k, kind: v, ...ways(v) }; delete c.nodes; return settle(c); }), layer().balloon, 'Balloon shape'); ED().overlayDirty(); } }];
+      if (s) { out.push({ type: 'toggle', label: 'Edit points', get: () => !!B.points, set: (v) => { B.points = v; cur.on = -1; }, after: () => { ED().refreshOptions(); ED().overlayDirty(); } }); if (B.points && cur.on >= 0) out.push({ type: 'toggle', label: 'Smooth point', get: () => { const q = shape() && BN.nodes(shape())[cur.on]; return !!q && SH.isSmooth(q); }, set: () => BN.set(L, withShape(L.balloon, s.id, (q) => fromNodes(q, SH.toggleSmooth(BN.nodes(q), cur.on))), L.balloon, 'Change point'), after: () => ED().refreshOptions() }, { type: 'button', label: 'Remove point', run: () => this.dropPoint() }); }
+      out.push({ type: 'pop', label: 'Shape', items: () => this.shapeItems() }, { type: 'pop', label: 'Tail', items: () => this.tailItems() }, { type: 'pop', label: 'Words', items: () => this.wordItems() }, { type: 'pop', label: 'Style', items: () => this.styleItems() });
+      out.push({ type: 'button', label: 'My balloons…', run: (a) => this.mine(a) });
+      if (s) { out.push({ type: 'button', label: 'Edit words', primary: true, run: () => BN.edit(L, s.id) }, { type: 'button', label: 'Delete', run: () => this.remove() }); } else out.push({ type: 'note', text: B.kind === 'free' ? 'Draw any outline' : 'Drag to make a balloon' });
+      return out;
+    },
+    // a live setter for sliders: f changes the chosen shape (or whole balloon) while dragging, one undo step at the end
+    live(whole, dflt) {
+      let from = null;
+      const set = (f) => { dflt(f); const L = layer(), s = shape(); if (!L || !(s || whole)) return; if (!from) from = { L, b: L.balloon }; L.balloon = whole ? { ...L.balloon, style: f(clone(L.balloon.style)) } : withShape(L.balloon, s.id, (q) => settle(f(clone(q)))); later(L); ED().overlayDirty(); };
+      const done = () => { if (from && from.L.balloon !== from.b) { const a = from.L.balloon, { L, b } = from; L.balloon = b; BN.set(L, a, b, 'Balloon settings'); } from = null; S.save(); };
+      return { set, done, now: (f) => { set(f); done(); } };
+    },
+    shapeItems() {
+      const B = S.balloon, KEYS = ['n', 'depth', 'uneven', 'round'], v = this.live(false, (f) => { const kd = shape() ? shape().kind : B.kind, o = f({ ...ways(kd), tails: [], text: {} }); B.by = { ...(B.by || {}), [kd]: Object.fromEntries(KEYS.map((k) => [k, o[k]])) }; }), get = (k) => () => (shape() ? shape()[k] : ways(B.kind)[k]), put = (k) => (x) => v.set((q) => { q[k] = x; return q; }), kind = shape() ? shape().kind : B.kind, out = [];
+      if (kind === 'round') out.push({ type: 'slider', label: 'Roundness', min: 0, max: 1, step: 0.01, pct: true, get: get('round'), set: put('round'), commit: v.done });
+      if (['cloud', 'burst', 'wavy'].includes(kind)) out.push({ type: 'slider', label: kind === 'cloud' ? 'Puffs' : kind === 'burst' ? 'Spikes' : 'Waves', min: 3, max: 50, step: 1, get: get('n'), set: put('n'), commit: v.done }, { type: 'slider', label: 'Depth', min: 0.02, max: 0.7, step: 0.01, pct: true, get: get('depth'), set: put('depth'), commit: v.done }, { type: 'slider', label: 'Uneven', min: 0, max: 1, step: 0.01, pct: true, get: get('uneven'), set: put('uneven'), commit: v.done });
+      if (shape() && kind !== 'free') out.push(...(['cloud', 'burst', 'wavy'].includes(kind) ? [{ type: 'button', label: 'Shuffle', run: () => v.now((q) => { q.seed = (Math.random() * 1e6) | 1; return q; }) }] : []));
+      if (!out.length) out.push({ type: 'note', text: kind === 'free' ? 'Turn on Edit points to change this outline' : 'Drag the handles to size it, or turn on Edit points to bend it into any shape' });
+      if (shape()) out.push({ type: 'sep' }, { type: 'button', label: 'Fit snugly around the words', run: () => { const L = layer(), s = shape(); if (s.text.content.trim()) BN.set(L, withShape(L.balloon, s.id, snug), L.balloon, 'Fit balloon'); else U.toast('There are no words in this balloon yet'); } }, { type: 'button', label: 'Join with the balloon under it', run: () => this.joinDown() });
+      if (shape() && layer().balloon.shapes.length > 1) out.push({ type: 'button', label: 'Separate from the others', run: () => this.split() });
+      out.push({ type: 'toggle', label: 'Join new balloons to this one', get: () => B.join, set: (x) => { B.join = x; } }); return out;
+    },
+    tailItems() {
+      const B = S.balloon, s = shape(), L = layer(); if (!s) return [{ type: 'select', label: 'New balloons get', items: [['none', 'No tail'], ...TAILS], get: () => B.tail, set: (v) => { B.tail = v; } }, { type: 'toggle', label: 'Tip stays put when the balloon moves', get: () => B.pin, set: (v) => { B.pin = v; } }];
+      const i = Math.min(cur.tail, s.tails.length - 1), t = s.tails[i], v = this.live(false, () => { }), up = (f) => (q) => { f(q.tails[i]); return q; }, out = [];
+      if (t) out.push({ type: 'select', label: s.tails.length > 1 ? `Tail ${i + 1} of ${s.tails.length}` : 'Tail', items: TAILS, get: () => (shape() && shape().tails[i] ? shape().tails[i].kind : 'point'), set: (k) => { B.tail = k; v.now(up((q) => { q.kind = k; })); } },
+        { type: 'slider', label: 'Width', min: 2, max: Math.max(60, Math.round(Math.min(s.w, s.h))), step: 1, unit: 'px', get: () => (shape() && shape().tails[i] ? shape().tails[i].w : 10), set: (x) => v.set(up((q) => { q.w = x; })), commit: v.done },
+        { type: 'button', label: 'Straighten', run: () => v.now(up((q) => { q.bend = { x: 0, y: 0 }; q.root = null; })) }, { type: 'button', label: 'Remove this tail', run: () => { cur.tail = 0; v.now((q) => { q.tails.splice(i, 1); return q; }); ED().refreshOptions(); } });
+      out.push({ type: 'button', label: t ? 'Add another tail' : 'Add a tail', primary: !t, run: () => { cur.tail = s.tails.length; BN.set(L, withShape(L.balloon, s.id, (q) => ({ ...q, tails: [...q.tails, freshTail(q, B.tail === 'none' ? 'point' : B.tail)] })), L.balloon, 'Add tail'); ED().refreshOptions(); } }, { type: 'toggle', label: 'Tip stays put when the balloon moves', get: () => B.pin, set: (x) => { B.pin = x; } });
+      return out;
+    },
+    wordItems() {
+      const B = S.balloon, T0 = B.text, v = this.live(false, (f) => { const o = f({ tails: [], fit: B.fit, pad: B.pad, text: { ...clone(T0), size: SH.px(T0.mm), content: '', dx: 0, dy: 0 } }); B.fit = o.fit; B.pad = o.pad; const { size, content, dx, dy, ...t } = o.text; void content; void dx; void dy; B.text = { ...t, mm: SH.mm(size) }; }), g = (k) => () => (shape() ? shape().text[k] : k === 'size' ? SH.px(B.text.mm) : B.text[k]), st = () => (shape() ? shape().text.stroke : B.text.stroke), txt = (f) => (q) => { f(q.text); return q; };
+      const font = T.fontSelect(g('font')(), async (f) => { await T.ensureFont({ ...cleanText(T0), font: f }); v.now(txt((t) => { t.font = f; })); });
+      const out = [{ type: 'node', node: el('div', { class: 'row' }, el('span', { text: 'Font' }), font) }, { type: 'slider', label: 'Size', min: 6, max: 600, log: true, unit: 'px', get: g('size'), set: (x) => v.set(txt((t) => { t.size = x; })), commit: v.done },
+        { type: 'toggle', label: 'Bold', get: g('bold'), set: (x) => v.now(txt((t) => { t.bold = x; })) }, { type: 'toggle', label: 'Italic', get: g('italic'), set: (x) => v.now(txt((t) => { t.italic = x; })) }, { type: 'color', label: 'Color', get: g('color'), set: (x) => v.set(txt((t) => { t.color = x; })), commit: v.done },
+        { type: 'select', label: 'Direction', items: [['h', 'Across'], ['v', 'Down, right to left']], get: () => (g('vertical')() ? 'v' : 'h'), set: (x) => v.now(txt((t) => { t.vertical = x === 'v'; })) }, { type: 'select', label: 'Align', items: [['left', g('vertical')() ? 'Top' : 'Left'], ['center', 'Center'], ['right', g('vertical')() ? 'Bottom' : 'Right']], get: g('align'), set: (x) => v.now(txt((t) => { t.align = x; })) },
+        { type: 'slider', label: 'Line spacing', min: 0.6, max: 2.5, step: 0.05, get: g('leading'), set: (x) => v.set(txt((t) => { t.leading = x; })), commit: v.done, fmt: (x) => x.toFixed(2) + '×' }, { type: 'slider', label: 'Letter spacing', min: -100, max: 500, step: 5, get: g('tracking'), set: (x) => v.set(txt((t) => { t.tracking = x; })), commit: v.done },
+        { type: 'toggle', label: 'Outline', get: () => st().on, set: (x) => v.now(txt((t) => { t.stroke = { ...t.stroke, on: x }; })) }, { type: 'slider', label: 'Outline width', min: 1, max: 80, step: 1, unit: 'px', get: () => st().width, set: (x) => v.set(txt((t) => { t.stroke = { ...t.stroke, width: x }; })), commit: v.done }, { type: 'color', label: 'Outline color', get: () => st().color, set: (x) => v.set(txt((t) => { t.stroke = { ...t.stroke, color: x }; })), commit: v.done },
+        { type: 'select', label: 'When words don’t fit', items: FITS, get: () => (shape() ? shape().fit : B.fit), set: (x) => v.now((q) => { q.fit = x; return q; }) }, { type: 'slider', label: 'Room around words', min: 0, max: 2, step: 0.05, pct: true, get: () => (shape() ? shape().pad : B.pad), set: (x) => v.set((q) => { q.pad = x; return q; }), commit: v.done }];
+      if (shape()) out.push({ type: 'slider', label: 'Move words sideways', min: -0.8, max: 0.8, step: 0.01, pct: true, get: g('dx'), set: (x) => v.set(txt((t) => { t.dx = x; })), commit: v.done }, { type: 'slider', label: 'Move words up or down', min: -0.8, max: 0.8, step: 0.01, pct: true, get: g('dy'), set: (x) => v.set(txt((t) => { t.dy = x; })), commit: v.done }); return out;
+    },
+    styleItems() {
+      const B = S.balloon, v = this.live(true, (f) => { B.style = f(clone(B.style)); }), c = () => (layer() ? layer().balloon.style : B.style), ln = (f) => (q) => { f(q.line); return q; };
+      const out = [{ type: 'color', label: 'Fill', get: () => c().fill, set: (x) => v.set((q) => { q.fill = x; return q; }), commit: v.done }, { type: 'slider', label: 'Fill opacity', min: 0, max: 1, step: 0.01, pct: true, get: () => c().alpha, set: (x) => v.set((q) => { q.alpha = x; return q; }), commit: v.done },
+        { type: 'select', label: 'Line', items: SH.LINES, get: () => c().line.style, set: (x) => v.now(ln((l) => { l.style = x; })) }, { type: 'slider', label: 'Thickness', min: 0.1, max: 12, log: true, step: 0.05, get: () => c().line.w, set: (x) => v.set(ln((l) => { l.w = x; })), commit: v.done, fmt: SH.fmt }, { type: 'color', label: 'Line color', get: () => c().line.color, set: (x) => v.set(ln((l) => { l.color = x; })), commit: v.done }, { type: 'slider', label: 'Hand-drawn', min: 0, max: 1, step: 0.01, pct: true, get: () => c().line.rough, set: (x) => v.set(ln((l) => { l.rough = x; })), commit: v.done }];
+      if (layer()) out.push({ type: 'button', label: 'Use on every balloon', run: () => { const st = layer().balloon.style; E.batch('Style all balloons', () => { for (const L of E.leaves()) if (L.balloon && L.tex && !L.locked) BN.set(L, { ...L.balloon, style: clone(st) }, L.balloon); }); U.toast('All balloons have this style now'); } }, { type: 'button', label: 'Ink the outline with my brush', run: () => this.ink() }); return out;
+    },
+    ink() {
+      const L = layer(); if (!L) return; ED().closeOptPop(); const parts = BN.parts(L.balloon), f = E.find(L.id);
+      E.batch('Ink balloon', () => { BN.set(L, { ...L.balloon, style: { ...L.balloon.style, line: { ...L.balloon.style.line, style: 'none' } } }, L.balloon); E.addLayer({ name: 'Balloon ink' }, { list: f.list, index: f.index + 1 }); SH.inkOutline(parts, 'Ink balloon'); }); E.setActive(L.id); U.toast(`Outline inked with ${S.brush().name}, on its own layer`); ED().refreshOptions();
+    },
+    joinDown() {
+      const L = layer(), s = shape(); if (!s) return; const body = SH.flat(BN.nodes(s)), all = E.leaves(), under = all.slice(0, all.indexOf(L)).reverse().find((M) => M.balloon && M.tex && !M.locked && E.effectivelyVisible(M) && M.balloon.shapes.some((q) => { const o = SH.flat(BN.nodes(q)); return o.some((p) => SH.inside(body, p.x, p.y)) || body.some((p) => SH.inside(o, p.x, p.y)); }));
+      if (!under) { U.toast('Move this balloon so it overlaps another one, then join them'); return; } E.batch('Join balloons', () => { BN.set(under, { ...under.balloon, shapes: [...under.balloon.shapes, ...L.balloon.shapes] }, under.balloon); E.deleteNode(L); }); E.setActive(under.id); ED().refreshOptions(); ED().overlayDirty();
+    },
+    split() { const L = layer(), s = shape(), f = E.find(L.id); E.batch('Separate balloon', () => { BN.set(L, { ...L.balloon, shapes: L.balloon.shapes.filter((q) => q !== s) }, L.balloon); const N = E.addLayer({ name: 'Balloon' }, { list: f.list, index: f.index + 1 }); N.balloon = { ...L.balloon, shapes: [s] }; N.textAutoName = true; N.name = nameOf(N.balloon); BN.render(N); }); ED().refreshOptions(); ED().overlayDirty(); },
+    mine(anchor) {
+      const B = S.balloon, s = shape(), L = layer(), items = [];
+      if (s) items.push({ label: 'Save this balloon…', icon: 'i-plus', run: async () => { const n = await U.dialog({ title: 'Save to my balloons', input: `Balloon ${B.mine.length + 1}`, ok: 'Save' }); if (!n) return; const c = clone(s), M = (p) => ({ x: p.x - s.x, y: p.y - s.y }); c.x = c.y = 0; c.tails.forEach((t) => { t.tip = M(t.tip); }); c.text.content = ''; B.mine.push({ name: String(n).trim().slice(0, 40) || 'Balloon', dpi: E.doc.dpi || 144, shape: c, style: clone(L.balloon.style) }); S.save(); U.toast('Saved to My balloons'); } });
+      else if (!B.mine.length) { U.toast('Choose a balloon first, then save it here to use it again'); return; }
+      if (s && B.mine.length) items.push('-'); B.mine.forEach((m, i) => items.push({ label: m.name, icon: 'i-balloon', run: () => BN.useMine(i) })); if (B.mine.length) { items.push('-'); B.mine.forEach((m, i) => items.push({ label: `Delete “${m.name}”`, icon: 'i-trash', danger: true, run: () => { B.mine.splice(i, 1); S.save(); } })); }
+      HZ.TL.menu(anchor, items);
+    },
+  };
+  BN.useMine = (i) => {
+    const m = S.balloon.mine[i], v = E.canvas, k = (E.doc.dpi || 144) / m.dpi, c = E.screenToDoc(v.clientWidth / 2, v.clientHeight / 2), s = clone(m.shape), join = S.balloon.join; S.balloon.join = false;
+    const L = BN.make({ ...s, x: c.x, y: c.y, w: s.w * k, h: s.h * k, tails: s.tails.map((t) => ({ ...t, tip: { x: c.x + t.tip.x * k, y: c.y + t.tip.y * k }, bend: { x: t.bend.x * k, y: t.bend.y * k }, w: t.w * k })), text: { ...s.text, size: s.text.size * k } }, m.style); S.balloon.join = join; ED().refreshOptions(); ED().overlayDirty(); return L;
+  };
+  BN.cur = () => cur;
+})(window.HZ);
+
+</script>
+<script>
 /* HorizonZ — rulers: guides that live on the canvas and steer the pen.
    Straight and curve rulers: a stroke that starts next to one follows its edge.
    Perspective: every stroke runs toward a vanishing point (or level / upright).
@@ -7031,7 +8170,7 @@ void main(){
     L.thumbV++; ses.ver = L.thumbV;
     // undo and redo bring the map along, so you can undo a stroke and carry on. (The pixels follow right after and count as one change.)
     const id = ses.id, put = (q) => { if (!ses || ses.id !== id || ses.cel !== celId(L) || ses.ver !== L.thumbV) return; G.writeFloat(ses.field, f, q); G.writeFloat(ses.start, f, q); ses.ver = L.thumbV + 1; };
-    E.push({ kind: 'multi', label: 'Liquify', items: [hist, { kind: 'fn', bytes: a.byteLength + b.byteLength, undo: () => put(a), redo: () => put(b) }] });
+    E.push({ kind: 'multi', label: 'Liquify', items: [{ kind: 'fn', bytes: b.byteLength, undo: () => { }, redo: () => put(b) }, hist, { kind: 'fn', bytes: a.byteLength, undo: () => put(a), redo: () => { } }] });
     E.growBounds(L, r);
     E.emit('stroke-end');
   };
@@ -7126,7 +8265,7 @@ void main(){
   const GROUPS = [
     ['Tools', [
       tool('brush', 'Brush', ['B']), tool('eraser', 'Eraser', ['E']), tool('blend', 'Blend', ['N']), tool('liquify', 'Liquify', ['L']),
-      tool('fill', 'Fill', ['G']), tool('gradient', 'Gradient', ['Shift+G']), tool('shape', 'Line & Shape', ['U']), tool('text', 'Text', ['T']), tool('ruler', 'Ruler', ['R']),
+      tool('fill', 'Fill', ['G']), tool('gradient', 'Gradient', ['Shift+G']), tool('shape', 'Line & Shape', ['U']), tool('text', 'Text', ['T']), tool('panel', 'Panel', ['K']), tool('balloon', 'Balloon', ['Q']), tool('ruler', 'Ruler', ['R']),
       tool('select', 'Selection', ['M']), tool('wand', 'Magic wand', ['W']), tool('transform', 'Transform', ['V', 'Ctrl+T']), tool('picker', 'Eyedropper', ['I']), tool('hand', 'Hand', ['H']),
       ['tool.last', 'Back to the previous tool', [], () => ED().setTool(S.prevTool)],
     ]],
@@ -7673,7 +8812,7 @@ void main(){
       if (E.isFolder(n)) {
         const kids = [];
         for (const c of n.children) kids.push(await node(c));
-        return { type: 'folder', id: n.id, name: n.name, visible: n.visible, opacity: n.opacity, blend: E.BLENDS[n.blend] || 'normal', collapsed: n.collapsed, tag: n.tag, children: kids };
+        return { type: 'folder', id: n.id, name: n.name, visible: n.visible, opacity: n.opacity, blend: E.BLENDS[n.blend] || 'normal', collapsed: n.collapsed, tag: n.tag, ...(n.free ? { free: true } : {}), ...(n.panel ? { panel: JSON.parse(JSON.stringify(n.panel)) } : {}), children: kids };
       }
       const L = n;
       const key = L.thumbV + ':' + (L.mask ? 1 : 0) + ':' + (L.anim ? 'a' : 'p');
@@ -7698,6 +8837,8 @@ void main(){
         px: pk.px ? { file: `layers/${L.id}.bin`, rect: pk.px.rect, enc: pk.px.enc } : null, mask: null,
       };
       if (L.text) { entry.text = JSON.parse(JSON.stringify(L.text)); if (L.textAutoName) entry.textAutoName = true; }
+      if (L.balloon) { entry.balloon = JSON.parse(JSON.stringify(L.balloon)); if (L.textAutoName) entry.textAutoName = true; }
+      if (L.free) entry.free = true;
       if (L.fx) entry.fx = JSON.parse(JSON.stringify(L.fx));
       // video reference: the pictures live in the media store, not in the project
       if (L.video) entry.video = { asset: L.video.asset, name: L.video.name, start: L.video.start || 0 };
@@ -7782,7 +8923,7 @@ void main(){
     }
     const build = async (le) => {
       if (le.type === 'folder') {
-        const F = E.makeFolder({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), collapsed: le.collapsed, tag: le.tag });
+        const F = E.makeFolder({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), collapsed: le.collapsed, tag: le.tag, free: le.free, panel: HZ.PN.clean(le.panel) });
         for (const c of le.children || []) F.children.push(await build(c));
         return F;
       }
@@ -7797,6 +8938,8 @@ void main(){
       L.maskOn = le.maskOn !== false;
       if (le.fx && typeof le.fx === 'object') L.fx = le.fx;
       if (le.text && typeof le.text.content === 'string') { L.text = le.text; L.textAutoName = !!le.textAutoName; L.rec = null; }
+      if (le.free) L.free = true;
+      if (le.balloon) { const b = HZ.BN.clean(le.balloon); if (b) { L.balloon = b; L.textAutoName = !!le.textAutoName; L.rec = null; } }
       // remember the stored bytes so an unchanged layer is not re-written on the next save
       const pack = { key: null, px: null, mask: null };
       if (le.px && le.px.rect) {
@@ -8440,7 +9583,10 @@ void main(){
     const overflow = !!t.box && cols.length * lh > w + 1;
     return { kind: 'v', cols, w, h, lh, step, overflow };
   };
-  const drawBlock = (ctx, t, lay, pass) => {
+  T.fontCSS = fontCSS; T.advance = advance;
+  // resolves once a font can be drawn with
+  T.ensureFont = async (t) => { loadGoogle(); try { await document.fonts.load(fontCSS({ ...t, size: 32 }, 32), (t.content || '').slice(0, 40) || 'A'); } catch (e) { } };
+  const drawBlock = T.drawBlock = (ctx, t, lay, pass) => {
     ctx.font = fontCSS(t);
     const fillOrStroke = (s, x, y) => (pass === 'stroke' ? ctx.strokeText(s, x, y) : ctx.fillText(s, x, y));
     const extra = t.tracking / 1000 * t.size;
@@ -8622,7 +9768,8 @@ void main(){
 
   let card = null, area = null, cardFont = null, cardSize = null;
   // grouped font list
-  const fontSelect = (current, onChange) => {
+  const fontSelect = T.fontSelect = (current, onChange) => {
+    loadGoogle();
     const sel = el('select', { class: 'font-pick', 'aria-label': 'Font', title: 'Font' });
     for (const [g, fonts] of T.fontGroups()) {
       const og = el('optgroup', { label: g });
@@ -9382,7 +10529,7 @@ void main(){
     if (L.anim) { U.toast('Baking a style into an animation layer isn’t supported yet'); return; }
     if (L.locked) { U.toast('This layer is locked'); return; }
     E.batch('Rasterize layer style', () => {
-      if (L.text) HZ.T.rasterize(L);
+      if (L.text) HZ.T.rasterize(L); else if (L.balloon) HZ.BN.rasterize(L);
       FX.ensure(L);
       const c = L._fx;
       const d = E.doc;
@@ -10002,6 +11149,7 @@ void main(){
     if (FL.session) FL.session.close(false);
     if (HZ.A && HZ.A.playing) HZ.A.stop();
     if (HZ.T && HZ.T.text && HZ.T.text.editing) HZ.T.text.commit();
+    HZ.BN.commit();
     if (HZ.FX && HZ.FX.isOpen()) HZ.FX.closeDialog(true);
     if (E.floating) E.commitTransform();
     const L = E.active();
@@ -10502,7 +11650,7 @@ void main(){
   const ED = {};
   HZ.ED = ED;
 
-  const ICON = { brush: 'i-brush', eraser: 'i-eraser', blend: 'i-blend', fill: 'i-fill', gradient: 'i-gradient', shape: 'i-shape', text: 'i-text', select: 'i-select', wand: 'i-wand', transform: 'i-transform', picker: 'i-picker', hand: 'i-hand', ruler: 'i-ruler', liquify: 'i-liquify' };
+  const ICON = { brush: 'i-brush', eraser: 'i-eraser', blend: 'i-blend', fill: 'i-fill', gradient: 'i-gradient', shape: 'i-shape', text: 'i-text', select: 'i-select', wand: 'i-wand', transform: 'i-transform', picker: 'i-picker', hand: 'i-hand', ruler: 'i-ruler', liquify: 'i-liquify', panel: 'i-panel', balloon: 'i-balloon' };
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
   const tool = () => T[S.tool];
 
@@ -10516,7 +11664,7 @@ void main(){
 
     // toolbar
     const bar = $('#ed-tools');
-    const groups = [['brush', 'eraser', 'blend'], ['fill', 'gradient', 'shape', 'text', 'ruler'], ['select', 'wand', 'transform', 'liquify'], ['picker', 'hand']];
+    const groups = [['brush', 'eraser', 'blend'], ['fill', 'gradient', 'shape', 'text', 'panel', 'balloon', 'ruler'], ['select', 'wand', 'transform', 'liquify'], ['picker', 'hand']];
     groups.forEach((g, gi) => {
       if (gi) bar.append(el('hr'));
       for (const id of g) {
@@ -10664,6 +11812,7 @@ void main(){
   ED.setTool = (id, force = false) => {
     if (!T[id]) id = 'brush';
     const prev = S.tool;
+    if (prev !== id) ED.closeOptPop();
     if (prev === id && !force) { ED.refreshOptions(); return; }
     if (active) cancelActive();
     const old = T[prev];
@@ -10751,6 +11900,7 @@ void main(){
     const specs = t.options ? t.options() : [];
     ED.optSyncers = [];
     for (const s of specs) bar.append(ED.control(s));
+    ED.refreshOptPop();
     ED.updateRail();
   };
   ED.syncOptions = () => { (ED.optSyncers || []).forEach((f) => f()); ED.rail.size.sync(); ED.rail.op.sync(); };
@@ -10761,7 +11911,7 @@ void main(){
     if (s.type === 'note') return el('div', { class: 'opt-note', text: s.text });
     if (s.type === 'node') return s.node;
     if (s.type === 'button') {
-      return el('button', { type: 'button', class: 'btn ' + (s.primary ? 'primary' : 'ghost'), text: s.label, onclick: () => { s.run(); } });
+      return el('button', { type: 'button', class: 'btn ' + (s.primary ? 'primary' : 'ghost'), text: s.label, onclick: (e) => { s.run(e.currentTarget); } });
     }
     if (s.type === 'toggle') {
       const b = el('button', { type: 'button', class: 'toggle' + (s.aa ? ' aa' : ''), html: `<i></i><span>${U.esc(s.label)}${s.aa ? '' : ''}</span>` });
@@ -10793,7 +11943,45 @@ void main(){
       wrap.append(sl);
       return wrap;
     }
+    if (s.type === 'select') {
+      const sel = el('select', { 'aria-label': s.label });
+      for (const [v, t] of s.items) sel.append(el('option', { value: v, text: t }));
+      const sync = () => { sel.value = String(s.get()); }; sync(); ED.optSyncers.push(sync);
+      sel.addEventListener('change', () => { s.set(sel.value); S.save(); ED.refreshOptPop(); });
+      return el('div', { class: inPanel ? 'row' : 'opt' }, el(inPanel ? 'span' : 'label', { text: s.label }), sel);
+    }
+    if (s.type === 'color') {
+      const inp = el('input', { type: 'color', 'aria-label': s.label }), main = el('button', { type: 'button', class: 'btn ghost sm', text: 'Main color', title: 'Use the main color', onclick: () => { s.set(S.color); if (s.commit) s.commit(); sync(); } });
+      const sync = () => { inp.value = s.get(); inp.parentNode && inp.parentNode.style.setProperty('--c', s.get()); };
+      const sw = el('label', { class: 'opt-sw' }, inp); sync(); ED.optSyncers.push(sync);
+      inp.addEventListener('input', () => { s.set(inp.value); sync(); }); inp.addEventListener('change', () => { if (s.commit) s.commit(); S.save(); });
+      return el('div', { class: inPanel ? 'row' : 'opt' }, el(inPanel ? 'span' : 'label', { text: s.label }), sw, main);
+    }
+    if (s.type === 'pop') {
+      const b = el('button', { type: 'button', class: 'btn ghost opt-more', 'data-pop': s.label, html: `<span>${U.esc(s.label)}</span>${svg('i-down')}` });
+      b.addEventListener('click', () => { if (optPop && optPop.label === s.label) ED.closeOptPop(); else openOptPop(s.label); });
+      return b;
+    }
     return el('span');
+  };
+  // a small panel of further settings that belongs to a button in the tool options. It stays open while you work on the canvas
+  let optPop = null;
+  ED.closeOptPop = () => { if (optPop) { optPop.node.remove(); optPop = null; U.$$('.opt-more.on').forEach((b) => b.classList.remove('on')); } };
+  ED.refreshOptPop = () => {
+    if (!optPop) return;
+    const t = tool(), s = t.options && t.options().find((x) => x.type === 'pop' && x.label === optPop.label), a = document.querySelector(`.opt-more[data-pop="${optPop.label}"]`);
+    if (!s || !a) { ED.closeOptPop(); return; }
+    const keep = optPop.body.scrollTop; optPop.body.textContent = ''; a.classList.add('on');
+    for (const q of s.items()) optPop.body.append(ED.control(q, true));
+    optPop.body.scrollTop = keep;
+    const r = a.getBoundingClientRect(), n = optPop.node, W = n.offsetWidth, H = n.offsetHeight, side = !a.closest('.ed-opts');
+    n.style.left = U.clamp(side ? (r.left > window.innerWidth / 2 ? r.left - W - 24 : r.right + 24) : r.left, 8, Math.max(8, window.innerWidth - W - 8)) + 'px';
+    n.style.top = U.clamp(side ? r.top - 40 : r.top - H - 12, 8, Math.max(8, window.innerHeight - H - 8)) + 'px';
+  };
+  const openOptPop = (label) => {
+    ED.closeOptPop();
+    const body = el('div', { class: 'op-body' }), node = el('div', { class: 'opt-pop', role: 'dialog', 'aria-label': label }, el('div', { class: 'op-head' }, el('b', { text: label }), el('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Close', html: svg('i-x'), onclick: () => ED.closeOptPop() })), body);
+    $('#editor').append(node); optPop = { label, node, body }; ED.refreshOptPop();
   };
   ED.slider = (s) => {
     const node = el('div', { class: 'slider', role: 'slider', tabindex: '0', 'aria-label': s.label });
@@ -11231,6 +12419,8 @@ void main(){
     const items = [{ label: 'Rename…', icon: 'i-text', run: () => ED.renameLayer(n) }, { label: 'Duplicate', icon: 'i-dup', run: () => E.duplicateNode(n) }];
     if (!folder) items.push({ label: 'Merge down', icon: 'i-merge', key: 'Ctrl+E', run: () => E.mergeDown(n) });
     items.push({ label: folder ? 'Delete folder' : 'Delete layer', icon: 'i-trash', danger: true, run: () => E.deleteNode(n) }, '-');
+    if (n.balloon) items.push({ label: 'Edit words', icon: 'i-balloon', run: () => ED.editBalloon(n) });
+    if (HZ.PN.inPanel(n)) items.push({ label: n.free ? 'Keep inside the panel' : 'Break out of the panel', icon: 'i-panel', run: () => HZ.PN.toggleFree(n) });
     if (!folder) items.push({ label: 'Layer style…', icon: 'i-fx', run: () => HZ.FX.openDialog(n) });
     if (!folder && HZ.MAT) items.push({ label: 'Add to Materials', icon: 'i-materials', run: () => HZ.MAT.addLayer(n) });
     if (!folder) items.push('-');
@@ -11330,7 +12520,7 @@ void main(){
       if (folder) {
         const tw = el('button', { type: 'button', class: 'twisty' + (n.collapsed ? '' : ' open'), 'aria-label': n.collapsed ? 'Open folder' : 'Close folder', html: svg('i-down') });
         tw.addEventListener('click', (e) => { e.stopPropagation(); n.collapsed = !n.collapsed; d.dirtySave = true; ED.renderLayers(); });
-        row.append(tw, el('div', { class: 'lfolder', html: svg('i-folder') }));
+        row.append(tw, el('div', { class: 'lfolder' + (n.panel ? ' lpanel' : ''), html: svg(n.panel ? 'i-panel' : 'i-folder') }));
       } else {
         const th = el('div', { class: 'lthumb' + (on && !d.editMask && n.mask ? ' sel-target' : '') });
         th.append(thumbFor(n, 'tex'));
@@ -11346,9 +12536,11 @@ void main(){
       const info = el('div', { class: 'linfo' });
       info.append(el('div', { class: 'lname', text: n.name }));
       let sub;
-      if (folder) { const c = E.leaves(n.children).length; sub = `Folder · ${c} layer${c === 1 ? '' : 's'}`; }
+      if (folder) { const c = E.leaves(n.children).length; sub = n.panel ? `Panel · ${c ? `${c} layer${c === 1 ? '' : 's'}` : 'empty'}` : `Folder · ${c} layer${c === 1 ? '' : 's'}`; }
       else if (E.isRef(n)) sub = (n.video ? 'Video reference' : 'Reference') + ' · not exported';
       else sub = `${E.BLENDS[n.blend]} · ${Math.round(n.opacity * 100)}%` + (n.anim ? ' · animation' : '') + (n.text ? ' · text' : '') + (on && d.editMask ? ' · mask' : '');
+      if (n.balloon) sub = 'Balloon' + (n.opacity < 1 ? ` · ${Math.round(n.opacity * 100)}%` : '') + (n.blend ? ' · ' + E.BLENDS[n.blend] : '');
+      if (n.free && HZ.PN.inPanel(n)) sub += ' · breaks out';
       if (folder && n.opacity < 1) sub += ` · ${Math.round(n.opacity * 100)}%`;
       info.append(el('div', { class: 'lsub', text: sub }));
       row.append(info);
@@ -11362,6 +12554,7 @@ void main(){
           flags.append(fxb);
         }
         if (n.text) flags.insertAdjacentHTML('beforeend', svg('i-text'));
+        if (n.balloon) flags.insertAdjacentHTML('beforeend', svg('i-balloon'));
         if (n.anim) flags.insertAdjacentHTML('beforeend', svg('i-film'));
         if (n.locked) flags.insertAdjacentHTML('beforeend', svg('i-lock'));
         if (n.alphaLock) flags.insertAdjacentHTML('beforeend', svg('i-alpha'));
@@ -11372,7 +12565,7 @@ void main(){
       // drag handle: works the same for pen, finger and mouse (no press-and-hold)
       row.append(el('div', { class: 'lgrip', title: 'Drag to move the layer', 'aria-hidden': 'true', html: svg('i-grip') }));
       row.addEventListener('click', () => E.setActive(n.id, false));
-      row.addEventListener('dblclick', (e) => { e.preventDefault(); if (n.text && !n.locked) ED.editText(n); else ED.renameLayer(n); });
+      row.addEventListener('dblclick', (e) => { e.preventDefault(); if (n.text && !n.locked) ED.editText(n); else if (n.balloon && !n.locked) ED.editBalloon(n); else ED.renameLayer(n); });
       row.addEventListener('contextmenu', (e) => { e.preventDefault(); E.setActive(n.id, false); ED.layerMenu(n, e.clientX, e.clientY); });
       setupLayerDrag(row, r);
       list.append(row);
@@ -11441,6 +12634,7 @@ void main(){
     }
     more.append(el('div', { class: 'row' }, el('span', { text: 'Edges', title: 'Anti-aliasing for this layer' }), edges));
     const acts = el('div', { class: 'row wrap' });
+    if (HZ.PN.inPanel(n)) { const b = el('button', { type: 'button', class: 'toggle' + (n.free ? ' on' : ''), title: 'Show all of this layer, on top of the panel’s border', html: '<i></i><span>Break out of the panel</span>' }); b.addEventListener('click', () => HZ.PN.toggleFree(n)); more.append(b); }
     if (folder) {
       acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Ungroup', onclick: () => E.ungroup(n) }));
     } else {
@@ -11488,6 +12682,9 @@ void main(){
       if (n.text) {
         acts.append(el('button', { type: 'button', class: 'btn primary sm', text: 'Edit text', onclick: () => ED.editText(n) }));
         acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Rasterize', title: 'Turn the text into pixels you can paint on', onclick: () => T.rasterize(n) }));
+      } else if (n.balloon) {
+        acts.append(el('button', { type: 'button', class: 'btn primary sm', text: 'Edit words', onclick: () => ED.editBalloon(n) }));
+        acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Turn into pixels', onclick: () => HZ.BN.rasterize(n) }));
       } else acts.append(animBtn);
       acts.append(el('button', { type: 'button', class: 'btn ghost sm', html: svg('i-folder') + '<span>Put in folder</span>', onclick: () => E.groupNode(n) }));
     }
@@ -11768,9 +12965,10 @@ void main(){
   };
 
   /* ================= undo / save state ================= */
+  ED.editBalloon = (L) => { if (L.locked) { U.toast('This layer is locked'); return; } E.setActive(L.id); ED.setTool('balloon'); HZ.BN.edit(L); };
   ED.editText = (L) => { if (L.locked) { U.toast('This layer is locked'); return; } ED.setTool('text'); T.text.startEdit(L, false); };
-  ED.undo = () => { if (busyInput()) return; if (HZ.FL.session) { HZ.FL.session.close(false); return; } if (HZ.FX.isOpen()) { HZ.FX.closeDialog(false); return; } if (T.text.editing) { T.text.cancelEdit(); return; } if (HZ.A.playing) HZ.A.stop(); if (E.floating) { T.transform.discard(); return; } if (T.shape.pending) { T.shape.cancel(); return; } E.undo().then((ok) => ok && U.toast('Undo')); };
-  ED.redo = () => { if (busyInput()) return; if (HZ.FX.isOpen()) HZ.FX.closeDialog(true); if (T.text.editing) T.text.commit(); if (HZ.A.playing) HZ.A.stop(); E.redo().then((ok) => ok && U.toast('Redo')); };
+  ED.undo = () => { if (busyInput()) return; if (HZ.FL.session) { HZ.FL.session.close(false); return; } if (HZ.FX.isOpen()) { HZ.FX.closeDialog(false); return; } if (T.text.editing) { T.text.cancelEdit(); return; } HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop(); if (E.floating) { T.transform.discard(); return; } if (T.shape.pending) { T.shape.cancel(); return; } E.undo().then((ok) => ok && U.toast('Undo')); };
+  ED.redo = () => { if (busyInput()) return; if (HZ.FX.isOpen()) HZ.FX.closeDialog(true); if (T.text.editing) T.text.commit(); HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop(); E.redo().then((ok) => ok && U.toast('Redo')); };
   const busyInput = () => !!active;
   ED.updateUndo = () => { $('#ed-undo').disabled = !E.canUndo(); $('#ed-redo').disabled = !E.canRedo(); };
   ED.setSaveState = (s) => {
@@ -12007,6 +13205,7 @@ void main(){
     if (tid === 'hand' || HZ.FL.session) { startPan(e, s); return; }
     const t = T[tid];
     const pt = mkPt(e);
+    HZ.PN.beforeDown(tid, pt);
     ring.style.display = e.pointerType === 'touch' ? 'none' : ring.style.display;
     const started = t.down(pt);
     if (started === false) return;
@@ -12178,6 +13377,7 @@ void main(){
     if (document.querySelector('.modal-wrap')) return;
     const k = e.key.toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
+    if (optPop && e.key === 'Escape') { ED.closeOptPop(); return; }
     const t = tool();
     if (t.key && typeof t.key === 'function' && t.key(e)) { e.preventDefault(); return; }
     if (e.repeat && (k === ' ' || k === 'alt')) { e.preventDefault(); return; }
@@ -15026,13 +16226,20 @@ window.Mp4Muxer = Mp4Muxer;
       const transparent = !!(d.bg.transparent || d.bg.hidden);
       // flatten the tree into PSD order: bottom first, folders as [end marker, children..., folder]
       const recs = [];
-      const pushNode = (n) => {
+      // a comic panel becomes a group: its fill, the art with the panel's shape as layer masks, its border, and what breaks out
+      const pushNode = (n, within = []) => {
         if (E.isRef(n)) return;                        // references stay out of the artwork
         if (E.isFolder(n)) {
           recs.push({ kind: 'end', name: '</Layer group>' });
-          for (const c of n.children) pushNode(c);
+          if (n.panel) {
+            const PN = HZ.PN, { inn, out } = PN.sort(n), dc = PN.decor(n), art = [...within, n];
+            if (dc.fill) recs.push({ kind: 'layer', n: dc.fill, within });
+            for (const c of inn) pushNode(c, art);
+            if (dc.border) recs.push({ kind: 'layer', n: dc.border, within });
+            for (const c of out) pushNode(c, within);
+          } else for (const c of n.children) pushNode(c, within);
           recs.push({ kind: 'folder', n });
-        } else recs.push({ kind: 'layer', n });
+        } else recs.push({ kind: 'layer', n, within });
       };
       if (!transparent && opts.paperLayer !== false) recs.push({ kind: 'paper' });
       for (const n of d.layers) pushNode(n);
@@ -15066,6 +16273,12 @@ window.Mp4Muxer = Mp4Muxer;
           rec.rect = rect; rec.planes = [R, Gc, B, Al];
         }
         if (L.mask && !styled) rec.mask = G.read(L.mask, { x: 0, y: 0, w, h });
+        if (rec.within && rec.within.length) {
+          if (!rec.mask || L.maskOn === false) rec.mask = new Uint8Array(w * h).fill(255);
+          rec.cut = true;
+          for (const F of rec.within) { const a = HZ.PN.shapeAt(F, { x: 0, y: 0, w, h }); for (let i = 0; i < a.length; i++) rec.mask[i] = rec.mask[i] * a[i] / 255; }
+        }
+        if (L.decor) G.destroy(L.tex);
         await U.sleep(0);
       }
       const W = new Writer(1 << 20);
@@ -15112,7 +16325,7 @@ window.Mp4Muxer = Mp4Muxer;
         W.u8(flags); W.u8(0);
         const ex = W.len32();
         // layer mask data
-        if (rec.mask) { W.u32(20); W.i32(0); W.i32(0); W.i32(h); W.i32(w); W.u8(255); W.u8(rec.n.maskOn === false ? 2 : 0); W.u16(0); }
+        if (rec.mask) { W.u32(20); W.i32(0); W.i32(0); W.i32(h); W.i32(w); W.u8(255); W.u8(rec.n.maskOn === false && !rec.cut ? 2 : 0); W.u16(0); }
         else W.u32(0);
         W.u32(0);                                                  // blending ranges
         const name = rec.kind === 'end' ? '</Layer group>' : rec.kind === 'paper' ? 'Paper' : n.name || 'Layer';
@@ -15333,16 +16546,24 @@ window.Mp4Muxer = Mp4Muxer;
       const files = [{ name: 'mimetype', data: new TextEncoder().encode('image/openraster') }];
       let n = 0;
       const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      const node = async (L, ind) => {
+      const node = async (L, ind, within = []) => {
         if (E.isRef(L)) return '';
         const vis = L.visible ? 'visible' : 'hidden', op = TO_ORA[E.BLENDS[L.blend]] || 'svg:src-over';
         if (E.isFolder(L)) {
           let inner = '';
-          for (let i = L.children.length - 1; i >= 0; i--) inner += await node(L.children[i], ind + ' ');
+          if (L.panel) {
+            const { inn, out } = HZ.PN.sort(L), dc = HZ.PN.decor(L), art = [...within, L];
+            for (const c of out.slice().reverse()) inner += await node(c, ind + ' ', within);
+            if (dc.border) inner += await node(dc.border, ind + ' ', within);
+            for (const c of inn.slice().reverse()) inner += await node(c, ind + ' ', art);
+            if (dc.fill) inner += await node(dc.fill, ind + ' ', within);
+          } else for (let i = L.children.length - 1; i >= 0; i--) inner += await node(L.children[i], ind + ' ', within);
           return `${ind}<stack name="${esc(L.name)}" opacity="${L.opacity.toFixed(3)}" visibility="${vis}" composite-op="${op}" isolation="isolate">\n${inner}${ind}</stack>\n`;
         }
         const styled = HZ.FX && (HZ.FX.active(L) || L.lockColor || L.mask);
         let got = styled ? HZ.FX.bakedPixels(L) : L.bounds ? (() => { const b0 = L.bounds, br = U.rectClip({ x: b0.x - 4, y: b0.y - 4, w: b0.w + 8, h: b0.h + 8 }, d.w, d.h); return br && !br.empty ? { rect: br, px: G.read(L.tex, br) } : null; })() : null;
+        if (L.decor) G.destroy(L.tex);
+        if (got) for (const F of within) { const a = HZ.PN.shapeAt(F, got.rect); for (let i = 0; i < a.length; i++) if (a[i] < 255) for (let k = 0; k < 4; k++) got.px[i * 4 + k] = got.px[i * 4 + k] * a[i] / 255; }
         if (got) { const cr = E.cropAlpha(got.px, got.rect); got = cr ? { rect: cr.rect, px: cr.px } : null; }
         const r = got ? got.rect : { x: 0, y: 0, w: 1, h: 1 };
         const st = new Uint8ClampedArray(r.w * r.h * 4);
@@ -18620,11 +19841,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.10 (pre-release)';
+  HM.VERSION = '0.11 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-28', tag: 'New', title: 'Comic panels and speech balloons', body: 'Cut a page into panels with straight or freehand lines, or draw a panel in any shape. Your art stays inside, and any layer can break out. Balloons come in seven kinds with tails you can bend, and everything stays editable: shape, line, fill and words.' },
     { date: '2026-12-27', tag: 'New', title: 'Rulers, Liquify and your own shortcuts', body: 'Lay a straight or curved ruler and your pen follows it, draw both sides at once with a mirror, or snap to vanishing points. Push and reshape lineart with Liquify, fit pen pressure to your hand, and put any command on any key.' },
     { date: '2026-12-27', tag: 'Fix', title: 'A Layers panel that fits', body: 'On smaller windows the layer menu ran off the screen and only a layer or two showed at a time. Now the menu always fits, and the list has more room.' },
     { date: '2026-12-26', tag: 'Phase 6', title: 'Make your own brushes, and sort them your way', body: 'The new brush maker shapes every part of a brush, from its tip to how it mixes paint. Put brushes in categories you name yourself. There is a gouache set, brushes for painted backgrounds, manga inking and tone brushes, and you can import brushes from Photoshop, Clip Studio Paint, Procreate and GIMP.' },
@@ -18640,6 +19862,9 @@ window.Mp4Muxer = Mp4Muxer;
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
+    ['i-panel', 'Lay out a page in seconds', 'Pick the Panel tool, choose Frame the page, then Cut: every line you draw across a panel splits it with an even gap. Slanted and freehand cuts work too.'],
+    ['i-panel', 'Let a character burst out of a panel', 'Right-click a layer inside a panel and choose Break out of the panel. It shows whole, on top of the border.'],
+    ['i-balloon', 'Shape a balloon your way', 'With the Balloon tool, turn on Edit points and pull any dot. Overlap two balloons and use Shape ▸ Join to melt them into one.'],
     ['i-ruler', 'Draw both halves of a face at once', 'Pick the Ruler tool, choose Mirror, and drag its line to the middle of the face. Shift+R turns rulers off and on while you draw.'],
     ['i-liquify', 'Fix proportions without redrawing', 'Choose Liquify and push the lines where you want them. Restore brushes any part back to how it was, until you leave the tool.'],
     ['i-keys', 'Use the buttons on your tablet', 'In Settings ▸ Shortcuts, click a command’s key and then press the tablet button. Any brush can have its own key too.'],
@@ -19004,7 +20229,7 @@ window.Mp4Muxer = Mp4Muxer;
     if (t._fit === key) return;
     t._fit = key; t.style.removeProperty('--strip-bh');
     const over = t.scrollHeight - t.clientHeight, rows = new Set(U.$$('button', t).map((x) => x.offsetTop)).size;
-    if (over > 0 && rows) { const h = Math.floor(b - over / rows); if (h >= 30) t.style.setProperty('--strip-bh', h + 'px'); }
+    if (over > 0 && rows) { const h = Math.floor(b - over / rows); if (h >= (matchMedia('(pointer: coarse)').matches ? 34 : 27)) t.style.setProperty('--strip-bh', h + 'px'); }
   }
 
   BARS.init = () => {
@@ -19051,14 +20276,14 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-27b';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-28a';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
-    'Ruler tool: straight and curve rulers your pen follows, a mirror with up to 16 sections, and 1, 2 or 3 point perspective',
-    'Rulers are saved with the canvas and never show in your finished art. Shift+R turns them on and off',
-    'Liquify tool: push, grow, shrink or twist your art, and lines stay sharp. Restore brings any part back',
-    'Pen pressure: Settings ▸ General ▸ Set up from my strokes adjusts every brush to your hand',
-    'Shortcuts: change the key of any command or brush in Settings ▸ Shortcuts',
+    'Panel tool: frame the page, cut panels with straight, slanted or freehand lines, or draw one in any shape',
+    'Art stays inside its panel and is never cut away. Move an edge and the neighbors follow; any layer can break out',
+    'Balloon tool: oval, rounded, box, cloud, burst, wavy or freehand, with tails you can point and bend',
+    'Everything stays editable: points, lines, fills, words and fonts. Save your own page layouts and balloons',
+    'Redo now replays steps with several changes in the right order, and the brush icon is redrawn',
   ];
   const EVERY = 30 * 60 * 1000;
   UP.available = null;
@@ -19239,6 +20464,7 @@ window.Mp4Muxer = Mp4Muxer;
     loading(true, 'Saving…');
     try {
       if (HZ.T.text.editing) HZ.T.text.commit();
+      HZ.BN.commit();
       await HZ.T.flush();
       if (E.doc.dirtySave) await ED.saveNow();
     } finally {
