@@ -1027,7 +1027,7 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 /* tool strip: wider = bigger buttons, then more columns */
 .ed-tools { flex: none; width: calc(var(--strip-w, 59px) + var(--safe-l)); display: grid; grid-template-columns: repeat(var(--strip-n, 1), var(--strip-b, 46px)); align-content: start; justify-content: center; padding: 6px 0; padding-left: var(--safe-l); }
 .ed-tools[hidden] { display: none; }
-#editor .ed-tools button { width: var(--strip-b, 46px); height: var(--strip-b, 46px); }
+#editor .ed-tools button { width: var(--strip-b, 46px); height: var(--strip-bh, var(--strip-b, 46px)); }
 .ed-tools button svg { width: min(22px, calc(var(--strip-b, 46px) * .5)); height: min(22px, calc(var(--strip-b, 46px) * .5)); }
 .ed-tools hr { grid-column: 1 / -1; }
 
@@ -1180,6 +1180,33 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 .wsp[data-p="layers"] .wsp-h { gap: 5px; } .wsp[data-p="layers"] .wsp-btn { width: 27px; }
 @media (pointer: coarse) { .wsp[data-p="layers"] .wsp-add { width: 40px; } }
 
+/* ---------- shortcuts ---------- */
+.ks-head { display: flex; gap: 10px; align-items: center; }
+.ks-head input { flex: 1; min-width: 0; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--raise); color: var(--ink); font: 600 14px var(--ui); }
+.ks { display: grid; }
+.ks h3 { margin: 16px 0 4px; font: 800 15px var(--disp); }
+.ks h3:first-child { margin-top: 0; }
+.ks-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 3px 8px; border-radius: 8px; font-size: 14px; }
+.ks-row:hover { background: var(--raise); }
+.ks-row.new { background: rgb(var(--sun-rgb) / .16); }
+.ks-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.ks-key, .ks-add { min-height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line2); background: var(--raise2); font: 700 13px var(--ui); white-space: nowrap; }
+.ks-key:hover, .ks-add:hover { border-color: var(--accent); }
+.ks-add { background: none; color: var(--mute); }
+.ks-re { color: var(--mute); font-size: 13px; text-decoration: underline; padding: 0 4px; }
+.ks-wait { color: var(--sun); font-weight: 700; font-size: 13px; }
+/* ---------- pen pressure ---------- */
+.set-body .acts, .pp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pp-pad { width: 100%; height: clamp(120px, 25vh, 190px); border-radius: 10px; touch-action: none; cursor: crosshair; background: #fbfaf7; }
+.pp-row { display: flex; gap: 18px; align-items: center; }
+.pp-graph { width: 120px; height: 120px; flex: none; }
+.pp-side { flex: 1; min-width: 0; display: grid; gap: 8px; justify-items: start; }
+.pp-side .row { width: 100%; }
+.pp-live { width: 100%; height: 10px; border-radius: 5px; background: var(--raise2); overflow: hidden; }
+.pp-live i { display: block; height: 100%; width: 0; background: var(--sun); }
+.pp-note { min-height: 18px; }
+.ed-opts > .btn { flex: none; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -1221,6 +1248,8 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
   <symbol id="i-fx" viewBox="0 0 24 24"><path d="M10 4.5c-2.2 0-3 1.2-3.3 3L5 19.5"/><path d="M4.5 10h6"/><path d="M12.5 10.5l6 8M18.5 10.5l-6 8"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5V4.5h14v2"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/></symbol>
   <symbol id="i-shape" viewBox="0 0 24 24"><circle cx="15.5" cy="8.5" r="4.5"/><path d="M3.5 20.5 11 13"/><path d="M3.5 14v6.5H10"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3.6 15.8 15.8 3.6l4.6 4.6L8.2 20.4z"/><path d="m7.2 12.2 1.9 1.9M10 9.4l2.7 2.7M12.8 6.6l1.9 1.9"/></symbol>
+  <symbol id="i-liquify" viewBox="0 0 24 24"><path d="M5 4v4.5c0 4 8 2.5 8 7V20"/><path d="M10.5 4v3c0 3 8 2.5 8 7.5V20"/><path d="m3 17.5 3-2.5-3-2.5"/></symbol>
   <symbol id="i-select" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3 2.6"/></symbol>
   <symbol id="i-wand" viewBox="0 0 24 24"><path d="m4 20 11-11"/><path d="m13.4 10.6 2.4-2.4"/><path d="M17.5 2.8v3.4M15.8 4.5h3.4M20.5 9.5v2.6M19.2 10.8h2.6M11 3.2v2.4M9.8 4.4h2.4"/></symbol>
   <symbol id="i-transform" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 5.6 3-2.6 3 2.6M9 18.4l3 2.6 3-2.6M5.6 9 3 12l2.6 3M18.4 9 21 12l-2.6 3"/></symbol>
@@ -1783,6 +1812,7 @@ window.HZ = window.HZ || {};
     gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
     gl.disable(gl.DEPTH_TEST);
     // unit quad (two triangles) used by every pass; vertex shader scales it to a doc rect
+    G.floats = gl.getExtension('EXT_color_buffer_float') ? 2 : gl.getExtension('EXT_color_buffer_half_float') ? 1 : 0;   // can we draw into float textures (Liquify)
     G.quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]), gl.STATIC_DRAW);
@@ -2082,6 +2112,56 @@ void main(){
   o = s * m;
 }`],
 
+    // Liquify, step 1: move the map. The map holds, per cell, how far away (doc px) the pixel shown here comes from.
+    liqMove: [VS_DOC, HEAD + SAMP + `
+in vec2 v_doc; out vec4 o;
+uniform sampler2D u_field; uniform float u_cell; uniform vec2 u_center; uniform vec2 u_vec; uniform float u_r; uniform float u_k; uniform int u_kind;
+uniform sampler2D u_sel; uniform vec4 u_selG; uniform int u_hasSel;
+vec2 at(vec2 doc){
+  ivec2 sz = textureSize(u_field, 0) - 1;
+  vec2 f = doc / u_cell - 0.5; ivec2 i = ivec2(floor(f)); vec2 t = f - vec2(i);
+  vec2 a = texelFetch(u_field, clamp(i, ivec2(0), sz), 0).xy, b = texelFetch(u_field, clamp(i + ivec2(1,0), ivec2(0), sz), 0).xy;
+  vec2 c = texelFetch(u_field, clamp(i + ivec2(0,1), ivec2(0), sz), 0).xy, d = texelFetch(u_field, clamp(i + ivec2(1,1), ivec2(0), sz), 0).xy;
+  return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+}
+void main(){
+  vec2 p = v_doc * u_cell, l = p - u_center;
+  float q = clamp(1.0 - dot(l, l) / (u_r * u_r), 0.0, 1.0), w = q * q;
+  if (u_hasSel == 1) w *= sampDoc(u_sel, u_selG, p).r;
+  vec2 cur = texelFetch(u_field, ivec2(floor(v_doc)), 0).xy;
+  if (w <= 0.0) { o = vec4(cur, 0.0, 0.0); return; }
+  if (u_kind == 4) { o = vec4(cur * (1.0 - min(w * u_k, 1.0)), 0.0, 0.0); return; }
+  vec2 s = p;
+  if (u_kind == 0) s = p - u_vec * w;
+  else if (u_kind == 1) s = u_center + l * (1.0 - u_k * w);
+  else if (u_kind == 2) s = u_center + l * (1.0 + u_k * w);
+  else { float a = -u_k * w, c = cos(a), n = sin(a); s = u_center + vec2(c * l.x - n * l.y, n * l.x + c * l.y); }
+  o = vec4(at(s) + s - p, 0.0, 0.0);
+}`],
+    // Liquify, step 2: draw the untouched art through the map (sharp cubic sampling; whole pixels on pixel-edge layers)
+    liqDraw: [VS_DOC, HEAD + `
+in vec2 v_doc; out vec4 o;
+uniform sampler2D u_src; uniform sampler2D u_field; uniform float u_cell; uniform int u_nearest;
+vec4 px(ivec2 i){ return texelFetch(u_src, clamp(i, ivec2(0), textureSize(u_src, 0) - 1), 0); }
+vec4 cr(vec4 a, vec4 b, vec4 c, vec4 d, float t){ return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a))); }
+void main(){
+  ivec2 sz = textureSize(u_field, 0) - 1;
+  vec2 f = v_doc / u_cell - 0.5; ivec2 i = ivec2(floor(f)); vec2 t = f - vec2(i);
+  vec2 a = texelFetch(u_field, clamp(i, ivec2(0), sz), 0).xy, b = texelFetch(u_field, clamp(i + ivec2(1,0), ivec2(0), sz), 0).xy;
+  vec2 c = texelFetch(u_field, clamp(i + ivec2(0,1), ivec2(0), sz), 0).xy, d = texelFetch(u_field, clamp(i + ivec2(1,1), ivec2(0), sz), 0).xy;
+  vec2 m = mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+  if (dot(m, m) < 1e-5) { o = px(ivec2(floor(v_doc))); return; }
+  vec2 s = v_doc + m;
+  if (u_nearest == 1) { o = px(ivec2(floor(s))); return; }
+  vec2 g = s - 0.5; ivec2 k = ivec2(floor(g)); vec2 e = g - vec2(k);
+  vec4 r[4];
+  for (int y = 0; y < 4; y++) r[y] = cr(px(k + ivec2(-1, y - 1)), px(k + ivec2(0, y - 1)), px(k + ivec2(1, y - 1)), px(k + ivec2(2, y - 1)), e.x);
+  vec4 v = cr(r[0], r[1], r[2], r[3], e.y);
+  vec4 n0 = px(k), n1 = px(k + ivec2(1,0)), n2 = px(k + ivec2(0,1)), n3 = px(k + ivec2(1,1));
+  o = clamp(v, min(min(n0, n1), min(n2, n3)), max(max(n0, n1), max(n2, n3)));
+  o.rgb = min(o.rgb, o.a);
+}`],
+
     // Smudge: mix base with carried paint inside a soft disc
     smudge: [VS_DOC, HEAD + SAMP + `
 in vec2 v_doc; out vec4 o;
@@ -2322,10 +2402,35 @@ void main(){
     return t;
   };
   G.mem = 0;
+  // two (or four) floats per cell, for Liquify's map of how far each spot has moved
+  G.createFloat = (w, h) => {
+    const make = (int, size) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, int, w, h);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteTexture(tex); gl.deleteFramebuffer(fbo); return null; }
+      const t = { tex, fbo, w, h, ox: 0, oy: 0, fmt: 'float', bytes: w * h * size, two: int === gl.RG32F };
+      G.clear(t); G.mem += t.bytes;
+      return t;
+    };
+    return (G.floats === 2 && (make(gl.RG32F, 8) || make(gl.RGBA32F, 16))) || (G.floats && make(gl.RGBA16F, 8)) || null;
+  };
+  G.readFloat = (t, r) => { const o = new Float32Array(r.w * r.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.readPixels(r.x, r.y, r.w, r.h, gl.RGBA, gl.FLOAT, o); const q = new Float32Array(r.w * r.h * 2); for (let i = 0; i < r.w * r.h; i++) { q[i * 2] = o[i * 4]; q[i * 2 + 1] = o[i * 4 + 1]; } return q; };
+  G.writeFloat = (t, r, q) => {
+    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    if (t.two) { gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, r.w, r.h, gl.RG, gl.FLOAT, q); return; }
+    const o = new Float32Array(r.w * r.h * 4); for (let i = 0; i < r.w * r.h; i++) { o[i * 4] = q[i * 2]; o[i * 4 + 1] = q[i * 2 + 1]; }
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, r.w, r.h, gl.RGBA, gl.FLOAT, o);
+  };
   G.destroy = (t) => {
     if (!t || !t.tex) return;
     gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo);
-    G.mem -= t.w * t.h * (t.fmt === 'r8' ? 1 : 4);
+    G.mem -= t.bytes || t.w * t.h * (t.fmt === 'r8' ? 1 : 4);
     t.tex = null; t.fbo = null;
   };
   G.setFilter = (t, filter) => {
@@ -2512,7 +2617,7 @@ void main(){
     return Math.max(4, Math.floor((E.memBudget() - fixed) / per));
   };
 
-  E.createDoc = ({ id, name, w, h, bg = { transparent: false, color: '#ffffff' }, created, stackId = null, dpi = 144, anim = null, comic = null }) => {
+  E.createDoc = ({ id, name, w, h, bg = { transparent: false, color: '#ffffff' }, created, stackId = null, dpi = 144, anim = null, comic = null, rulers = null }) => {
     E.closeDoc();
     w = U.clamp(Math.round(w), 16, Math.min(E.MAX_SIDE, G.maxTex));
     h = U.clamp(Math.round(h), 16, Math.min(E.MAX_SIDE, G.maxTex));
@@ -2521,6 +2626,7 @@ void main(){
       created: created || Date.now(), modified: Date.now(),
       layers: [], activeId: null, editMask: false, dirtySave: false, memWarned: false,
       comic: comic && HZ.CM ? HZ.CM.clean(comic) : null,      // print format of a comic page
+      rulers: rulers && HZ.RL ? HZ.RL.clean(rulers) : null,
     };
     E.doc = doc;
     if (HZ.A) HZ.A.initDoc(doc, anim);
@@ -3607,7 +3713,8 @@ void main(){
     if (!E.beforeEdit(L)) return null;
     E.ensureBackup();
     G.copy(L.tex, E.backup, { x: 0, y: 0, w: E.doc.w, h: E.doc.h });
-    E.smudgeState = { layer: L, rect: U.rectEmpty(), first: true };
+    E.backupUse = (E.backupUse || 0) + 1;
+    E.smudgeState = { layer: L, rect: U.rectEmpty(), first: true, side: 0, sides: [] };
     return E.smudgeState;
   };
   E.smudgeDab = (x, y, r, strength, hard) => {
@@ -3634,16 +3741,26 @@ void main(){
     s.rect = U.rectUnion(s.rect, rect);
     E.markDirty(rect);
   };
+  // under a mirror ruler each side carries its own paint: 0 is the pen itself, 1.. the copies
+  E.smudgeSide = (i) => {
+    const s = E.smudgeState; if (!s || s.side === i) return;
+    s.sides[s.side] = { a: E.carryA, b: E.carryB, first: s.first };
+    const n = s.sides[i] || { a: G.createTarget(128, 128, 0, 0, 'rgba', 'linear'), b: G.createTarget(128, 128, 0, 0, 'rgba', 'linear'), first: true };
+    E.carryA = n.a; E.carryB = n.b; s.first = n.first; s.side = i;
+  };
+  const dropSides = () => { E.smudgeSide(0); for (const n of E.smudgeState.sides.slice(1)) if (n) { G.destroy(n.a); G.destroy(n.b); } };
   // put the layer back as it was (a second finger came down: that was a pinch, not a stroke)
   E.cancelSmudge = () => {
     const s = E.smudgeState; if (!s) return;
     const r = U.rectClip(s.rect, E.doc.w, E.doc.h);
+    dropSides();
     if (!r.empty) { G.copy(E.backup, s.layer.tex, r); E.markDirty(r); }
     E.smudgeState = null; E.emit('stroke-end');
   };
   // carry pass draws a unit quad without doc rect; patch G.pass for it
   E.endSmudge = (label = 'Blend') => {
     const s = E.smudgeState; if (!s) return;
+    dropSides();
     const r = U.rectClip(s.rect, E.doc.w, E.doc.h);
     if (!r.empty) {
       const hist = E.pxRec(s.layer, 'tex', r, G.read(E.backup, r), label);
@@ -5235,8 +5352,12 @@ void main(){
     if (e.pointerType === 'mouse') p = 1;
     else if (e.pointerType === 'touch') p = p > 0 && p < 1 ? p : 1;
     else if (!p) p = 0.0001;
+    if (B.pressureFit && e.pointerType === 'pen') return B.fitPressure(p, B.pressureFit);
     return Math.pow(U.clamp(p, 0, 1), B.pressureGamma);
   };
+  // the pen pressure setup: lo and hi are the lightest and firmest this hand presses, g bends what lies between
+  B.pressureFit = null;
+  B.fitPressure = (p, f) => Math.max(0.0001, Math.pow(U.clamp((p - f.lo) / Math.max(0.05, f.hi - f.lo), 0, 1), f.g));
 
   B.builtIn = (id) => B.presets.find((p) => p.id === id) || B.eraserPresets.find((p) => p.id === id);
   // how far the pen leans (0 upright .. 1 flat) and which way it points
@@ -5504,6 +5625,8 @@ void main(){
     shape: { kind: 'line', fill: false, taper: false },
     gradient: { kind: 'linear', toTransparent: false, opacity: 1 },
     blend: { size: 40, strength: 0.6, hard: 0.3 },
+    liquify: { mode: 'push', size: 160, strength: 0.6 },
+    ruler: { kind: 'line' },
     transform: { nearest: false, keepAspect: true, distort: false },
     picker: { sample: 'all' },
     settings: { pressure: 'normal', fingerDraw: 'auto', handed: 'right', grid: true, colorBar: true, motion: 'system', roleColorsOn: true, roleColors: { key: '#ff4d4d', breakdown: '#ffb020', inbetween: '#3a8df0' } },
@@ -5555,7 +5678,7 @@ void main(){
     S.save();
   };
   const gammas = { soft: 0.6, normal: 1, firm: 1.6 };
-  S.applySettings = () => { B.pressureGamma = gammas[S.settings.pressure] || 1; };
+  S.applySettings = () => { B.pressureGamma = gammas[S.settings.pressure] || 1; B.pressureFit = S.settings.pressure === 'mine' && S.settings.pen ? S.settings.pen : null; };
   S.applySettings();
 
   HZ.S = S;
@@ -5577,7 +5700,7 @@ void main(){
   const brushParams = (b) => B.params(b, b.ink ? B.hex3(b.ink) : colorGL(), (E.doc && E.doc.dpi) || 144);
   const subGL = () => B.hex3(S.color2);
   // what a stroke of brush b is drawn with: plain dabs, textured dabs or wet paint
-  const strokeTo = (b, params) => (B.isSimple(b) ? (d, n) => E.drawDabs(d, n, params) : (d, n) => E.drawTDabs(d, n, params));
+  const strokeTo = (b, params) => (B.isSimple(b) ? HZ.RL.mirrored((d, n) => E.drawDabs(d, n, params), 6) : HZ.RL.mirrored((d, n) => E.drawTDabs(d, n, params), 12));
   T.strokeOpts = () => ({ color: colorGL(), sub: subGL(), restart: () => E.restartStroke() });
   const layerOK = (quiet) => {
     if (HZ.A && HZ.A.playing) { HZ.A.stop(); return false; }
@@ -5590,6 +5713,8 @@ void main(){
     if (!L.visible) { if (!quiet) U.toast('This layer is hidden'); return false; }
     return true;
   };
+
+  T.ready = layerOK;
 
   /* ================= flood fill helpers ================= */
   // data: premultiplied RGBA bytes (W*H*4). Returns {mask, bounds} or null
@@ -5764,24 +5889,32 @@ void main(){
       if (this.wet) {
         if (!E.beginSmudge()) return false;
         const alpha = b.opacity;
-        this.stroker = new B.Stroker(b, (d, n, mixes) => { if (alpha < 1) for (let i = 0; i < n; i++) d[i * 12 + 3] *= alpha; E.wetDabs(d, n, params, mixes); }, T.strokeOpts());
-        this.stroker.begin(pt);
+        const wet = HZ.RL.mirrored((d, n, mixes) => E.wetDabs(d, n, params, mixes), 12, true);
+        this.stroker = new B.Stroker(b, (d, n, mixes) => { if (alpha < 1) for (let i = 0; i < n; i++) d[i * 12 + 3] *= alpha; wet(d, n, mixes); }, T.strokeOpts());
+        this.start(pt);
         return true;
       }
       if (!E.beginStroke({ mode: erase ? 'erase' : 'paint', opacity: b.opacity, edge: b.edge })) return false;
       this.stroker = new B.Stroker(b, strokeTo(b, params), T.strokeOpts());
-      this.stroker.begin(pt);
+      this.start(pt);
       return true;
     },
-    move(pt) { if (this.stroker) { this.stroker.add(pt); this.stroker.flush(); } },
+    // a ruler may steer the stroke; without one the pen goes straight to the brush
+    start(pt) {
+      const s = this.stroker;
+      this.steer = HZ.RL.steer(pt, (p) => s.begin(p), (p) => s.add(p));
+      if (!this.steer) s.begin(pt);
+    },
+    move(pt) { if (this.stroker) { if (this.steer) this.steer.move(pt); else this.stroker.add(pt); this.stroker.flush(); } },
     up() {
       if (!this.stroker) return;
+      if (this.steer) { this.steer.up(); this.steer = null; }
       this.stroker.end();
       this.stroker = null;
       if (this.wet) { this.wet = false; E.endSmudge('Stroke'); } else E.endStroke(erase ? 'Erase' : 'Stroke');
       if (!erase && !(E.active() && E.active().lockColor)) S.pushRecent(S.color);
     },
-    cancel() { this.stroker = null; if (this.wet) { this.wet = false; E.cancelSmudge(); } else E.cancelStroke(); },
+    cancel() { this.stroker = null; this.steer = null; if (this.wet) { this.wet = false; E.cancelSmudge(); } else E.cancelStroke(); },
     sizeOf() { return this.brush().size; },
     options() { return ED().brushOptions(erase); },
   });
@@ -5795,11 +5928,19 @@ void main(){
     down(pt) {
       if (!layerOK()) return false;
       if (!E.beginSmudge()) return false;
-      this.last = pt; this.acc = 0;
-      E.smudgeDab(pt.x, pt.y, S.blend.size / 2, 0, S.blend.hard);
+      this.sides = HZ.RL.copies();
+      const begin = (p) => { this.last = p; this.acc = 0; this.dab(p.x, p.y, S.blend.size / 2, 0); };
+      this.last = null;
+      this.steer = HZ.RL.steer(pt, begin, (p) => this.go(p));
+      if (!this.steer) begin(pt);
       return true;
     },
-    move(pt) {
+    dab(x, y, r, k) {
+      E.smudgeDab(x, y, r, k, S.blend.hard);
+      if (this.sides) { this.sides.forEach((s, i) => { const q = HZ.RL.map(s, { x, y }); E.smudgeSide(i + 1); E.smudgeDab(q.x, q.y, r, k, S.blend.hard); }); E.smudgeSide(0); }
+    },
+    move(pt) { if (this.steer) this.steer.move(pt); else this.go(pt); },
+    go(pt) {
       const l = this.last; if (!l) return;
       const d = U.dist(l.x, l.y, pt.x, pt.y);
       const sp = Math.max(1, S.blend.size * 0.08);
@@ -5807,13 +5948,13 @@ void main(){
       for (let i = 1; i <= n; i++) {
         const t = (i * sp - this.acc) / d;
         const x = U.lerp(l.x, pt.x, t), y = U.lerp(l.y, pt.y, t), p = U.lerp(l.p, pt.p, t);
-        E.smudgeDab(x, y, S.blend.size / 2 * U.lerp(0.6, 1, p), S.blend.strength * U.lerp(0.5, 1, p), S.blend.hard);
+        this.dab(x, y, S.blend.size / 2 * U.lerp(0.6, 1, p), S.blend.strength * U.lerp(0.5, 1, p));
       }
       this.acc = (this.acc + d) - n * sp;
       this.last = pt;
     },
-    up() { this.last = null; E.endSmudge(); },
-    cancel() { this.last = null; E.cancelSmudge(); },
+    up() { this.last = null; this.steer = null; E.endSmudge(); },
+    cancel() { this.last = null; this.steer = null; E.cancelSmudge(); },
     options: () => [
       { type: 'slider', label: 'Size', min: 2, max: 400, get: () => S.blend.size, set: (v) => { S.blend.size = v; }, unit: 'px', log: true },
       { type: 'slider', label: 'Strength', min: 0.05, max: 1, step: 0.01, get: () => S.blend.strength, set: (v) => { S.blend.strength = v; }, pct: true },
@@ -5942,7 +6083,11 @@ void main(){
       const params = brushParams(b);
       B.Stroker.renderPath({ ...b, pSize: S.shape.taper ? true : b.pSize, minSize: S.shape.taper ? 0.05 : b.minSize, pOpacity: false }, pts, strokeTo(b, params), closed, { ...T.strokeOpts(), seed: this.seed || 1 });
     },
-    fillPath(pts) { T.fillPoly(pts, 'Fill shape', S.brush().opacity, S.brush().aa); },
+    fillPath(pts) {
+      const K = HZ.RL.copies(), fill = (p) => T.fillPoly(p, 'Fill shape', S.brush().opacity, S.brush().aa);
+      if (!K) { fill(pts); return; }
+      E.batch('Fill shape', () => { fill(pts); for (const k of K) fill(pts.map((p) => HZ.RL.map(k, p))); });
+    },
     down(pt) {
       const k = S.shape.kind;
       if (this.pending) {
@@ -5961,7 +6106,7 @@ void main(){
       if (this.dragCtl && this.pending) { this.pending.ctl = { x: pt.x, y: pt.y }; this.renderPending(); return; }
       if (!this.a) return;
       if (k === 'lasso') { this.lasso.push(pt); ED().overlayDirty(); return; }
-      this.b = (k === 'line' || k === 'curve') && pt.shift ? snapAngle(this.a, pt) : pt;
+      this.b = (k === 'line' || k === 'curve') && pt.shift ? snapAngle(this.a, pt) : k === 'line' ? HZ.RL.lineEnd(this.a, pt) : pt;
       if (k === 'line' || k === 'curve') this.strokePath(this.taperPts(this.a, this.b));
       else if (!S.shape.fill) {
         const box = boxFrom(this.a, this.b, pt.shift, pt.alt);
@@ -6385,8 +6530,871 @@ void main(){
     ],
   };
 
-  T.order = ['brush', 'eraser', 'blend', 'fill', 'gradient', 'shape', 'select', 'wand', 'transform', 'picker', 'hand'];
+  T.order = ['brush', 'eraser', 'blend', 'fill', 'gradient', 'shape', 'ruler', 'select', 'wand', 'transform', 'liquify', 'picker', 'hand'];
   HZ.T = T;
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — rulers: guides that live on the canvas and steer the pen.
+   Straight and curve rulers: a stroke that starts next to one follows its edge.
+   Perspective: every stroke runs toward a vanishing point (or level / upright).
+   Mirror: every dab is drawn again on the other side(s).
+   Rulers are saved with the canvas and never end up in the art. */
+'use strict';
+(function (HZ) {
+  const { U, E, S, T } = HZ;
+  const RL = {};
+  HZ.RL = RL;
+  const ED = () => HZ.ED;
+  const KINDS = [['line', 'Straight'], ['curve', 'Curve'], ['mirror', 'Mirror'], ['persp', 'Perspective']];
+  RL.KINDS = KINDS;
+  const NAMES = Object.fromEntries(KINDS);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const TAU = Math.PI * 2;
+
+  /* ================= data ================= */
+  const num = (v, d = 0) => (Number.isFinite(+v) ? U.clamp(+v, -1e6, 1e6) : d);
+  const pt = (p) => ({ x: num(p && p.x), y: num(p && p.y) });
+  // a ruler set read from a file: keep what makes sense, drop the rest
+  RL.clean = (r) => {
+    if (!r || !Array.isArray(r.list)) return null;
+    const list = [];
+    for (const x of r.list.slice(0, 60)) {
+      if (!x) continue;
+      const id = U.uid();
+      if (x.type === 'line' && x.a && x.b) list.push({ id, type: 'line', a: pt(x.a), b: pt(x.b) });
+      else if (x.type === 'curve' && Array.isArray(x.pts) && x.pts.length > 1) list.push({ id, type: 'curve', pts: x.pts.slice(0, 80).map(pt) });
+      else if (x.type === 'mirror' && x.c && !list.some((y) => y.type === 'mirror')) list.push({ id, type: 'mirror', c: pt(x.c), ang: num(x.ang), n: U.clamp(Math.round(num(x.n, 2)), 2, 16), flip: x.flip !== false });
+      else if (x.type === 'persp' && Array.isArray(x.vps) && x.vps.length && !list.some((y) => y.type === 'persp')) list.push({ id, type: 'persp', vps: x.vps.slice(0, 3).map(pt), level: x.level !== false });
+    }
+    return list.length ? { on: r.on !== false, show: r.show !== false, list } : null;
+  };
+  const get = () => (E.doc && E.doc.rulers) || null;
+  RL.any = () => { const r = get(); return !!(r && r.list.length); };
+  RL.active = () => { const r = get(); return r && r.on && r.list.length ? r : null; };
+  const find = (type) => { const r = RL.active(); return r ? r.list.find((x) => x.type === type) : null; };
+  RL.sel = null;
+  const selected = () => { const r = get(); return r ? r.list.find((x) => x.id === RL.sel) || null : null; };
+
+  const refresh = () => { memo = null; if (ED().overlayDirty) { ED().overlayDirty(); ED().refreshOptions(); } };
+  const apply = (v) => { E.doc.rulers = v ? clone(v) : null; E.doc.dirtySave = true; if (!selected()) RL.sel = null; refresh(); };
+  // one undo step per change. fn edits the set in place; before: state to go back to (for drags)
+  const edit = (label, fn, before) => {
+    const b = before !== undefined ? before : clone(get());
+    if (fn) { const r = get() || (E.doc.rulers = { on: true, show: true, list: [] }); fn(r); }
+    if (E.doc.rulers && !E.doc.rulers.list.length) E.doc.rulers = null;
+    const a = clone(get());
+    E.push({ kind: 'fn', label, bytes: 512, undo: () => apply(b), redo: () => apply(a) });
+    refresh();
+  };
+  RL.edit = edit;
+
+  RL.toggle = (v) => {
+    const r = get();
+    if (!r) { U.toast('No rulers on this canvas yet. Pick the Ruler tool to add one.'); return; }
+    r.on = v === undefined ? !r.on : !!v; E.doc.dirtySave = true; refresh();
+    U.toast('Rulers ' + (r.on ? 'on' : 'off'));
+  };
+  RL.toggleShow = () => { const r = get(); if (!r) return; r.show = !r.show; E.doc.dirtySave = true; refresh(); };
+  RL.clear = () => { if (RL.any()) edit('Remove all rulers', (r) => { r.list.length = 0; }); };
+  RL.remove = (id) => { const x = selected(); if (x || id) edit('Remove ruler', (r) => { r.list = r.list.filter((y) => y.id !== (id || x.id)); }); };
+
+  const defaults = (type) => {
+    const { w, h } = E.doc;
+    if (type === 'mirror') return { id: U.uid(), type, c: { x: w / 2, y: h / 2 }, ang: Math.PI / 2, n: 2, flip: true };
+    return { id: U.uid(), type: 'persp', vps: [{ x: w / 2, y: h * 0.45 }], level: true };
+  };
+  RL.add = (type) => {
+    const old = (get() || { list: [] }).list.find((x) => x.type === type);
+    if (old) { RL.sel = old.id; refresh(); return old; }
+    const x = defaults(type);
+    edit('Add ruler', (r) => { r.list.push(x); r.on = true; r.show = true; });
+    RL.sel = x.id; refresh();
+    return x;
+  };
+  // 1, 2 or 3 vanishing points, keeping the horizon where it is
+  const setPoints = (r, x, n) => {
+    const { w, h } = E.doc, y = x.vps[0].y;
+    if (n === 1) x.vps = [{ x: x.vps.length > 1 ? (x.vps[0].x + x.vps[1].x) / 2 : x.vps[0].x, y }];
+    else {
+      if (x.vps.length < 2) { const c = x.vps[0].x; x.vps = [{ x: c - w * 0.75, y }, { x: c + w * 0.75, y }]; }
+      if (n === 2) x.vps.length = 2;
+      else if (x.vps.length < 3) x.vps.push({ x: (x.vps[0].x + x.vps[1].x) / 2, y: y < h / 2 ? y + h * 2.2 : y - h * 2.2 });
+    }
+  };
+
+  /* ================= geometry ================= */
+  // smooth line through the points of a curve ruler, as many short pieces
+  let memo = null;
+  RL.polyline = (x) => {
+    const key = JSON.stringify(x.pts);
+    if (memo && memo.key === key) return memo.v;
+    const P = x.pts, out = [{ ...P[0] }];
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i - 1] || { x: 2 * P[i].x - P[i + 1].x, y: 2 * P[i].y - P[i + 1].y }, b = P[i], c = P[i + 1], d = P[i + 2] || { x: 2 * c.x - b.x, y: 2 * c.y - b.y };
+      const k = (p, q) => Math.max(1e-3, Math.sqrt(U.dist(p.x, p.y, q.x, q.y)));     // centripetal: no loops between uneven points
+      const t0 = 0, t1 = t0 + k(a, b), t2 = t1 + k(b, c), t3 = t2 + k(c, d);
+      const n = U.clamp(Math.ceil(U.dist(b.x, b.y, c.x, c.y) / 4), 8, 200);
+      const mix = (p, q, ta, tb, t) => ({ x: ((tb - t) * p.x + (t - ta) * q.x) / (tb - ta), y: ((tb - t) * p.y + (t - ta) * q.y) / (tb - ta) });
+      for (let j = 1; j <= n; j++) {
+        const t = t1 + (t2 - t1) * j / n;
+        const A1 = mix(a, b, t0, t1, t), A2 = mix(b, c, t1, t2, t), A3 = mix(c, d, t2, t3, t);
+        out.push(mix(mix(A1, A2, t0, t2, t), mix(A2, A3, t1, t3, t), t1, t2, t));
+      }
+    }
+    let L = 0; out[0].s = 0;
+    for (let i = 1; i < out.length; i++) { L += U.dist(out[i - 1].x, out[i - 1].y, out[i].x, out[i].y); out[i].s = L; }
+    memo = { key, v: out };
+    return out;
+  };
+  const path = (x) => (x.type === 'line' ? [{ ...x.a, s: 0 }, { ...x.b, s: Math.max(1e-6, U.dist(x.a.x, x.a.y, x.b.x, x.b.y)) }] : RL.polyline(x));
+  // nearest spot on a path, optionally only between two lengths along it
+  const nearest = (P, x, y, s0 = -Infinity, s1 = Infinity) => {
+    let best = null;
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], len = b.s - a.s;
+      if (b.s < s0 || a.s > s1 || len <= 0) continue;
+      let t = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (len * len);
+      t = U.clamp(t, Math.max(0, (s0 - a.s) / len), Math.min(1, (s1 - a.s) / len));
+      const q = { x: U.lerp(a.x, b.x, t), y: U.lerp(a.y, b.y, t), s: a.s + len * t };
+      q.d = U.dist(x, y, q.x, q.y);
+      if (!best || q.d < best.d) best = q;
+    }
+    return best;
+  };
+  const at = (P, s) => {
+    let lo = 1, hi = P.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].s < s) lo = m + 1; else hi = m; }
+    const a = P[lo - 1], b = P[lo], t = U.clamp((s - a.s) / Math.max(1e-6, b.s - a.s), 0, 1);
+    return { x: U.lerp(a.x, b.x, t), y: U.lerp(a.y, b.y, t), s };
+  };
+  // directions a stroke may take from a spot under a perspective ruler
+  const dirsFrom = (x, p) => {
+    const out = [], v = x.vps;
+    for (const q of v) { const d = U.dist(p.x, p.y, q.x, q.y); if (d > 1) out.push([(q.x - p.x) / d, (q.y - p.y) / d]); }
+    if (v.length < 3) {
+      const hz = v.length === 2 ? Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x) : 0;
+      if (v.length === 1) out.push([Math.cos(hz), Math.sin(hz)]);
+      out.push([-Math.sin(hz), Math.cos(hz)]);
+    }
+    return out;
+  };
+  const along = (o, d, p) => { const k = (p.x - o.x) * d[0] + (p.y - o.y) * d[1]; return { ...p, x: o.x + d[0] * k, y: o.y + d[1] * k }; };
+  const pick = (dirs, dx, dy) => { let b = dirs[0], m = -1; for (const d of dirs) { const k = Math.abs(d[0] * dx + d[1] * dy); if (k > m) { m = k; b = d; } } return b; };
+
+  /* ================= steering the pen ================= */
+  const REACH = 26;       // how close (screen px) a stroke must start to a straight or curve ruler
+  // begin/add receive the steered points. Returns null when nothing steers this stroke, so the usual path runs untouched.
+  RL.steer = (p0, begin, add) => {
+    const R = RL.active(); if (!R) return null;
+    const z = E.view.zoom;
+    let hit = null;
+    for (const x of R.list) if (x.type === 'line' || x.type === 'curve') {
+      const P = path(x), q = nearest(P, p0.x, p0.y);
+      if (q && q.d * z <= REACH && (!hit || q.d < hit.q.d)) hit = { P, q };
+    }
+    if (hit) {
+      const { P } = hit; let last = p0, s = hit.q.s;
+      begin({ ...p0, x: hit.q.x, y: hit.q.y });
+      return {
+        move(p) {
+          // look only as far along as the pen really moved, so a tight bend can't make the line jump
+          const go = U.dist(p.x, p.y, last.x, last.y) * 2.5 + 6 / z;
+          const q = nearest(P, p.x, p.y, s - go, s + go); if (!q) return;
+          const n = P.length > 2 ? Math.max(1, Math.ceil(Math.abs(q.s - s) / 4)) : 1;
+          for (let i = 1; i <= n; i++) { const k = i / n, m = i === n ? q : at(P, U.lerp(s, q.s, k)); add({ ...p, x: m.x, y: m.y, p: U.lerp(last.p, p.p, k) }); }
+          s = q.s; last = p;
+        },
+        up() { },
+      };
+    }
+    const pv = R.list.find((x) => x.type === 'persp');
+    if (pv) {
+      let dir = null; const wait = [p0];
+      return {
+        move(p) {
+          if (dir) { add(along(p0, dir, p)); return; }
+          wait.push(p);
+          const dx = p.x - p0.x, dy = p.y - p0.y;
+          if (Math.hypot(dx, dy) * z < 7) return;          // too short to tell where the stroke is heading
+          dir = pick(dirsFrom(pv, p0), dx, dy);
+          begin(p0); for (const q of wait.slice(1)) add(along(p0, dir, q));
+        },
+        up() { if (!dir) begin(p0); },
+      };
+    }
+    return null;
+  };
+  // the end of a straight line (Line & Shape tool) under a perspective ruler
+  RL.lineEnd = (a, b) => {
+    const pv = find('persp');
+    if (!pv || U.dist(a.x, a.y, b.x, b.y) < 1) return b;
+    return along(a, pick(dirsFrom(pv, a), b.x - a.x, b.y - a.y), b);
+  };
+
+  /* ================= mirror ================= */
+  // the other sides, as { m: [a, b, c, d, e, f], ang, flip } with x' = a·x + c·y + e; null when there is no mirror
+  RL.copies = () => {
+    const x = find('mirror'); if (!x) return null;
+    const out = [], { c, n } = x;
+    const put = (cs, sn, flip, ang) => {
+      const a = cs, b = sn, cc = flip ? sn : -sn, d = flip ? -cs : cs;
+      out.push({ m: [a, b, cc, d, c.x - a * c.x - cc * c.y, c.y - b * c.x - d * c.y], ang, flip });
+    };
+    if (x.flip) {
+      // n sections: n/2 mirror lines (an odd count is rounded up so the pattern closes)
+      const k = Math.ceil(n / 2);
+      for (let i = 0; i < k; i++) {
+        if (i) { const r = i * TAU / k; put(Math.cos(r), Math.sin(r), false, r); }
+        const r = 2 * (x.ang + i * Math.PI / k); put(Math.cos(r), Math.sin(r), true, r);
+      }
+    } else for (let i = 1; i < n; i++) { const r = i * TAU / n; put(Math.cos(r), Math.sin(r), false, r); }
+    return out;
+  };
+  RL.map = (k, p) => ({ ...p, x: k.m[0] * p.x + k.m[2] * p.y + k.m[4], y: k.m[1] * p.x + k.m[3] * p.y + k.m[5] });
+  RL.mapVec = (k, x, y) => [k.m[0] * x + k.m[2] * y, k.m[1] * x + k.m[3] * y];
+  // the same dabs on another side. stride 6: plain round dabs, 12: textured (they turn and flip too)
+  RL.mapDabs = (k, d, n, stride) => {
+    const o = d.slice(0, n * stride), m = k.m;
+    for (let i = 0; i < n; i++) {
+      const j = i * stride, x = d[j], y = d[j + 1];
+      o[j] = m[0] * x + m[2] * y + m[4]; o[j + 1] = m[1] * x + m[3] * y + m[5];
+      if (stride === 12) { if (k.flip) { o[j + 4] = k.ang - d[j + 4]; o[j + 6] = -d[j + 6]; } else o[j + 4] = d[j + 4] + k.ang; }
+    }
+    return o;
+  };
+  // wrap what draws dabs so every side gets them. Without a mirror the original comes back untouched.
+  RL.mirrored = (out, stride, wet = false) => {
+    const K = RL.copies(); if (!K) return out;
+    return (d, n, mixes) => {
+      const c = K.map((k) => RL.mapDabs(k, d, n, stride));
+      if (wet) E.smudgeSide(0);
+      out(d, n, mixes);
+      c.forEach((b, i) => { if (wet) E.smudgeSide(i + 1); out(b, n, mixes); });
+      if (wet) E.smudgeSide(0);
+    };
+  };
+
+  /* ================= the Ruler tool ================= */
+  const scr = (p) => E.docToScreen(p.x, p.y);
+  const ARM = 96;         // screen px from the middle of a mirror to the handle that turns it
+  const armAt = (x) => { const c = scr(x.c), q = E.docToScreen(x.c.x + Math.cos(x.ang) * 1000, x.c.y + Math.sin(x.ang) * 1000), d = Math.max(1e-6, Math.hypot(q.x - c.x, q.y - c.y)); return { x: c.x + (q.x - c.x) / d * ARM, y: c.y + (q.y - c.y) / d * ARM }; };
+  // handles of a ruler on screen: { x, y, key, small }
+  const handles = (x) => {
+    if (x.type === 'line') return [{ ...scr(x.a), key: 'a' }, { ...scr(x.b), key: 'b' }];
+    if (x.type === 'curve') {
+      const h = x.pts.map((p, i) => ({ ...scr(p), key: 'p' + i })), P = RL.polyline(x);
+      let i0 = 0;
+      for (let i = 1; i < x.pts.length; i++) {
+        let i1 = i0; while (i1 < P.length - 1 && !(Math.abs(P[i1].x - x.pts[i].x) < 1e-3 && Math.abs(P[i1].y - x.pts[i].y) < 1e-3)) i1++;
+        h.push({ ...scr(at(P, (P[i0].s + P[i1].s) / 2)), key: 'm' + i, small: true }); i0 = i1;
+      }
+      return h;
+    }
+    if (x.type === 'mirror') return [{ ...scr(x.c), key: 'c' }, { ...armAt(x), key: 'arm' }];
+    // vanishing points are often far outside the window: their dots wait at its edge, on the way to the real spot
+    const W = E.canvas.clientWidth, H = E.canvas.clientHeight, m = 16;
+    return x.vps.map((p, i) => {
+      const s = scr(p), cx = W / 2, cy = H / 2, k = Math.max(Math.abs(s.x - cx) / Math.max(1, cx - m), Math.abs(s.y - cy) / Math.max(1, cy - m));
+      return k > 1 ? { x: cx + (s.x - cx) / k, y: cy + (s.y - cy) / k, key: 'v' + i, out: true } : { ...s, key: 'v' + i };
+    });
+  };
+  const segDist = (p, a, b) => { const l = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, t = l ? U.clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l, 0, 1) : 0; return Math.hypot(p.x - a.x - (b.x - a.x) * t, p.y - a.y - (b.y - a.y) * t); };
+  const far = (c, ang, l = 1e5) => ({ x: c.x + Math.cos(ang) * l, y: c.y + Math.sin(ang) * l });
+  // the lines of a ruler you can grab to move the whole thing
+  const bodies = (x) => {
+    if (x.type === 'line') return [[scr(x.a), scr(x.b)]];
+    if (x.type === 'curve') { const P = RL.polyline(x).map(scr); return P.slice(1).map((p, i) => [P[i], p]); }
+    if (x.type === 'mirror') return [[scr(far(x.c, x.ang)), scr(far(x.c, x.ang + Math.PI))]];
+    const v = x.vps, a = v.length > 1 ? Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x) : 0;
+    return [[scr(far(v[0], a)), scr(far(v[0], a + Math.PI))]];
+  };
+  const shift = (x, dx, dy) => { const mv = (p) => { p.x += dx; p.y += dy; }; if (x.type === 'line') { mv(x.a); mv(x.b); } else if (x.type === 'curve') x.pts.forEach(mv); else if (x.type === 'mirror') mv(x.c); else x.vps.forEach(mv); };
+  const hitTest = (p) => {
+    const R = get(); if (!R) return null;
+    const near = p.type === 'touch' ? 26 : 14, s = { x: p.sx, y: p.sy }, sel = selected();
+    const list = sel ? [sel, ...R.list.filter((x) => x !== sel)] : R.list;
+    for (const small of [false, true]) for (const x of list) { if (small && x !== sel) continue; let b = null; for (const h of handles(x)) if (!!h.small === small) { const d = Math.hypot(h.x - s.x, h.y - s.y); if (d <= near && (!b || d < b.d)) b = { x, key: h.key, d }; } if (b) return b; }
+    for (const x of list) for (const [a, b] of bodies(x)) if (segDist(s, a, b) <= near * 0.7) return { x, key: 'body' };
+    return null;
+  };
+  const snapAng = (r, hard) => { const st = Math.PI / 12, q = Math.round(r / st) * st; if (hard) return q; const h = Math.round(r / (Math.PI / 4)) * (Math.PI / 4); return Math.abs(r - h) < 0.035 ? h : r; };
+
+  T.ruler = {
+    id: 'ruler', name: 'Ruler', cursor: 'cross',
+    activate() { if ((S.ruler.kind === 'mirror' || S.ruler.kind === 'persp') && !(get() && get().list.some((x) => x.type === S.ruler.kind))) S.ruler.kind = 'line'; },
+    down(p) {
+      if (HZ.A.playing) return false;
+      const h = hitTest(p); this.before = clone(get()); this.last = p; this.moved = false;
+      if (h) {
+        RL.sel = h.x.id; S.ruler.kind = h.x.type; this.key = h.key; this.x = h.x; refresh();
+        if (h.key[0] === 'm') { const i = +h.key.slice(1), q = E.screenToDoc(p.sx, p.sy); h.x.pts.splice(i, 0, { x: q.x, y: q.y }); this.key = 'p' + i; this.moved = true; }
+        return true;
+      }
+      if (S.ruler.kind === 'mirror' || S.ruler.kind === 'persp') { if (!get() || !get().list.some((x) => x.type === S.ruler.kind)) RL.add(S.ruler.kind); return false; }
+      this.fresh = { id: U.uid(), type: S.ruler.kind }; this.a = { x: p.x, y: p.y }; this.x = null;
+      return true;
+    },
+    move(p) {
+      const { a } = this;
+      if (this.fresh && !this.x) {
+        if (U.dist(a.x, a.y, p.x, p.y) * E.view.zoom < 5) return;
+        const x = this.fresh.type === 'line' ? { ...this.fresh, a: { ...a }, b: { x: p.x, y: p.y } } : { ...this.fresh, pts: [{ ...a }, { x: p.x, y: p.y }] };
+        const R = get() || (E.doc.rulers = { on: true, show: true, list: [] }); R.list.push(x); R.on = R.show = true; this.x = x; RL.sel = x.id; this.key = 'end'; refresh();
+      }
+      const x = this.x; if (!x) return;
+      if (!this.moved && !this.fresh && U.dist(this.last.sx, this.last.sy, p.sx, p.sy) < 2) return;
+      this.moved = true;
+      const q = { x: p.x, y: p.y }, k = this.key;
+      const angled = (o) => { const r = snapAng(Math.atan2(q.y - o.y, q.x - o.x), p.shift), d = U.dist(o.x, o.y, q.x, q.y); return p.shift ? { x: o.x + Math.cos(r) * d, y: o.y + Math.sin(r) * d } : q; };
+      if (k === 'body') shift(x, p.x - this.last.x, p.y - this.last.y);
+      else if (k === 'end') { if (x.type === 'line') x.b = angled(x.a); else { const e = angled(x.pts[0]); x.pts = [x.pts[0], { x: (x.pts[0].x + e.x) / 2, y: (x.pts[0].y + e.y) / 2 }, e]; } }
+      else if (k === 'a') x.a = angled(x.b); else if (k === 'b') x.b = angled(x.a);
+      else if (k[0] === 'p') x.pts[+k.slice(1)] = q;
+      else if (k === 'c') { x.c = q; const m = E.doc, z = 6 / E.view.zoom; if (Math.abs(q.x - m.w / 2) < z) x.c.x = m.w / 2; if (Math.abs(q.y - m.h / 2) < z) x.c.y = m.h / 2; }
+      else if (k === 'arm') x.ang = snapAng(Math.atan2(q.y - x.c.y, q.x - x.c.x), p.shift);
+      else if (k[0] === 'v') { const i = +k.slice(1); x.vps[i] = { x: x.vps[i].x + p.x - this.last.x, y: x.vps[i].y + p.y - this.last.y }; if (x.level && i < 2) x.vps.forEach((v, j) => { if (j < 2) v.y = x.vps[i].y; }); }
+      this.last = p; ED().overlayDirty();
+    },
+    up() {
+      const did = this.moved && this.x, isNew = !!this.fresh; this.fresh = null; this.x = null; this.a = null;
+      if (did) edit(isNew ? 'Add ruler' : 'Move ruler', null, this.before); else refresh();
+      this.before = null;
+    },
+    cancel() { if (this.before !== null && this.moved) apply(this.before); else if (this.fresh && this.x) apply(this.before); this.fresh = null; this.x = null; this.a = null; this.before = null; refresh(); },
+    deactivate() { ED().overlayDirty(); },
+    key(e) { if ((e.key === 'Delete' || e.key === 'Backspace') && selected()) { RL.remove(); return true; } if (e.key === 'Escape' && RL.sel) { RL.sel = null; refresh(); return true; } return false; },
+    options() {
+      const x = selected(), R = get();
+      const o = [{ type: 'seg', items: KINDS, get: () => S.ruler.kind, set: (v) => { S.ruler.kind = v; if (v === 'mirror' || v === 'persp') RL.add(v); else if (x && x.type !== v) RL.sel = null; ED().overlayDirty(); } }];
+      if (!x) o.push({ type: 'note', text: S.ruler.kind === 'line' ? 'Drag on the canvas to lay down a straight ruler' : S.ruler.kind === 'curve' ? 'Drag on the canvas, then pull the dots to bend it' : 'Drag a line or a dot to move it' });
+      else if (x.type === 'mirror') {
+        const set = (f) => { const b = clone(get()); f(); edit('Change mirror', null, b); };
+        let b0 = null;
+        o.push({ type: 'slider', label: 'Sections', min: 2, max: 16, step: 1, get: () => x.n, set: (v) => { if (b0 === null) b0 = clone(get()); x.n = x.flip ? Math.max(2, Math.round(v / 2) * 2) : v; ED().overlayDirty(); }, commit: () => { const b = b0; b0 = null; if (b) edit('Change mirror', null, b); } });
+        o.push({ type: 'toggle', label: 'Mirrored', get: () => x.flip, set: (v) => set(() => { x.flip = v; if (v) x.n = Math.max(2, Math.round(x.n / 2) * 2); }) });
+      } else if (x.type === 'persp') {
+        o.push({ type: 'seg', label: 'Vanishing points', items: [['1', '1'], ['2', '2'], ['3', '3']], get: () => x.vps.length, set: (v) => edit('Vanishing points', (r) => setPoints(r, x, +v)) });
+        if (x.vps.length > 1) o.push({ type: 'toggle', label: 'Level horizon', get: () => x.level, set: (v) => edit('Level horizon', () => { x.level = v; if (v) x.vps[1].y = x.vps[0].y; }) });
+      } else if (x.type === 'curve') o.push({ type: 'note', text: 'Pull a small dot to add a bend' });
+      if (x) o.push({ type: 'button', label: 'Remove', run: () => RL.remove() });
+      if (R && R.list.length > 1) o.push({ type: 'button', label: 'Remove all', run: () => RL.clear() });
+      if (R) { o.push({ type: 'toggle', label: 'Rulers on', get: () => !!(get() && get().on), set: (v) => { get().on = v; }, after: refresh }); o.push({ type: 'toggle', label: 'Show while drawing', get: () => !!(get() && get().show), set: (v) => { get().show = v; }, after: refresh }); }
+      return o;
+    },
+  };
+
+  /* ================= drawing the guides (overlay only) ================= */
+  RL.draw = (ctx) => {
+    const R = get(); if (!R || !R.list.length) return;
+    const editing = S.tool === 'ruler';
+    if (!editing && !(R.on && R.show)) return;
+    const col = U.tc('--sun') || '#ffb03a', W = ctx.canvas.width / (E.dpr || 1), H = ctx.canvas.height / (E.dpr || 1);
+    const line = (a, b, w = 1.5, alpha = 1) => {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); stroke(w, alpha);
+    };
+    const stroke = (w, alpha) => {
+      ctx.globalAlpha = alpha * (editing ? 1 : 0.75) * (R.on ? 1 : 0.4);
+      ctx.strokeStyle = 'rgba(12,10,20,.5)'; ctx.lineWidth = w + 1.6; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); ctx.globalAlpha = 1;
+    };
+    // a line of any length cut to the window, so very long ones stay quick to draw
+    const cut = (a, b, w, alpha) => {
+      let t0 = 0, t1 = 1; const dx = b.x - a.x, dy = b.y - a.y;
+      for (const [p, q] of [[-dx, a.x + 20], [dx, W + 20 - a.x], [-dy, a.y + 20], [dy, H + 20 - a.y]]) {
+        if (!p) { if (q < 0) return; continue; }
+        const r = q / p; if (p < 0) { if (r > t1) return; if (r > t0) t0 = r; } else { if (r < t0) return; if (r < t1) t1 = r; }
+      }
+      line({ x: a.x + dx * t0, y: a.y + dy * t0 }, { x: a.x + dx * t1, y: a.y + dy * t1 }, w, alpha);
+    };
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const x of R.list) {
+      const sel = editing && x.id === RL.sel, w = sel ? 2.2 : 1.5;
+      if (x.type === 'line') cut(scr(x.a), scr(x.b), w);
+      else if (x.type === 'curve') { ctx.beginPath(); RL.polyline(x).forEach((p, i) => { const s = scr(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); stroke(w, 1); }
+      else if (x.type === 'mirror') {
+        if (x.flip) { const k = Math.ceil(x.n / 2); for (let i = 0; i < k; i++) { const a = x.ang + i * Math.PI / k; cut(scr(far(x.c, a)), scr(far(x.c, a + Math.PI)), i ? 1.2 : w, i ? 0.6 : 1); } }
+        else for (let i = 0; i < x.n; i++) cut(scr(x.c), scr(far(x.c, x.ang + i * TAU / x.n)), i ? 1.2 : w, i ? 0.6 : 1);
+      } else {
+        const [hz] = bodies(x); cut(hz[0], hz[1], w);
+        const v = x.vps, tilt = v.length > 1 ? Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x) : 0;
+        for (const p of v) { const N = v.length === 1 ? 24 : 36; for (let i = 0; i < N; i++) cut(scr(p), scr(far(p, tilt + (i + 0.5) / N * TAU)), 0.8, editing ? 0.34 : 0.22); }
+      }
+      if (!editing) continue;
+      for (const h of handles(x)) {
+        if (h.small && !sel) continue;
+        if (h.key === 'arm') { line(scr(x.c), h, 1.5, sel ? 1 : 0.5); }
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.small ? 4.5 : sel ? 8 : 6, 0, TAU);
+        ctx.fillStyle = h.small || h.out ? '#fff' : col; ctx.fill(); ctx.strokeStyle = h.small || h.out ? col : '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  };
+  RL.name = (x) => NAMES[x.type];
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — Liquify: push, grow, shrink and twist what is drawn, without redrawing it.
+   The art itself is never smeared over and over. A map remembers how far every spot has moved, and the
+   layer is always redrawn from the untouched original through that map, so lines stay sharp however many
+   strokes you make, and Restore can bring any part back. The map lives until you leave the tool, change
+   layer, or edit the layer some other way. */
+'use strict';
+(function (HZ) {
+  const { U, E, G, S, T } = HZ;
+  const LQ = {};
+  HZ.LQ = LQ;
+  const ED = () => HZ.ED;
+  const MODES = [['push', 'Push'], ['grow', 'Grow'], ['shrink', 'Shrink'], ['left', 'Twist left'], ['right', 'Twist right'], ['restore', 'Restore']];
+  const KIND = { push: 0, grow: 1, shrink: 2, left: 3, right: 3, restore: 4 };
+  LQ.MODES = MODES;
+
+  /* ================= the map ================= */
+  let ses = null;      // { layer, tex, cel, field, spare, start, cell, ver, use, id }
+  let nid = 1;
+  const celId = (L) => (L.anim && L.animLoaded ? L.animLoaded.id : null);
+  const full = (t) => ({ x: 0, y: 0, w: t.w, h: t.h });
+  LQ.drop = () => { if (!ses) return; for (const k of ['field', 'spare', 'start']) G.destroy(ses[k]); ses = null; };
+  const alive = (L) => ses && ses.doc === E.doc && ses.layer === L && ses.tex === L.tex && ses.cel === celId(L) && ses.ver === L.thumbV && ses.use === E.backupUse && E.backup;
+  const open = (L) => {
+    if (alive(L)) return true;
+    LQ.drop();
+    const { w, h } = E.doc, m = Math.max(w, h), cell = m <= 1024 ? 1 : m <= 2560 ? 2 : m <= 8192 ? 4 : 6;
+    const fw = Math.ceil(w / cell), fh = Math.ceil(h / cell);
+    const field = G.createFloat(fw, fh), spare = field && G.createFloat(fw, fh), start = spare && G.createFloat(fw, fh);
+    if (!start) { G.destroy(field); G.destroy(spare); U.toast('Liquify needs a newer graphics driver on this device', 'warn'); return false; }
+    E.ensureBackup();
+    G.copy(L.tex, E.backup, { x: 0, y: 0, w, h });
+    E.backupUse = (E.backupUse || 0) + 1;
+    ses = { id: nid++, doc: E.doc, layer: L, tex: L.tex, cel: celId(L), field, spare, start, cell, ver: L.thumbV, use: E.backupUse };
+    return true;
+  };
+  // doc rect -> whole cells
+  const cells = (r) => { const c = ses.cell, x = Math.max(0, Math.floor(r.x / c) - 1), y = Math.max(0, Math.floor(r.y / c) - 1); return { x, y, w: Math.min(ses.field.w, Math.ceil((r.x + r.w) / c) + 1) - x, h: Math.min(ses.field.h, Math.ceil((r.y + r.h) / c) + 1) - y }; };
+  const grown = (f) => { const c = ses.cell; return U.rectClip({ x: (f.x - 1) * c, y: (f.y - 1) * c, w: (f.w + 2) * c, h: (f.h + 2) * c }, E.doc.w, E.doc.h); };
+  const show = (r, field = ses.field) => {
+    if (r.empty || r.w <= 0) return;
+    G.pass('liqDraw', { u_src: E.backup, u_field: field, u_cell: ses.cell, u_nearest: E.effAA(ses.layer, true) ? 0 : 1 }, ses.layer.tex, r);
+    E.markDirty(r);
+  };
+  const dab = (kind, x, y, r, k, vx = 0, vy = 0) => {
+    const box = U.rectClip({ x: Math.floor(x - r - 1), y: Math.floor(y - r - 1), w: Math.ceil(r * 2 + 3), h: Math.ceil(r * 2 + 3) }, E.doc.w, E.doc.h);
+    if (box.empty) return;
+    const f = cells(box);
+    G.pass('liqMove', { u_field: ses.field, u_cell: ses.cell, u_center: [x, y], u_vec: [vx, vy], u_r: r, u_k: k, u_kind: kind, u_hasSel: E.sel.has ? 1 : 0, u_sel: E.sel.tex }, ses.spare, f);
+    G.copy(ses.spare, ses.field, f);
+    const d = grown(f);
+    st.rect = U.rectUnion(st.rect, d); st.wait = U.rectUnion(st.wait, d);
+    E.requestRender();
+  };
+
+  /* ================= a stroke ================= */
+  let st = null;       // { rect, wait, last, p, raf, t }
+  E.frameHooks.push(() => { if (st && !st.wait.empty) { const r = st.wait; st.wait = U.rectEmpty(); show(r); } });
+  const cfg = () => S.liquify;
+  const turn = () => (cfg().mode === 'left' ? -1 : 1);
+  const press = (p) => U.lerp(0.35, 1, p);
+  // one spot, on every side of a mirror ruler
+  const spot = (x, y, r, k, vx, vy) => {
+    const kind = KIND[cfg().mode];
+    dab(kind, x, y, r, kind === 3 ? k * turn() : k, vx, vy);
+    if (st.sides) for (const s of st.sides) { const q = HZ.RL.map(s, { x, y }), v = HZ.RL.mapVec(s, vx || 0, vy || 0); dab(kind, q.x, q.y, r, kind === 3 ? k * turn() * (s.flip ? -1 : 1) : k, v[0], v[1]); }
+  };
+  const radius = () => Math.max(4, cfg().size / 2);
+  // Grow, Shrink, Twist and Restore keep working while the pen rests in one place
+  const tick = (now) => {
+    if (!st) return;
+    const dt = U.clamp((now - st.t) / 1000, 0.004, 0.05); st.t = now;
+    hold(dt);
+    st.raf = requestAnimationFrame(tick);
+  };
+  const hold = (dt) => {
+    const r = radius(), a = st.last, b = st.p, rate = { grow: 1.6, shrink: 1.6, left: 3, right: 3, restore: 7 }[cfg().mode];
+    const n = Math.max(1, Math.ceil(U.dist(a.x, a.y, b.x, b.y) / (r * 0.3))), k = Math.min(0.35, rate * dt * cfg().strength * press(b.p));
+    for (let i = 1; i <= n; i++) spot(U.lerp(a.x, b.x, i / n), U.lerp(a.y, b.y, i / n), r, k);
+    st.last = b;
+  };
+  const finish = () => {
+    if (!st) return;
+    cancelAnimationFrame(st.raf);
+    const s = st, L = ses.layer; st = null; E.smudgeState = null;
+    const r = U.rectClip(s.rect, E.doc.w, E.doc.h);
+    if (r.empty || r.w <= 0) { E.emit('stroke-end'); return; }
+    // the pixels as they were: drawn once more through the map this stroke started from
+    show(r, ses.start); const before = G.read(L.tex, r); show(r);
+    const f = cells(r), a = G.readFloat(ses.start, f), b = G.readFloat(ses.field, f);
+    G.copy(ses.field, ses.start, f);
+    const hist = E.pxRec(L, 'tex', r, before, 'Liquify');
+    const op = E.patchOp(L, r); if (op) hist.log = E.logOp(L, op);
+    L.thumbV++; ses.ver = L.thumbV;
+    // undo and redo bring the map along, so you can undo a stroke and carry on. (The pixels follow right after and count as one change.)
+    const id = ses.id, put = (q) => { if (!ses || ses.id !== id || ses.cel !== celId(L) || ses.ver !== L.thumbV) return; G.writeFloat(ses.field, f, q); G.writeFloat(ses.start, f, q); ses.ver = L.thumbV + 1; };
+    E.push({ kind: 'multi', label: 'Liquify', items: [hist, { kind: 'fn', bytes: a.byteLength + b.byteLength, undo: () => put(a), redo: () => put(b) }] });
+    E.growBounds(L, r);
+    E.emit('stroke-end');
+  };
+
+  T.liquify = {
+    id: 'liquify', name: 'Liquify', cursor: 'brush',
+    sizeOf: () => cfg().size,
+    down(pt) {
+      if (st) return false;
+      if (!T.ready()) return false;
+      const L = E.active();
+      if (!L || !L.tex) return false;
+      if (E.doc.editMask && L.mask) { U.toast('Liquify works on the layer’s art, not on its mask'); return false; }
+      if (!E.beforeEdit(L) || !open(L)) return false;
+      st = { rect: U.rectEmpty(), wait: U.rectEmpty(), last: pt, p: pt, raf: 0, t: performance.now(), sides: HZ.RL.copies() };
+      E.smudgeState = { layer: L, rect: U.rectEmpty(), first: false, side: 0, sides: [], liquify: true };      // holds back undo and saving, keeps layer styles live
+      if (cfg().mode !== 'push') { hold(1 / 40); st.raf = requestAnimationFrame(tick); }
+      return true;
+    },
+    move(pt) {
+      if (!st) return;
+      if (cfg().mode !== 'push') { st.p = pt; return; }
+      const a = st.last, r = radius(), d = U.dist(a.x, a.y, pt.x, pt.y);
+      if (d * E.view.zoom < 0.4) return;
+      const n = Math.max(1, Math.ceil(d / (r * 0.15))), k = cfg().strength * press(pt.p) / n, vx = (pt.x - a.x) * k, vy = (pt.y - a.y) * k;
+      for (let i = 0; i < n; i++) spot(U.lerp(a.x, pt.x, i / n), U.lerp(a.y, pt.y, i / n), r, 0, vx, vy);
+      st.last = pt;
+    },
+    up() { finish(); },
+    cancel() {
+      if (!st) return;
+      cancelAnimationFrame(st.raf); const r = U.rectClip(st.rect, E.doc.w, E.doc.h); st = null; E.smudgeState = null;
+      if (!r.empty && ses) { G.copy(ses.start, ses.field, full(ses.field)); show(r); }
+      E.emit('stroke-end');
+    },
+    deactivate() { finish(); LQ.drop(); },
+    options: () => [
+      { type: 'seg', items: MODES, get: () => cfg().mode, set: (v) => { cfg().mode = v; } },
+      { type: 'slider', label: 'Size', min: 20, max: 1500, get: () => cfg().size, set: (v) => { cfg().size = v; ED().updateRingSize(); }, unit: 'px', log: true },
+      { type: 'slider', label: 'Strength', min: 0.05, max: 1, step: 0.01, get: () => cfg().strength, set: (v) => { cfg().strength = v; }, pct: true },
+    ],
+  };
+  LQ.state = () => (ses ? { id: ses.id, cell: ses.cell } : null);
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — keyboard shortcuts. Every command has an id, a name and default keys; the artist can change
+   any of them in Settings ▸ Shortcuts (made for the buttons of a pen tablet as much as for a keyboard).
+   Only changes are stored (S.settings.keys), so new defaults still arrive with updates. */
+'use strict';
+(function (HZ) {
+  const { U, E, S } = HZ;
+  const el = U.el;
+  const K = {};
+  HZ.K = K;
+  const ED = () => HZ.ED, A = () => HZ.A;
+
+  /* ================= names of keys ================= */
+  const CODES = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", Backquote: '`', Minus: '-', Equal: '+', NumpadAdd: '+', NumpadSubtract: '-' };
+  const SHOW = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', PageDown: 'Page Down', PageUp: 'Page Up', '-': '−' };
+  const PLAIN = new Set(['+', '-']);          // Shift is part of typing these on many keyboards, so it isn't counted
+  // the key of an event as text: "Ctrl+Shift+Z". '' while only Ctrl, Shift or Alt is down
+  K.of = (e) => {
+    let k = e.key || '';
+    if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Dead', 'Process', 'Unidentified', 'NumLock'].includes(k) && !(k === 'Dead' && CODES[e.code])) return '';
+    const gr = e.getModifierState && e.getModifierState('AltGraph');
+    if (/^[a-z]$/i.test(k) && !e.altKey) k = k.toUpperCase();
+    else if (/^Key[A-Z]$/.test(e.code || '') && !(gr && k.length === 1)) k = e.code.slice(3);
+    else if (/^(Digit|Numpad)\d$/.test(e.code || '') && !(gr && k.length === 1)) k = e.code.slice(-1);
+    else if (gr && k.length === 1) { /* typed with AltGr: the character itself */ }
+    else if (k === '=' || k === '+') k = '+'; else if (k === '-' || k === '_') k = '-';
+    else if (k === '[' || k === ']' || k === ',' || k === '.') { /* as typed */ }
+    else if (CODES[e.code]) k = CODES[e.code];
+    if (k === ' ') k = 'Space';
+    const ctrl = (e.ctrlKey || e.metaKey) && !gr;
+    return (ctrl ? 'Ctrl+' : '') + (e.altKey && !gr ? 'Alt+' : '') + (e.shiftKey && !PLAIN.has(k) ? 'Shift+' : '') + k;
+  };
+  const split = (c) => { const m = /^((?:Ctrl\+|Alt\+|Shift\+)*)(.+)$/.exec(c); return m ? [m[1], m[2]] : ['', c]; };
+  K.show = (c) => { const [m, k] = split(c); return m + (SHOW[k] || k); };
+  const norm = (t) => {
+    const [m, k] = split(t.trim()), has = (x) => m.includes(x);
+    const back = Object.entries(SHOW).find(([, v]) => v === k);
+    return (has('Ctrl') ? 'Ctrl+' : '') + (has('Alt') ? 'Alt+' : '') + (has('Shift') ? 'Shift+' : '') + (back ? back[0] : k.length === 1 ? k.toUpperCase() : k);
+  };
+
+  /* ================= commands ================= */
+  // [id, name, default keys, what it does, { rep: runs again while held, when: only then }]
+  const anim = () => A().on(), L = () => E.active(), N = () => E.activeNode();
+  const tool = (id, name, keys) => ['tool.' + id, name, keys, () => ED().setTool(id)];
+  const prop = (k) => () => { const x = N(); if (x) E.setLayerProps(x, { [k]: !x[k] }); };
+  const GROUPS = [
+    ['Tools', [
+      tool('brush', 'Brush', ['B']), tool('eraser', 'Eraser', ['E']), tool('blend', 'Blend', ['N']), tool('liquify', 'Liquify', ['L']),
+      tool('fill', 'Fill', ['G']), tool('gradient', 'Gradient', ['Shift+G']), tool('shape', 'Line & Shape', ['U']), tool('text', 'Text', ['T']), tool('ruler', 'Ruler', ['R']),
+      tool('select', 'Selection', ['M']), tool('wand', 'Magic wand', ['W']), tool('transform', 'Transform', ['V', 'Ctrl+T']), tool('picker', 'Eyedropper', ['I']), tool('hand', 'Hand', ['H']),
+      ['tool.last', 'Back to the previous tool', [], () => ED().setTool(S.prevTool)],
+    ]],
+    ['Brush and color', [
+      ['size.down', 'Smaller brush', ['['], () => ED().setSize(ED().sizeValue() / 1.15), { rep: 1 }],
+      ['size.up', 'Bigger brush', [']'], () => ED().setSize(ED().sizeValue() * 1.15 + 0.5), { rep: 1 }],
+      ['op.down', 'Lower opacity', [], () => { ED().setOpacity(ED().opacityValue() - 0.05); ED().updateRail(); }, { rep: 1 }],
+      ['op.up', 'Higher opacity', [], () => { ED().setOpacity(ED().opacityValue() + 0.05); ED().updateRail(); }, { rep: 1 }],
+      ['color.swap', 'Swap main and sub color', ['X'], () => ED().swapColors()],
+      ['aa', 'Anti-aliasing on/off for the current tool', ['A'], () => ED().toggleAA()],
+      ['rulers', 'Rulers on/off', ['Shift+R'], () => HZ.RL.toggle()],
+    ]],
+    ['Edit', [
+      ['undo', 'Undo', ['Ctrl+Z'], () => ED().undo(), { rep: 1 }], ['redo', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y'], () => ED().redo(), { rep: 1 }],
+      ['cut', 'Cut', ['Ctrl+X'], () => ED().selAction('cut')], ['copy', 'Copy', ['Ctrl+C'], () => ED().copy()],
+      ['clear', 'Clear layer or selection', ['Delete', 'Backspace'], () => ED().clearLayers()], ['fillall', 'Fill layer or selection with main color', [], () => ED().fillAll()],
+      ['sel.all', 'Select all', ['Ctrl+A'], () => E.selectAll()], ['sel.none', 'Deselect', ['Ctrl+D'], () => E.deselect()], ['sel.inv', 'Invert selection', ['Ctrl+Shift+I'], () => E.invertSel()],
+      ['save', 'Save now', ['Ctrl+S'], () => ED().saveNow(true)], ['saveinc', 'Save increment', ['Ctrl+Alt+S'], () => ED().saveIncrement()],
+    ]],
+    ['Layers', [
+      ['layer.new', 'New layer', ['Ctrl+Shift+N'], () => E.addLayer()], ['folder.new', 'New folder', [], () => E.addFolder()],
+      ['layer.dup', 'Duplicate layer', ['Ctrl+J'], () => L() && E.duplicateLayer(L())], ['layer.merge', 'Merge down', ['Ctrl+E'], () => L() && E.mergeDown(L())],
+      ['layer.del', 'Delete layer', [], () => { const x = N(); if (x) E.deleteNode(x); }], ['layer.group', 'Put the layer in a folder', ['Ctrl+G'], () => { const x = N(); if (x) E.groupNode(x); }],
+      ['layer.clip', 'Clip to layer below', ['Ctrl+Alt+G'], () => ED().layerAction('clip')], ['layer.alpha', 'Lock transparency', [], () => { const x = L(); if (x) E.setLayerProps(x, { alphaLock: !x.alphaLock }); }],
+      ['layer.lock', 'Lock layer', [], prop('locked')], ['layer.hide', 'Show or hide layer', [], prop('visible')],
+      ['layer.up', 'Move layer up', ['Ctrl+]'], () => ED().moveLayer(N(), 'up'), { rep: 1 }], ['layer.down', 'Move layer down', ['Ctrl+['], () => ED().moveLayer(N(), 'down'), { rep: 1 }],
+      ['layer.top', 'Move layer to the top', ['Ctrl+Shift+]'], () => ED().moveLayer(N(), 'top')], ['layer.bottom', 'Move layer to the bottom', ['Ctrl+Shift+['], () => ED().moveLayer(N(), 'bottom')],
+      ['layer.edges', 'Switch edges: as drawn, smooth, pixel', ['Shift+A'], () => { const n = N(); if (!n) return; const order = ['drawn', 'on', 'off'], l0 = E.isFolder(n) ? E.leaves(n.children)[0] : n; HZ.R.setMode([n], order[(order.indexOf(E.aaMode(l0)) + 1) % 3]); }],
+    ]],
+    ['View', [
+      ['zoom.in', 'Zoom in', ['Ctrl++'], () => ED().zoomTo(E.view.zoom * 1.25), { rep: 1 }], ['zoom.out', 'Zoom out', ['Ctrl+-'], () => ED().zoomTo(E.view.zoom / 1.25), { rep: 1 }],
+      ['fit', 'Fit canvas to screen', ['Ctrl+0'], () => E.fit()], ['zoom.100', 'Actual pixels', ['Ctrl+1'], () => ED().zoomTo(1)],
+      ['flip', 'Mirror view', ['F'], () => ED().toggleFlip()], ['rot.left', 'Rotate view left', [','], () => ED().rotateBy(-15), { rep: 1 }], ['rot.right', 'Rotate view right', ['.'], () => ED().rotateBy(15), { rep: 1 }],
+      ['rot.reset', 'Reset rotation', [], () => { E.view.rot = 0; E.requestRender(); ED().overlayDirty(); }],
+      ['page.next', 'Next comic page', ['PageDown'], () => HZ.CM.step(1), { when: () => HZ.CM.on() }], ['page.prev', 'Previous comic page', ['PageUp'], () => HZ.CM.step(-1), { when: () => HZ.CM.on() }],
+    ]],
+    ['Animation', [
+      ['play', 'Play / stop', ['P'], () => A().play()],
+      ['frame.next', 'Next frame', ['ArrowRight'], () => A().next(), { rep: 1 }], ['frame.prev', 'Previous frame', ['ArrowLeft'], () => A().prev(), { rep: 1 }],
+      ['draw.next', 'Next drawing on this layer', ['Alt+ArrowRight'], () => A().jumpDrawing(1), { rep: 1 }], ['draw.prev', 'Previous drawing on this layer', ['Alt+ArrowLeft'], () => A().jumpDrawing(-1), { rep: 1 }],
+      ['draw.new', 'New drawing on this frame', ['C'], () => A().addDrawing()], ['draw.dup', 'Duplicate drawing to the next frame', ['Shift+D'], () => A().duplicateDrawing()],
+      ['blank', 'Insert blank cell on this layer', ['Shift+J'], () => A().insertBlankCell(false)], ['blank.all', 'Insert blank cell on all layers', ['Ctrl+Shift+J'], () => A().insertBlankCell(true)],
+      ['hold.more', 'Extend the exposure of this drawing', ['+'], () => A().holdMore(false), { rep: 1 }], ['hold.less', 'Reduce the exposure of this drawing', ['-'], () => A().removeFrame(false), { rep: 1 }],
+      ['onion', 'Onion skin on/off', ['O'], () => { const o = E.doc.anim.onion; o.on = !o.on; A().updateOnion(); HZ.TL.render(); U.toast('Onion skin ' + (o.on ? 'on' : 'off')); }],
+    ].map((c) => { c[4] = { ...(c[4] || {}), when: anim }; return c; })],
+  ];
+  // held down rather than pressed: these stay as they are
+  const FIXED = { Space: 'Hold to move the canvas', Escape: 'Cancel', Enter: 'Apply', 'Ctrl+V': 'Paste as new layer' };
+
+  let built = null;
+  const base = () => {
+    if (!built) {
+      built = GROUPS.map(([g, cs]) => [g, cs.map(([id, name, keys, run, o]) => ({ id, name, keys, run, ...(o || {}) }))]);
+      const FL = HZ.FL;
+      const f = [{ id: 'filter.repeat', name: 'Repeat last filter', keys: ['Ctrl+F'], run: () => FL.repeat() }];
+      for (const id of [...FL.groups().adjust, ...FL.groups().filter.flatMap(([, ids]) => ids)]) f.push({ id: 'filter.' + id, name: FL.DEFS[id].name, keys: FL.DEFS[id].key ? [FL.DEFS[id].key] : [], run: () => FL.run(id) });
+      built.push(['Adjustments and filters', f]);
+    }
+    return built;
+  };
+  const brushes = () => S.brushes.map((b) => ({ id: 'brush.' + b.id, name: b.name, keys: [], run: () => { S.brushId = b.id; ED().setTool('brush', true); S.save(); U.toast(b.name); } }));
+  K.groups = () => [...base(), ['Your brushes', brushes()]];
+  const all = () => K.groups().flatMap(([, cs]) => cs);
+  const mine = () => S.settings.keys || (S.settings.keys = {});
+  K.keys = (c) => mine()[c.id] || c.keys;
+  K.changed = () => Object.keys(mine()).length;
+
+  let map = null;
+  const table = () => { if (!map) { map = new Map(); for (const c of all()) for (const k of K.keys(c)) if (!map.has(k)) map.set(k, c); } return map; };
+  const update = () => { map = null; S.saveNow ? S.saveNow() : S.save(); K.relabel(); };
+  K.reload = () => { map = null; K.relabel(); };
+
+  // the command a key press stands for. An unused Shift or Alt is forgiven: Shift+B is still Brush
+  K.find = (e) => {
+    const c = K.of(e); if (!c) return null;
+    const T = table();
+    if (/^F\d+$/.test(c) && actionOn(c)) return null;           // an auto action owns this key
+    for (const t of [c, c.replace('Shift+', ''), c.replace('Alt+', ''), c.replace('Alt+', '').replace('Shift+', '')]) { const x = T.get(t); if (x && (!x.when || x.when())) return x; }
+    return null;
+  };
+
+  /* ================= changing them ================= */
+  const actionOn = (k) => { if (HZ.ACT && HZ.ACT.sets) for (const s of HZ.ACT.sets()) for (const a of s.actions) if (a.key === k) return a; return null; };
+  K.owner = (k, id) => { if (FIXED[k]) return { fixed: true, name: FIXED[k] }; const a = actionOn(k); if (a) return { action: a, name: `the auto action “${a.name}”` }; const c = table().get(k); return c && c.id !== id ? c : null; };
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const put = (c, keys) => { if (same(keys, c.keys)) delete mine()[c.id]; else mine()[c.id] = keys; };
+  K.assign = (id, key, old = null) => {
+    const cs = all(), c = cs.find((x) => x.id === id); if (!c) return;
+    const a = actionOn(key); if (a) HZ.ACT.dropKey(a);
+    for (const x of cs) if (x.id !== id && K.keys(x).includes(key)) put(x, K.keys(x).filter((k) => k !== key));
+    const keys = K.keys(c).filter((k) => k !== key), i = old ? keys.indexOf(old) : -1;
+    if (i >= 0) keys[i] = key; else keys.push(key);
+    put(c, keys); update();
+  };
+  K.unassign = (id, key) => { const c = all().find((x) => x.id === id); if (c) { put(c, K.keys(c).filter((k) => k !== key)); update(); } };
+  K.reset = (id) => {
+    if (!id) { S.settings.keys = {}; update(); return; }
+    const c = all().find((x) => x.id === id); delete mine()[id];
+    // its own keys come home, even if another command borrowed them
+    if (c) for (const k of c.keys) for (const x of all()) if (x.id !== id && K.keys(x).includes(k)) put(x, K.keys(x).filter((y) => y !== k));
+    update();
+  };
+
+  /* ================= showing them ================= */
+  // the key now in use for a command whose default is written as text ("Ctrl+Z")
+  const byDefault = new Map();
+  K.text = (t) => {
+    if (!t) return t;
+    const n = norm(t);
+    if (!byDefault.has(n)) byDefault.set(n, base().flatMap(([, cs]) => cs).find((c) => c.keys.includes(n)) || null);
+    const c = byDefault.get(n); if (!c) return t;
+    const ks = K.keys(c); return ks.length ? K.show(ks.includes(n) ? n : ks[0]) : '';
+  };
+  K.label = (id) => { const c = all().find((x) => x.id === id); return c ? K.keys(c).map(K.show).join(' / ') : ''; };
+  // "Undo (Ctrl+Z, two-finger tap)" with the keys that are really in use
+  const COMBO = /(?:(?:Ctrl|Shift|Alt)\+)+[^\s,)]+/g, ONE = /^(?:[A-Z]|[\[\],.+−←→↑↓])$/;
+  K.title = (t) => t.replace(/\s*\(([^()]*)\)/, (all, inner) => {
+    const ps = inner.split(/,\s+/).map((p) => (ONE.test(p) ? K.text(p) : p.replace(COMBO, (w) => K.text(w))).trim()).filter((p) => p && !/^(groups |·|\/)/.test(p));
+    return ps.length ? ` (${ps.join(', ')})` : '';
+  });
+  K.relabel = () => {
+    for (const n of document.querySelectorAll('#editor [title*="("], #editor [data-t0]')) { if (!n.dataset.t0) n.dataset.t0 = n.title; n.title = K.title(n.dataset.t0); }
+    for (const b of document.querySelectorAll('#ed-tools [data-tool]')) { const k = K.label('tool.' + b.dataset.tool); b.title = b.getAttribute('aria-label') + (k ? ` (${k}${b.dataset.tool === 'hand' ? ' / Space' : ''})` : ''); }
+  };
+
+  /* ================= Settings ▸ Shortcuts ================= */
+  const GESTURES = [['Two-finger tap', 'Undo'], ['Three-finger tap', 'Redo'], ['Pinch, twist or drag with two fingers', 'Zoom, rotate, move the canvas'],
+    ['Hold Space', 'Move the canvas'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Ctrl+V', 'Paste as new layer'], ['Mouse wheel', 'Zoom'],
+    ['Shift while drawing a line', 'Snap to 15° angles'], ['Shift / Alt with selection tools', 'Add / subtract'], ['Drag the end of a drawing', 'Extend or shorten its exposure in the timeline']];
+  K.ui = (b) => {
+    b.append(el('h2', { text: 'Shortcuts' }));
+    const head = el('div', { class: 'ks-head' }), list = el('div', { class: 'ks' });
+    const find = el('input', { type: 'search', placeholder: 'Search commands or press a key name', 'aria-label': 'Search shortcuts' });
+    const all0 = el('button', { type: 'button', class: 'btn ghost sm', text: 'Reset all…', onclick: async () => { if (await U.dialog({ title: 'Reset all shortcuts?', body: 'Every command goes back to its original keys.', ok: 'Reset all' })) { K.reset(); draw(); } } });
+    head.append(find, all0);
+    b.append(el('p', { class: 'f-help', text: 'Click a key to change it, or + to add one. To set up a pen tablet button, click here first and then press that button.' }), head, list);
+    let cap = null;
+    const stop = () => { if (cap) { window.removeEventListener('keydown', cap, true); document.removeEventListener('pointerdown', cap, true); cap = null; } };
+    const listen = (row, c, old) => {
+      stop(); draw(); row = list.querySelector(`[data-c="${CSS.escape(c.id)}"]`); if (!row) return;
+      const box = row.querySelector('.ks-keys'); box.textContent = '';
+      const msg = el('span', { class: 'ks-wait', text: 'Press the new keys…' }); box.append(msg);
+      if (old) box.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Remove key', onclick: () => { stop(); K.unassign(c.id, old); draw(); } }));
+      box.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Cancel', onclick: () => { stop(); draw(); } }));
+      cap = (e) => {
+        if (e.type === 'pointerdown') { if (!row.contains(e.target)) { stop(); draw(); } return; }
+        if (!row.isConnected) { stop(); return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.key === 'Escape') { stop(); draw(); return; }
+        const k = K.of(e);
+        if (!k) { msg.textContent = (e.ctrlKey ? 'Ctrl + ' : '') + (e.altKey ? 'Alt + ' : '') + (e.shiftKey ? 'Shift + ' : '') + '…'; return; }
+        if (k === old) { stop(); draw(); return; }
+        const o = K.owner(k, c.id);
+        if (o && o.fixed) { msg.textContent = `${K.show(k)} is always “${o.name}”. Try another.`; return; }
+        if (/^F(1|11)$/.test(k) || (!HZ.PR.on && /^Ctrl\+(Shift\+)?(N|T|W)$/.test(k) && !(c.keys.includes(k)))) { msg.textContent = `${K.show(k)} belongs to ${HZ.PR.on ? 'the window' : 'your browser'}. Try another.`; return; }
+        stop();
+        if (!o) { K.assign(c.id, k, old); draw(c.id); return; }
+        msg.textContent = `${K.show(k)} is ${o.action ? o.name : `“${o.name}”`}.`;
+        box.querySelectorAll('button').forEach((x) => x.remove());
+        box.append(el('button', { type: 'button', class: 'btn primary sm', text: 'Use it here instead', onclick: () => { K.assign(c.id, k, old); draw(c.id); } }), el('button', { type: 'button', class: 'btn ghost sm', text: 'Keep it there', onclick: () => draw() }));
+      };
+      window.addEventListener('keydown', cap, true); document.addEventListener('pointerdown', cap, true);
+    };
+    const draw = (flash) => {
+      list.textContent = ''; const q = find.value.trim().toLowerCase();
+      for (const [g, cs] of K.groups()) {
+        const rows = cs.filter((c) => !q || c.name.toLowerCase().includes(q) || g.toLowerCase().includes(q) || K.keys(c).some((k) => K.show(k).toLowerCase() === q || (q.length > 1 && K.show(k).toLowerCase().includes(q))));
+        if (!rows.length) continue;
+        list.append(el('h3', { text: g }));
+        for (const c of rows) {
+          const keys = el('div', { class: 'ks-keys' }), row = el('div', { class: 'ks-row' + (c.id === flash ? ' new' : ''), 'data-c': c.id }, el('span', { text: c.name }), keys);
+          for (const k of K.keys(c)) keys.append(el('button', { type: 'button', class: 'ks-key', text: K.show(k), title: 'Change this key', onclick: () => listen(row, c, k) }));
+          if (mine()[c.id]) keys.append(el('button', { type: 'button', class: 'ks-re', text: 'Reset', title: 'Back to the original keys', onclick: () => { K.reset(c.id); draw(); } }));
+          keys.append(el('button', { type: 'button', class: 'ks-add', text: '+', title: 'Add a key', 'aria-label': 'Add a key for ' + c.name, onclick: () => listen(row, c, null) }));
+          list.append(row);
+        }
+      }
+      if (!q) { list.append(el('h3', { text: 'Gestures and fixed keys' })); const h = el('div', { class: 'help' }); for (const [k, v] of GESTURES) h.append(el('kbd', { text: k }), el('span', { text: v })); list.append(h); }
+      else if (!list.children.length) list.append(el('p', { class: 'f-help', text: 'Nothing matches that.' }));
+      all0.disabled = !K.changed();
+    };
+    find.addEventListener('input', () => { stop(); draw(); });
+    draw();
+  };
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — pen pressure setup: draw a few strokes, and every brush adjusts to how firmly you press.
+   lo = your lightest touch, hi = your firmest, g bends the middle so an ordinary stroke lands halfway. */
+'use strict';
+(function (HZ) {
+  const { U, S, B } = HZ;
+  const el = U.el;
+  const PS = {};
+  HZ.PS = PS;
+  const FLAT = { lo: 0, hi: 1, g: 1 };
+
+  // strokes: arrays of raw pressures. Returns the fit, or null when there is too little to go on
+  PS.fit = (strokes) => {
+    const body = [];
+    for (const s of strokes) {
+      if (s.length < 6) continue;
+      // the first and last samples are the pen landing and lifting, not how hard you draw
+      const cut = Math.max(1, Math.floor(s.length * 0.08));
+      body.push(...s.slice(cut, s.length - cut).filter((p) => p > 0));
+    }
+    if (body.length < 40) return null;
+    body.sort((a, b) => a - b);
+    const q = (t) => body[Math.min(body.length - 1, Math.floor(t * body.length))];
+    let lo = U.clamp(q(0.04) * 0.5, 0, 0.5), hi = U.clamp(q(0.96) * 1.02, 0.2, 1);
+    if (hi - lo < 0.18) { const m = (hi + lo) / 2; lo = Math.max(0, m - 0.09); hi = Math.min(1, lo + 0.18); }
+    // an ordinary stroke (the middle of what was drawn) should come out at half strength
+    const mid = U.clamp((q(0.5) - lo) / (hi - lo), 0.08, 0.92);
+    const g = U.clamp(Math.log(0.5) / Math.log(mid), 0.45, 2.2);
+    return { lo: +lo.toFixed(3), hi: +hi.toFixed(3), g: +g.toFixed(3) };
+  };
+  const curve = (p, f) => (f ? B.fitPressure(p, f) : p);
+
+  PS.open = (after) => HZ.ED.panel('Pen pressure', (card) => {
+    const strokes = []; let fit = S.settings.pen ? { ...S.settings.pen } : null, cur = null, flat = 0, view = 'after';
+    const help = el('p', { class: 'f-help', text: 'Draw at least five strokes the way you normally do: some light, some firm, some in between.' });
+    const pad = el('canvas', { class: 'pp-pad', 'aria-label': 'Test area' }), graph = el('canvas', { class: 'pp-graph', width: '240', height: '240' });
+    const live = el('div', { class: 'pp-live' }, el('i')), note = el('p', { class: 'f-help pp-note' });
+    const segs = el('div', { class: 'seg' });
+    for (const [v, t] of [['before', 'Before'], ['after', 'Adjusted']]) segs.append(el('button', { type: 'button', text: t, 'data-v': v, onclick: () => { view = v; draw(); } }));
+    HZ.ED.optSyncers = HZ.ED.optSyncers || [];
+    const feel = HZ.ED.control({ type: 'slider', label: 'Feel', min: 0.45, max: 2.2, step: 0.01, log: false, get: () => (fit ? 2.65 - fit.g : 1.65), set: (v) => { if (fit) { fit.g = +(2.65 - v).toFixed(3); view = 'after'; draw(); } }, fmt: (v) => { const g = 2.65 - v; return g < 0.85 ? 'Softer' : g > 1.2 ? 'Firmer' : 'Even'; } }, true);
+    const use = el('button', { type: 'button', class: 'btn primary', text: 'Use for all brushes', onclick: () => { S.settings.pen = { ...fit }; S.settings.pressure = 'mine'; S.applySettings(); S.saveNow(); U.toast('Pen pressure set for every brush'); HZ.ED.closePanel(); if (after) after(); } });
+    const again = el('button', { type: 'button', class: 'btn ghost', text: 'Start over', onclick: () => { strokes.length = 0; fit = null; flat = 0; view = 'after'; draw(); } });
+    const off = el('button', { type: 'button', class: 'btn ghost', text: 'Back to normal', onclick: () => { S.settings.pressure = 'normal'; S.applySettings(); S.saveNow(); U.toast('Pen pressure is back to Normal'); HZ.ED.closePanel(); if (after) after(); } });
+    card.append(help, pad, el('div', { class: 'pp-row' }, graph, el('div', { class: 'pp-side' }, el('span', { class: 'f-label', text: 'Pressure now' }), live, segs, feel, note)), el('div', { class: 'pp-acts' }, use, again, S.settings.pressure === 'mine' ? off : ''));
+    const cx = pad.getContext('2d'), gx = graph.getContext('2d');
+    const raw = (e) => (e.pointerType === 'mouse' ? 0 : e.pressure);
+    const dot = (a, b) => { const f = view === 'after' ? fit : null, w = 1 + curve(b.p, f) * 17; cx.lineWidth = w; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); };
+    function draw() {
+      const d = window.devicePixelRatio || 1, W = pad.clientWidth || 500, H = pad.clientHeight || 190;
+      if (pad.width !== Math.round(W * d)) { pad.width = Math.round(W * d); pad.height = Math.round(H * d); }
+      cx.setTransform(d, 0, 0, d, 0, 0); cx.fillStyle = '#fbfaf7'; cx.fillRect(0, 0, W, H); cx.lineCap = 'round'; cx.strokeStyle = '#1d1a2b';
+      for (const s of strokes) for (let i = 1; i < s.length; i++) dot(s[i - 1], s[i]);
+      const ink = U.tc('--sun') || '#ffb03a', dim = U.tc('--line2') || '#444', n = 240, y = (v) => n - 14 - v * (n - 28), x = (v) => 14 + v * (n - 28);
+      gx.clearRect(0, 0, n, n); gx.strokeStyle = dim; gx.lineWidth = 2; gx.strokeRect(14, 14, n - 28, n - 28); gx.setLineDash([6, 6]); gx.beginPath(); gx.moveTo(x(0), y(0)); gx.lineTo(x(1), y(1)); gx.stroke(); gx.setLineDash([]);
+      gx.strokeStyle = ink; gx.lineWidth = 5; gx.beginPath(); for (let i = 0; i <= 60; i++) { const p = i / 60; const v = curve(p, fit || FLAT); i ? gx.lineTo(x(p), y(v)) : gx.moveTo(x(p), y(v)); } gx.stroke();
+      segs.hidden = !fit || !strokes.length; U.$$('button', segs).forEach((b) => b.classList.toggle('on', b.dataset.v === view));
+      feel.style.display = fit ? '' : 'none'; use.disabled = !fit; again.disabled = !strokes.length;
+      const good = strokes.filter((s) => s.length >= 6).length;
+      note.textContent = flat >= 2 && !fit ? 'No pressure is coming from this pen or mouse. For a pen tablet, check that its driver is running and Windows Ink is turned on in the driver’s settings.'
+        : fit && strokes.length ? 'Adjusted to your strokes. Keep drawing to refine it, or fine-tune it with Feel.' : fit ? 'This is your current setup.' : good ? `${good} of 5 strokes` : '';
+      if (HZ.ED.optSyncers) HZ.ED.optSyncers.forEach((f) => f());
+    }
+    pad.addEventListener('pointerdown', (e) => {
+      if (e.button) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (er) { }
+      const r = pad.getBoundingClientRect(); cur = { id: e.pointerId, r, s: [] }; strokes.push(cur.s); push(e);
+    });
+    const push = (e) => { const q = { x: e.clientX - cur.r.left, y: e.clientY - cur.r.top, p: raw(e) }, s = cur.s; s.push(q); live.firstChild.style.width = curve(q.p, view === 'after' ? fit : null) * 100 + '%'; if (s.length > 1) dot(s[s.length - 2], q); };
+    pad.addEventListener('pointermove', (e) => { if (!cur || cur.id !== e.pointerId) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of l.length ? l : [e]) push(c); });
+    const end = (e) => {
+      if (!cur || cur.id !== e.pointerId) return;
+      const ps = cur.s.map((q) => q.p); cur = null; live.firstChild.style.width = 0;
+      // a pen without pressure reports the same number (or none) all the way
+      if (ps.length >= 6 && Math.max(...ps) - Math.min(...ps.slice(1, -1)) < 0.004) { flat++; strokes.pop(); } else flat = 0;
+      const good = strokes.filter((s) => s.length >= 6);
+      if (good.length >= 5) { const f = PS.fit(good.map((s) => s.map((q) => q.p))); if (f) { fit = f; view = 'after'; } }
+      draw();
+    };
+    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    requestAnimationFrame(draw);
+  }, 620);
 })(window.HZ);
 
 </script>
@@ -6729,7 +7737,7 @@ void main(){
     }
     const manifest = {
       app: 'HorizonZ', format: 2, by: 'RadiantWave',
-      doc: { id: d.id, name: d.name, w: d.w, h: d.h, bg: d.bg, dpi: d.dpi, created: d.created, modified: d.modified, activeId: d.activeId, comic: d.comic || null, anim: d.anim ? { ...d.anim, onion: { ...d.anim.onion } } : null },
+      doc: { id: d.id, name: d.name, w: d.w, h: d.h, bg: d.bg, dpi: d.dpi, created: d.created, modified: d.modified, activeId: d.activeId, comic: d.comic || null, rulers: d.rulers || null, anim: d.anim ? { ...d.anim, onion: { ...d.anim.onion } } : null },
       layers, cels: celList,
     };
     progress(1);
@@ -9494,8 +10502,7 @@ void main(){
   const ED = {};
   HZ.ED = ED;
 
-  const ICON = { brush: 'i-brush', eraser: 'i-eraser', blend: 'i-blend', fill: 'i-fill', gradient: 'i-gradient', shape: 'i-shape', text: 'i-text', select: 'i-select', wand: 'i-wand', transform: 'i-transform', picker: 'i-picker', hand: 'i-hand' };
-  const KEYS = { brush: 'B', eraser: 'E', blend: 'N', fill: 'G', gradient: 'Shift+G', shape: 'U', text: 'T', select: 'M', wand: 'W', transform: 'V / Ctrl+T', picker: 'I', hand: 'H / Space' };
+  const ICON = { brush: 'i-brush', eraser: 'i-eraser', blend: 'i-blend', fill: 'i-fill', gradient: 'i-gradient', shape: 'i-shape', text: 'i-text', select: 'i-select', wand: 'i-wand', transform: 'i-transform', picker: 'i-picker', hand: 'i-hand', ruler: 'i-ruler', liquify: 'i-liquify' };
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
   const tool = () => T[S.tool];
 
@@ -9509,11 +10516,11 @@ void main(){
 
     // toolbar
     const bar = $('#ed-tools');
-    const groups = [['brush', 'eraser', 'blend'], ['fill', 'gradient', 'shape', 'text'], ['select', 'wand', 'transform'], ['picker', 'hand']];
+    const groups = [['brush', 'eraser', 'blend'], ['fill', 'gradient', 'shape', 'text', 'ruler'], ['select', 'wand', 'transform', 'liquify'], ['picker', 'hand']];
     groups.forEach((g, gi) => {
       if (gi) bar.append(el('hr'));
       for (const id of g) {
-        const b = el('button', { type: 'button', 'data-tool': id, 'aria-label': T[id].name, title: `${T[id].name} (${KEYS[id]})`, html: svg(ICON[id]) });
+        const b = el('button', { type: 'button', 'data-tool': id, 'aria-label': T[id].name, html: svg(ICON[id]) });
         b.addEventListener('click', () => ED.setTool(id));
         bar.append(b);
       }
@@ -9634,6 +10641,7 @@ void main(){
     ED.setSaveState(doc.dirtySave ? 'unsaved' : 'saved');
     ED.renderQuick();
     if (HZ.TL) HZ.TL.attach();
+    HZ.K.relabel();
     HZ.CM.attach();
     E.markDirty(null);
     if (HZ.MD) HZ.MD.openDoc();
@@ -9682,21 +10690,23 @@ void main(){
   /* ---------- size / opacity (rail) ---------- */
   const usesBrush = () => ['brush', 'eraser', 'shape'].includes(S.tool);
   const curBrush = () => (S.tool === 'eraser' ? S.eraser() : S.brush());
-  ED.sizeValue = () => (S.tool === 'blend' ? S.blend.size : curBrush().size);
-  ED.opacityValue = () => (S.tool === 'blend' ? S.blend.strength : curBrush().opacity);
+  const own = () => (S.tool === 'blend' ? S.blend : S.tool === 'liquify' ? S.liquify : null);      // tools with a size and strength of their own
+  ED.sizeValue = () => (own() || curBrush()).size;
+  ED.opacityValue = () => (own() ? own().strength : curBrush().opacity);
   ED.setSize = (v) => {
     v = U.clamp(Math.round(v * 10) / 10, 1, 1000);
     if (v > 20) v = Math.round(v);
-    if (S.tool === 'blend') S.blend.size = v; else curBrush().size = v;
+    if (S.tool === 'liquify') v = U.clamp(v, 20, 1500);
+    (own() || curBrush()).size = v;
     S.save(); ED.syncOptions(); ED.updateRingSize();
   };
   ED.setOpacity = (v) => {
     v = U.clamp(v, 0.01, 1);
-    if (S.tool === 'blend') S.blend.strength = v; else curBrush().opacity = v;
+    if (own()) own().strength = v; else curBrush().opacity = v;
     S.save(); ED.syncOptions();
   };
   ED.updateRail = () => {
-    const show = usesBrush() || S.tool === 'blend';
+    const show = usesBrush() || !!own();
     $('#rail').hidden = !show;
     if (show) { ED.rail.size.sync(); ED.rail.op.sync(); }
   };
@@ -9810,7 +10820,7 @@ void main(){
       if (Math.abs(e.clientX - drag.x) > 2) drag.moved = true;
       const t = U.clamp(drag.t + (e.clientX - drag.x) / drag.w, 0, 1);
       s.set(fromT(t)); sync(); if (s.live) s.live();
-      if (usesBrush() || S.tool === 'blend') { ED.rail.size.sync(); ED.rail.op.sync(); }
+      if (usesBrush() || own()) { ED.rail.size.sync(); ED.rail.op.sync(); }
     });
     const end = (e) => {
       if (!drag) return;
@@ -9848,7 +10858,7 @@ void main(){
       { type: 'slider', label: 'Opacity', min: 0.01, max: 1, step: 0.01, pct: true, get: () => b().opacity, set: (v) => { b().opacity = v; } },
       { type: 'slider', label: 'Stabilizer', min: 0, max: 15, step: 1, get: () => b().stabilize, set: (v) => { b().stabilize = v; }, fmt: (v) => (v ? v : 'Off') },
       { type: 'toggle', label: 'Anti-aliasing', aa: true, get: () => b().aa, set: (v) => { b().aa = v; }, after: () => { ED.drawBrushPreview(cv, b()); } },
-    ].concat(layerEdgeNote());
+    ].concat(HZ.RL.any() ? [{ type: 'toggle', label: 'Rulers', get: () => !!HZ.RL.active(), set: (v) => { E.doc.rulers.on = v; E.doc.dirtySave = true; }, after: () => ED.overlayDirty() }] : [], layerEdgeNote());
   };
   // the layer's Edges setting wins over the brush's anti-aliasing switch
   const layerEdgeNote = () => {
@@ -10089,6 +11099,13 @@ void main(){
       item('Actual pixels (100%)', () => ED.zoomTo(1), { key: 'Ctrl+1' });
       item(E.view.flip ? 'Unmirror view' : 'Mirror view', () => ED.toggleFlip(), { icon: 'i-flip', key: 'F' });
       item('Reset rotation', () => { E.view.rot = 0; E.requestRender(); ED.overlayDirty(); }, { icon: 'i-rotate' });
+      if (HZ.RL.any()) {
+        hr();
+        item('Rulers', () => HZ.RL.toggle(), { icon: 'i-ruler', key: 'Shift+R', check: !!HZ.RL.active() });
+        item('Show rulers while drawing', () => HZ.RL.toggleShow(), { check: E.doc.rulers.show });
+        item('Remove all rulers', () => HZ.RL.clear());
+        hr();
+      }
       item((S.settings.grid ? 'Hide' : 'Show') + ' pixel grid when zoomed in', () => { S.settings.grid = !S.settings.grid; E.grid = S.settings.grid; S.save(); E.requestRender(); }, { icon: 'i-grid' });
       hr();
       item('Navigator', () => HZ.WS.showPanel('navigator'), { icon: 'i-nav' });
@@ -10102,7 +11119,7 @@ void main(){
     for (const it of items) {
       if (it.hr) { m.append(el('hr')); continue; }
       if (it.heading || it.hint) { m.append(el('div', { class: it.hint ? 'label hint' : 'label', text: it.label })); continue; }
-      const b = el('button', { type: 'button', disabled: !!it.disabled, html: (it.icon ? svg(it.icon) : '<i class="mi-sp"></i>') + `<span>${U.esc(it.label)}</span>` + (it.check ? '<i class="mi-check" aria-label="on"></i>' : '') + (it.key ? `<kbd>${U.esc(it.key)}</kbd>` : '') + (it.sub ? '<i class="mi-more" aria-hidden="true"></i>' : '') });
+      const b = el('button', { type: 'button', disabled: !!it.disabled, html: (it.icon ? svg(it.icon) : '<i class="mi-sp"></i>') + `<span>${U.esc(it.label)}</span>` + (it.check ? '<i class="mi-check" aria-label="on"></i>' : '') + (HZ.K.text(it.key) ? `<kbd>${U.esc(HZ.K.text(it.key))}</kbd>` : '') + (it.sub ? '<i class="mi-more" aria-hidden="true"></i>' : '') });
       if (it.sub) {
         b.classList.add('has-sub');
         b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
@@ -10205,27 +11222,7 @@ void main(){
     return close;
   };
   ED.showSettings = (section) => ED.panel('Settings', (c) => { const host = el('div'); c.append(host); HZ.SET.build(host, typeof section === 'string' ? section : undefined); }, 900);
-  ED.showHelp = () => ED.panel('Shortcuts & gestures', (c) => {
-    const rows = [
-      ['Two-finger tap', 'Undo'], ['Three-finger tap', 'Redo'], ['Pinch / twist / drag with two fingers', 'Zoom, rotate, move the canvas'],
-      ['Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y', 'Undo / Redo'], ['B  E  N', 'Brush, Eraser, Blend'], ['G  Shift+G  U', 'Fill, Gradient, Line & Shape'], ['T', 'Text (tap: line of text · drag: text box)'],
-      ['M  W  V', 'Selection, Magic wand, Transform'], ['I  or hold Alt', 'Eyedropper'], ['H  or hold Space', 'Hand (move canvas)'],
-      ['A', 'Anti-aliasing on/off for the current tool'], ['Shift+A', 'Switch the selected layer’s edges: As drawn → Smooth → Pixel'], ['[  ]', 'Smaller / bigger brush'], ['X', 'Swap main and sub color'],
-      ['Ctrl+A / Ctrl+D / Ctrl+Shift+I', 'Select all / Deselect / Invert'], ['Delete', 'Clear (inside selection if any)'],
-      ['Ctrl+C / Ctrl+X / Ctrl+V', 'Copy / Cut / Paste as new layer'], ['Ctrl+T', 'Transform'], ['Enter / Esc', 'Apply / Cancel transform, curve, polygon'],
-      ['Ctrl+Shift+N', 'New layer'], ['Ctrl+J', 'Duplicate layer'], ['Ctrl+E', 'Merge down'], ['Ctrl+] / Ctrl+[', 'Move layer up / down (add Shift: to top / bottom)'], ['Ctrl+Alt+G', 'Clip to layer below'],
-      ['Ctrl+0 / Ctrl+1', 'Fit / 100%'], ['Ctrl + / Ctrl −  or wheel', 'Zoom'], [',  .', 'Rotate view'], ['F', 'Mirror view'], ['Ctrl+S', 'Save'],
-      ['P', 'Play / stop animation'], ['← / →', 'Previous / next frame'], ['Alt+← / Alt+→', 'Previous / next drawing on this layer'],
-      ['C', 'New drawing on this frame'], ['Shift+D', 'Duplicate drawing to the next frame'], ['O', 'Onion skin on/off'],
-      ['Page Down / Page Up', 'Next / previous page of a comic'], ['Shift+J / Ctrl+Shift+J', 'Insert blank cell (this layer / all layers)'], ['+ / −', 'Extend / reduce exposure of this drawing'], ['Drag the end of a drawing', 'Extend or shorten its exposure (timeline)'],
-      ['Ctrl+G', 'Put the selected layer in a folder'], ['Ctrl+Alt+S', 'Save increment'],
-      ['Ctrl+U / Ctrl+Shift+U', 'Hue/Saturation / Desaturate'], ['Ctrl+L / Ctrl+M / Ctrl+B', 'Levels / Curves / Color Balance'], ['Ctrl+I', 'Invert colors'], ['Ctrl+F', 'Repeat last filter'],
-      ['Shift while drawing a line', 'Snap to 15° angles'], ['Shift / Alt with selection tools', 'Add / Subtract'],
-    ];
-    const g = el('div', { class: 'help' });
-    for (const [k, v] of rows) g.append(el('kbd', { text: k }), el('span', { text: v }));
-    c.append(g);
-  });
+  ED.showHelp = () => ED.showSettings('keys');
 
   /* ================= layers panel ================= */
   // right-click menu for a layer (PC); on iPad the same marks are in the layer properties
@@ -10933,6 +11930,7 @@ void main(){
     octx.clearRect(0, 0, overlay.width, overlay.height);
     octx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (E.doc && E.doc.comic) HZ.CM.drawGuides(octx);
+    if (E.doc && E.doc.rulers) HZ.RL.draw(octx);
     const t = tool();
     if (t.overlay) t.overlay(octx);
   }
@@ -11180,71 +12178,14 @@ void main(){
     if (document.querySelector('.modal-wrap')) return;
     const k = e.key.toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
-    if (HZ.CM.on() && !mod && (e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); if (!e.repeat) HZ.CM.step(e.key === 'PageDown' ? 1 : -1); return; }
     const t = tool();
     if (t.key && typeof t.key === 'function' && t.key(e)) { e.preventDefault(); return; }
-    if (mod) {
-      let done = true;
-      if (HZ.FL.session) { done = false; }
-      else if (k === 'u' && !e.shiftKey) HZ.FL.run('huesat');
-      else if (k === 'u' && e.shiftKey) HZ.FL.run('desaturate');
-      else if (k === 'l') HZ.FL.run('levels');
-      else if (k === 'm') HZ.FL.run('curves');
-      else if (k === 'b') HZ.FL.run('balance');
-      else if (k === 'i' && !e.shiftKey) HZ.FL.run('invert');
-      else if (k === 'f') HZ.FL.repeat();
-      else if (k === 'z' && !e.shiftKey) ED.undo();
-      else if ((k === 'z' && e.shiftKey) || k === 'y') ED.redo();
-      else if (k === 's' && e.altKey) ED.saveIncrement();
-      else if (k === 's') ED.saveNow(true);
-      else if (k === 'a') E.selectAll();
-      else if (k === 'd') E.deselect();
-      else if (k === 'i' && e.shiftKey) E.invertSel();
-      else if (k === 't') ED.setTool('transform');
-      else if (k === 'c') ED.copy();
-      else if (k === 'x') ED.selAction('cut');
-      else if (k === 'v') done = false; // native paste event handles it
-      else if (k === 'n' && e.shiftKey) E.addLayer();
-      else if (e.code === 'BracketRight') ED.moveLayer(E.activeNode(), e.shiftKey ? 'top' : 'up');
-      else if (e.code === 'BracketLeft') ED.moveLayer(E.activeNode(), e.shiftKey ? 'bottom' : 'down');
-      else if (k === 'j' && e.shiftKey) { if (HZ.A.on()) HZ.A.insertBlankCell(true); }
-      else if (k === 'j') E.active() && E.duplicateLayer(E.active());
-      else if (k === 'e') E.active() && E.mergeDown(E.active());
-      else if (k === 'g' && e.altKey) ED.layerAction('clip');
-      else if (k === 'g') { const n = E.activeNode(); if (n) E.groupNode(n); }
-      else if (k === '0') E.fit();
-      else if (k === '1') ED.zoomTo(1);
-      else if (k === '=' || k === '+') ED.zoomTo(E.view.zoom * 1.25);
-      else if (k === '-') ED.zoomTo(E.view.zoom / 1.25);
-      else done = false;
-      if (done) e.preventDefault();
-      return;
-    }
     if (e.repeat && (k === ' ' || k === 'alt')) { e.preventDefault(); return; }
     if (k === ' ') { e.preventDefault(); spaceDown = true; if (!active) ED.setCursor('grab'); return; }
     if (e.key === 'Alt') { e.preventDefault(); if (['brush', 'eraser', 'fill', 'shape', 'gradient', 'blend'].includes(S.tool)) setTemp('picker'); return; }
-    const map = { b: 'brush', e: 'eraser', n: 'blend', u: 'shape', t: 'text', m: 'select', w: 'wand', v: 'transform', i: 'picker', h: 'hand' };
-    if (k === 'g') { ED.setTool(e.shiftKey ? 'gradient' : 'fill'); return; }
-    if (HZ.A.on()) {
-      if (k === 'p') { HZ.A.play(); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); e.altKey ? HZ.A.jumpDrawing(1) : HZ.A.next(); return; }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); e.altKey ? HZ.A.jumpDrawing(-1) : HZ.A.prev(); return; }
-      if (k === 'c') { HZ.A.addDrawing(); return; }
-      if (k === 'd' && e.shiftKey) { HZ.A.duplicateDrawing(); return; }
-      if (k === 'j' && e.shiftKey) { HZ.A.insertBlankCell(false); return; }
-      if (k === '+' || k === '=') { HZ.A.holdMore(false); return; }
-      if (k === '-' || k === '_') { HZ.A.removeFrame(false); return; }
-      if (k === 'o') { const o = E.doc.anim.onion; o.on = !o.on; HZ.A.updateOnion(); HZ.TL.render(); U.toast('Onion skin ' + (o.on ? 'on' : 'off')); return; }
-    }
-    if (map[k]) { ED.setTool(map[k]); return; }
-    if (k === 'x') { ED.swapColors(); return; }
-    if (k === 'a' && e.shiftKey) { const n = E.activeNode(); if (n) { const order = ['drawn', 'on', 'off']; const L0 = E.isFolder(n) ? E.leaves(n.children)[0] : n; const next = order[(order.indexOf(E.aaMode(L0)) + 1) % 3]; HZ.R.setMode([n], next); } return; }
-    if (k === 'a') { ED.toggleAA(); return; }
-    if (k === 'f') { ED.toggleFlip(); return; }
-    if (k === ',') { ED.rotateBy(-15); return; }
-    if (k === '.') { ED.rotateBy(15); return; }
-    if (k === '[' || k === ']') { const v = ED.sizeValue(); ED.setSize(k === '[' ? v / 1.15 : v * 1.15 + 0.5); return; }
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); ED.clearLayers(); return; }
+    if (mod && HZ.FL.session) return;
+    const c = HZ.K.find(e);
+    if (c) { e.preventDefault(); if (!e.repeat || c.rep) c.run(); return; }
     if (e.key === 'Escape') { if (E.sel.has) E.deselect(); ED.closePops(); }
   }
   function onKeyUp(e) {
@@ -12352,6 +13293,7 @@ void main(){
     ],
   });
   function s(type, args = {}) { return { type, args, on: true }; }
+  ACT.dropKey = (a) => { delete a.key; ACT.save(); changed(); };
   ACT.sets = () => {
     if (!ACT._sets) {
       try { ACT._sets = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { ACT._sets = null; }
@@ -15974,7 +16916,7 @@ window.Mp4Muxer = Mp4Muxer;
     let close;
     for (const it of items) {
       if (it === '-') { box.append(el('hr')); continue; }
-      const b = el('button', { type: 'button', class: it.danger ? 'danger' : '', html: (it.icon ? svg(it.icon) : '') + `<span>${U.esc(it.label)}</span>` + (it.key ? `<kbd>${U.esc(it.key)}</kbd>` : ''), onclick: () => { close(); it.run(); } });
+      const b = el('button', { type: 'button', class: it.danger ? 'danger' : '', html: (it.icon ? svg(it.icon) : '') + `<span>${U.esc(it.label)}</span>` + (HZ.K.text(it.key) ? `<kbd>${U.esc(HZ.K.text(it.key))}</kbd>` : ''), onclick: () => { close(); it.run(); } });
       if (it.color) b.style.setProperty('--dot', it.color), b.classList.add('dotted');
       box.append(b);
     }
@@ -17480,6 +18422,7 @@ window.Mp4Muxer = Mp4Muxer;
     ['general', 'General', 'i-sliders'],
     ['appearance', 'Appearance', 'i-palette'],
     ['workspace', 'Workspace', 'i-window'],
+    ['keys', 'Shortcuts', 'i-keys'],
     ['animation', 'Animation', 'i-film'],
     ['about', 'Storage & about', 'i-gear'],
   ];
@@ -17515,9 +18458,13 @@ window.Mp4Muxer = Mp4Muxer;
   };
 
   const RENDER = {
-    general(b) {
+    keys(b) { HZ.K.ui(b); },
+
+    general(b, rerender) {
       b.append(el('h2', { text: 'General' }));
-      b.append(field('Pen pressure', 'Soft needs a lighter touch to reach full size; firm needs more.', seg([['soft', 'Soft'], ['normal', 'Normal'], ['firm', 'Firm']], () => S.settings.pressure, (v) => { S.settings.pressure = v; S.applySettings && S.applySettings(); save(); })));
+      b.append(field('Pen pressure', 'Soft needs a lighter touch to reach full size; firm needs more.', el('div', { class: 'acts' },
+        seg([['soft', 'Soft'], ['normal', 'Normal'], ['firm', 'Firm'], ...(S.settings.pen ? [['mine', 'My own']] : [])], () => S.settings.pressure, (v) => { S.settings.pressure = v; S.applySettings && S.applySettings(); save(); }),
+        el('button', { type: 'button', class: 'btn ghost sm', text: 'Set up from my strokes…', onclick: () => HZ.PS.open(rerender) }))));
       b.append(field('Finger on canvas', 'Auto: fingers draw until you use a stylus, then fingers only move and zoom.', seg([['auto', 'Auto'], ['draw', 'Draws'], ['navigate', 'Moves only']], () => S.settings.fingerDraw, (v) => { S.settings.fingerDraw = v; save(); })));
       b.append(field('Quick color bar', 'The colors along the top of the editor. Press and hold one to change it.', seg([['on', 'Show'], ['off', 'Hide']], () => (S.settings.colorBar ? 'on' : 'off'), (v) => { S.settings.colorBar = v === 'on'; save(); if (ED().renderQuick) ED().renderQuick(); })));
       b.append(field('Size & opacity sliders', null, seg([['right', 'Left side'], ['left', 'Right side']], () => S.settings.handed, (v) => { S.settings.handed = v; save(); const ed = $('#editor'); if (ed) ed.classList.toggle('ed-left-handed', v === 'left'); })));
@@ -17673,11 +18620,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.9.1 (pre-release)';
+  HM.VERSION = '0.10 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-27', tag: 'New', title: 'Rulers, Liquify and your own shortcuts', body: 'Lay a straight or curved ruler and your pen follows it, draw both sides at once with a mirror, or snap to vanishing points. Push and reshape lineart with Liquify, fit pen pressure to your hand, and put any command on any key.' },
     { date: '2026-12-27', tag: 'Fix', title: 'A Layers panel that fits', body: 'On smaller windows the layer menu ran off the screen and only a layer or two showed at a time. Now the menu always fits, and the list has more room.' },
     { date: '2026-12-26', tag: 'Phase 6', title: 'Make your own brushes, and sort them your way', body: 'The new brush maker shapes every part of a brush, from its tip to how it mixes paint. Put brushes in categories you name yourself. There is a gouache set, brushes for painted backgrounds, manga inking and tone brushes, and you can import brushes from Photoshop, Clip Studio Paint, Procreate and GIMP.' },
     { date: '2026-12-26', tag: 'New', title: 'A canvas made for comics and manga', body: 'Tick Comic / manga in New canvas and pick a page format. Cut lines, bleed and a safe area show you where to draw, and never end up in your art. New page keeps every page together in order, and Print makes a PDF or PNG pages for any paper size.' },
@@ -17692,6 +18640,9 @@ window.Mp4Muxer = Mp4Muxer;
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
+    ['i-ruler', 'Draw both halves of a face at once', 'Pick the Ruler tool, choose Mirror, and drag its line to the middle of the face. Shift+R turns rulers off and on while you draw.'],
+    ['i-liquify', 'Fix proportions without redrawing', 'Choose Liquify and push the lines where you want them. Restore brushes any part back to how it was, until you leave the tool.'],
+    ['i-keys', 'Use the buttons on your tablet', 'In Settings ▸ Shortcuts, click a command’s key and then press the tablet button. Any brush can have its own key too.'],
     ['i-brush', 'Sort your brushes', 'Open the brush library, choose New category from its menu, then drag brushes in by the dots on their right. Right-click a brush for more.'],
     ['i-stack', 'Turn comic pages quickly', 'On a comic canvas, Page Down and Page Up move between pages. Click the page number to see them all, and drag a page to move it.'],
     ['i-window', 'Make room to draw', 'Hover the edge of any bar or panel until it lights up, then drag. Double-click an edge for its automatic size, or use Window ▸ Reset bar and panel sizes.'],
@@ -18036,6 +18987,7 @@ window.Mp4Muxer = Mp4Muxer;
   function placeNow() {
     if (!ed || ed.hidden) return;
     // a short side column: panels give up their preferred heights so the layer list stays in sight
+    fitStrip();
     U.$$('.ws-dock', ed).forEach((d) => d.classList.toggle('tight', d.clientHeight > 0 && d.clientHeight < 600));
     for (const { h, dir, where } of handles) {
       const r = where();
@@ -18045,6 +18997,15 @@ window.Mp4Muxer = Mp4Muxer;
     }
   }
   BARS.place = place;
+  // shorten the tool buttons a little when that is all it takes to show every tool
+  function fitStrip() {
+    const t = $('#ed-tools'); if (!t || t.hidden || !t.clientHeight) return;
+    const b = parseFloat(ed.style.getPropertyValue('--strip-b')) || 46, key = [t.clientHeight, b, ed.style.getPropertyValue('--strip-n'), t.children.length].join();
+    if (t._fit === key) return;
+    t._fit = key; t.style.removeProperty('--strip-bh');
+    const over = t.scrollHeight - t.clientHeight, rows = new Set(U.$$('button', t).map((x) => x.offsetTop)).size;
+    if (over > 0 && rows) { const h = Math.floor(b - over / rows); if (h >= 30) t.style.setProperty('--strip-bh', h + 'px'); }
+  }
 
   BARS.init = () => {
     ed = $('#editor');
@@ -18090,14 +19051,14 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-27a';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-27b';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
-    'Layers panel: right-clicking a layer now shows the whole menu on any window size, with Delete layer near the top',
-    'Layers panel: more of your layers show at once in small windows, and New layer and New folder moved to the title bar',
-    'Navigator: all of its buttons fit without scrolling sideways',
-    'Slimmer scroll bars everywhere',
-    'Gouache Blender no longer pulls in your selected color at the edges of paint',
+    'Ruler tool: straight and curve rulers your pen follows, a mirror with up to 16 sections, and 1, 2 or 3 point perspective',
+    'Rulers are saved with the canvas and never show in your finished art. Shift+R turns them on and off',
+    'Liquify tool: push, grow, shrink or twist your art, and lines stay sharp. Restore brings any part back',
+    'Pen pressure: Settings ▸ General ▸ Set up from my strokes adjusts every brush to your hand',
+    'Shortcuts: change the key of any command or brush in Settings ▸ Shortcuts',
   ];
   const EVERY = 30 * 60 * 1000;
   UP.available = null;
