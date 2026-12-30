@@ -1228,6 +1228,47 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 .opt-sw:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lpanel { color: var(--sun2); }
 
+/* ---------- 0.12: animation canvas, layout paper, color drag ---------- */
+.ns-anim-row .wide { grid-column: 1 / -1; }
+.ns-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lp-dialog { width: min(460px, 100%); display: grid; gap: 14px; }
+.lp-dialog > * { margin: 0; }
+.lp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lp-grid > :first-child:nth-last-child(4) { grid-column: 1 / -1; }
+.lp-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tl-cut { min-height: calc(36px * var(--k-tl)); max-width: 130px; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-weight: 700; font-size: clamp(11.5px, calc(13.5px * var(--k-tl)), 17px); color: var(--mute); white-space: nowrap; }
+.tl-cut[hidden] { display: none; }
+.menu button span small { display: block; font-size: 12px; font-weight: 500; color: var(--mute); line-height: 1.3; }
+.tl-menu button:has(small) { padding-top: 7px; padding-bottom: 7px; max-width: 320px; }
+.ks-n { display: grid; gap: 1px; } .ks-n b { font-weight: inherit; } .ks-n small { font-size: 12px; font-weight: 500; color: var(--mute); line-height: 1.3; }
+.layer.frame { min-height: 44px; }
+.layer.frame.cold { background: transparent; border-color: var(--line); }
+.layer.frame.cold .lname { color: var(--mute); }
+.qc, .cp-sw button, .cp-chip, #ed-color, .lockchip, .seg.roles button, .th-c { touch-action: none; }
+#qbar.scrolls .qc { touch-action: pan-x; }                /* more colors than fit: swipe to scroll, pull down to pick one up */
+html, body { overscroll-behavior: none; }
+.layer.color-over { border-color: var(--drop); box-shadow: 0 0 0 1px var(--drop), 0 0 16px 1px color-mix(in srgb, var(--drop) 60%, transparent), inset 0 0 22px color-mix(in srgb, var(--drop) 26%, transparent); }
+.layer.color-over::after, .layer.color-took::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid rgba(255, 255, 255, .55); pointer-events: none; }
+.layer.color-took { box-shadow: 0 0 0 1px var(--drop), 0 0 22px 3px var(--drop); transition: box-shadow .4s; }
+.color-ghost { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 200; pointer-events: none; }
+.color-ghost::before { content: ''; position: absolute; left: 10px; top: 10px; width: 32px; height: 32px; border-radius: 8px; background: var(--c); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 8px 20px rgba(0, 0, 0, .5); transition: scale .12s; }
+.color-ghost.touch::before { left: -23px; top: -74px; width: 42px; height: 42px; }
+.color-ghost.hit::before { scale: .8; }
+body.color-drag, body.color-drag * { cursor: grabbing !important; }
+body.color-drag .modal-wrap, body.color-drag .pop { opacity: 0; pointer-events: none; transition: opacity .12s; }
+.layer.inframe { min-height: 42px; padding-top: 2px; padding-bottom: 2px; }
+.layer.inframe .vis { height: 36px; }
+.layer.inframe .lthumb { width: 46px; height: 30px; }
+.layer.inframe .lsub.plain { display: none; }
+.layer.frame { min-height: 38px; padding-top: 1px; padding-bottom: 1px; }
+.layer.frame .lsub { display: none; }
+.layer.frame .vis, .layer.inframe .vis { height: 34px; }
+.layer.frame .twisty, .layer.inframe .twisty, .layer.frame .lfolder, .layer.inframe .lfolder { height: 32px; }
+.layer.inframe { min-height: 40px; }
+.layer.inframe.folder { min-height: 36px; }
+@media (pointer: coarse) { .layer.frame, .layer.inframe, .layer.inframe.folder { min-height: 46px; } }
+@media (max-width: 1240px) { .tl-cut { display: none; } }
+
 </style>
 </head>
 <body>
@@ -1319,6 +1360,7 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" stroke-dasharray="3 2.4"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="m8.2 15.6 9-11.6M15.8 15.6l-9-11.6"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.6"/><path d="M3.5 9h17M9.5 4.5V9M15 4.5V9"/><rect x="7.5" y="12" width="9" height="5"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.6l2 2.2h7.4a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-folderplus" viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.6l2 2.2h7.4a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
@@ -1447,11 +1489,19 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
           <div class="ns-preview"><div class="ns-paper" id="ns-paper"><i id="ns-trim" hidden></i><i id="ns-safebox" hidden></i></div></div>
           <label class="field"><span>Name</span><input id="ns-name" type="text" value="Untitled" maxlength="60" autocomplete="off"></label>
           <div class="ns-anim">
-            <label class="check"><input type="checkbox" id="ns-comic"><span>Comic / manga canvas — pages with print guides</span></label>
-            <label class="check"><input type="checkbox" id="ns-anim"><span>Animation canvas — show the timeline</span></label>
+            <label class="check"><input type="checkbox" id="ns-comic"><span>Comic / manga canvas</span></label>
+            <label class="check"><input type="checkbox" id="ns-anim"><span>Animation canvas</span></label>
             <div class="ns-anim-row" id="ns-anim-row" hidden>
-              <label class="field"><span>Frames per second</span><input id="ns-fps" type="number" inputmode="numeric" min="1" max="60" value="12"></label>
-              <label class="field"><span>Length (frames)</span><input id="ns-len" type="number" inputmode="numeric" min="1" max="9999" value="24"></label>
+              <label class="field"><span>Frames per second</span><input id="ns-fps" type="number" inputmode="numeric" min="1" max="60" value="24"></label>
+              <label class="field"><span>Length in frames</span><input id="ns-len" type="number" inputmode="numeric" min="1" max="9999" value="24"></label>
+              <label class="field wide"><span>Title</span><input id="ns-s-title" type="text" maxlength="60" autocomplete="off"></label>
+              <div class="ns-three wide">
+                <label class="field"><span>No.</span><input id="ns-s-no" type="text" maxlength="20" autocomplete="off"></label>
+                <label class="field"><span>Scene</span><input id="ns-s-scene" type="text" maxlength="20" autocomplete="off"></label>
+                <label class="field"><span>Cut</span><input id="ns-s-cut" type="text" maxlength="20" autocomplete="off"></label>
+              </div>
+              <label class="check wide"><input type="checkbox" id="ns-s-on" checked><span id="ns-s-l">Layout paper with a 1920 × 1080 frame</span></label>
+              <label class="check wide"><input type="checkbox" id="ns-s-set" checked><span>A folder of layers for every frame</span></label>
             </div>
           </div>
           <div class="ns-wh">
@@ -2286,6 +2336,7 @@ in vec2 v_scr; out vec4 o;
 uniform sampler2D u_comp; uniform vec2 u_doc; uniform mat3 u_inv; uniform float u_zoom;
 uniform vec3 u_bg; uniform int u_checker; uniform float u_dpr;
 uniform sampler2D u_sel; uniform int u_hasSel; uniform float u_time; uniform int u_grid;
+uniform sampler2D u_sheet; uniform float u_sheetOn; uniform vec3 u_sheetInk;
 uniform sampler2D u_bgImg; uniform float u_bgOn; uniform vec4 u_bgRect; uniform float u_bgDim;
 float docShadow(vec2 d){
   vec2 q = max(max(-d, d - u_doc), 0.0) * u_zoom / u_dpr;
@@ -2319,6 +2370,13 @@ void main(){
     under = mod(cell.x + cell.y, 2.0) < 1.0 ? vec3(0.94) : vec3(0.82);
   }
   vec3 col = c.rgb + under * (1.0 - c.a);
+  if (u_sheetOn > 0.5) {
+    // layout paper: ink printed on the page. 1 = darkens what is under it, 2 = light ink for dark paper
+    float k = 0.0;
+    if (u_zoom >= 1.0) k = texture(u_sheet, doc / u_doc).r;
+    else { for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) k += texture(u_sheet, (doc + ((vec2(float(i), float(j)) + 0.5) / 4.0 - 0.5) * px) / u_doc).r; k /= 16.0; }
+    col = u_sheetOn < 1.5 ? mix(col, col * u_sheetInk, k) : mix(col, 1.0 - (1.0 - col) * (1.0 - u_sheetInk), k);
+  }
   if (u_grid == 1) {
     vec2 f = fract(doc);
     float g = (f.x < px || f.y < px) ? 1.0 : 0.0;
@@ -2640,7 +2698,7 @@ void main(){
     return Math.max(4, Math.floor((E.memBudget() - fixed) / per));
   };
 
-  E.createDoc = ({ id, name, w, h, bg = { transparent: false, color: '#ffffff' }, created, stackId = null, dpi = 144, anim = null, comic = null, rulers = null }) => {
+  E.createDoc = ({ id, name, w, h, bg = { transparent: false, color: '#ffffff' }, created, stackId = null, dpi = 144, anim = null, comic = null, rulers = null, sheet = null }) => {
     E.closeDoc();
     w = U.clamp(Math.round(w), 16, Math.min(E.MAX_SIDE, G.maxTex));
     h = U.clamp(Math.round(h), 16, Math.min(E.MAX_SIDE, G.maxTex));
@@ -2650,6 +2708,7 @@ void main(){
       layers: [], activeId: null, editMask: false, dirtySave: false, memWarned: false,
       comic: comic && HZ.CM ? HZ.CM.clean(comic) : null,      // print format of a comic page
       rulers: rulers && HZ.RL ? HZ.RL.clean(rulers) : null,
+      sheet: sheet && HZ.LP ? HZ.LP.clean(sheet, w, h) : null,     // layout paper of an animation canvas
     };
     E.doc = doc;
     if (HZ.A) HZ.A.initDoc(doc, anim);
@@ -2677,6 +2736,8 @@ void main(){
   E.closeDoc = () => {
     if (!E.doc) return;
     if (HZ.A) HZ.A.closeDoc();
+    if (HZ.CT) HZ.CT.closeDoc();
+    if (HZ.LP) HZ.LP.free();
     E.walk((n) => { if (E.isFolder(n)) HZ.PN.free(n); else { G.destroy(n.tex); G.destroy(n.mask); if (HZ.FX) HZ.FX.free(n); } });
     if (HZ.FX) HZ.FX.flush();
     G.destroy(E.comp); G.destroy(E.stroke); G.destroy(E.backup);
@@ -2712,7 +2773,13 @@ void main(){
     return out;
   };
   E.layer = (id) => { const f = E.find(id); return f ? f.node : null; };
-  E.leaves = (list = E.doc.layers) => { const out = []; E.walk((n) => { if (!E.isFolder(n)) out.push(n); }, list); return out; };
+  // frames of an animation folder that are not on screen are asleep: their layers have no texture (cut.js)
+  E.isCold = (n) => !!(n && n.frame && n.cold);
+  E.leaves = (list = E.doc.layers) => {
+    const out = [], go = (l) => { for (const n of l) { if (!E.isFolder(n)) out.push(n); else if (!E.isCold(n)) go(n.children); } };
+    go(list);
+    return out;
+  };
   E.activeNode = () => (E.doc ? E.layer(E.doc.activeId) : null);
   E.active = () => { const n = E.activeNode(); return n && !E.isFolder(n) ? n : null; };
   // is node hidden by itself or by a parent folder?
@@ -2733,7 +2800,7 @@ void main(){
     const d = E.doc;
     const L = {
       type: 'layer', id: props.id || U.uid(), name: props.name || 'Layer ' + (E.leaves().length + 1),
-      tex: G.createTarget(d.w, d.h), mask: null, maskOn: true,
+      tex: props.cold ? null : G.createTarget(d.w, d.h), mask: null, maskOn: true,
       visible: props.visible !== false, opacity: props.opacity ?? 1, blend: props.blend || 0,
       clip: !!props.clip, alphaLock: !!props.alphaLock, locked: !!props.locked, reference: !!props.reference,
       tag: props.tag ?? null, lockColor: props.lockColor || null, aaMode: props.aaMode || 'drawn',
@@ -2749,8 +2816,10 @@ void main(){
 
   E.setActive = (id, editMask = false) => {
     if (E.strokeState || E.floating) return;
+    if (HZ.CT && HZ.CT.goTo(id, editMask)) return;            // a layer of another frame: go to that frame first
     E.doc.activeId = id;
     const L = E.layer(id);
+    if (HZ.CT) HZ.CT.remember(L);
     E.doc.editMask = !!(editMask && L && L.mask);
     E.emit('layers');
     E.emit('active');
@@ -2760,7 +2829,7 @@ void main(){
 
   E.gpuBytes = () => {
     const d = E.doc; let n = 0;
-    E.walk((x) => { if (!E.isFolder(x)) { n += d.w * d.h * 4; if (x.mask) n += d.w * d.h; } });
+    E.walk((x) => { if (!E.isFolder(x) && x.tex) { n += d.w * d.h * 4; if (x.mask) n += d.w * d.h; } });
     return n + d.w * d.h * (4 * 3 + 1);
   };
   E.checkMemory = () => {
@@ -2789,6 +2858,8 @@ void main(){
     }
   };
   E.push = (rec) => {
+    // edits inside an animation folder remember their frame, so undo can go back to it first
+    if (rec.at === undefined && rec.kind !== 'sel' && HZ.CT) rec.at = HZ.CT.at(rec);
     if (E._batch) { E._batch.push(rec); return; }
     const H = E.history;
     for (const r of H.redo) H.bytes -= recBytes(r);
@@ -2835,10 +2906,12 @@ void main(){
     if (rec.kind === 'multi') {
       const inv = [];
       for (let i = rec.items.length - 1; i >= 0; i--) inv.push(undoRec(rec.items[i]));
-      return { kind: 'multi', items: inv, label: rec.label };
+      return { kind: 'multi', items: inv, label: rec.label, at: rec.at };
     }
-    return invert(rec);
+    const out = invert(rec);
+    return out === rec ? rec : { ...out, at: rec.at };
   };
+  const framesOf = (rec, out = []) => { if (rec.at) out.push(rec.at); if (rec.kind === 'multi') rec.items.forEach((r) => framesOf(r, out)); return out; };
   // an animation drawing touched by a record must be on screen before we change its pixels
   const celsOf = (rec, out = []) => {
     if (rec.kind === 'multi') rec.items.forEach((r) => celsOf(r, out));
@@ -2851,10 +2924,13 @@ void main(){
     const r = from[from.length - 1]; if (!r) return false;
     undoBusy = true;
     try {
+      const cut = HZ.CT && HZ.CT.any();
+      if (cut) { await HZ.A.settled(); if (!(await HZ.CT.show(framesOf(r)))) return false; }
       const need = celsOf(r);
       if (need.length && HZ.A) { const ok = await HZ.A.showCels(need); if (!ok) return false; }
       from.pop();
-      to.push(r.kind === 'afn' ? await invertAsync(r) : undoRec(r));
+      to.push(r.kind === 'afn' ? { ...(await invertAsync(r)), at: r.at } : undoRec(r));
+      if (HZ.CT && (cut || HZ.CT.any())) await HZ.A.sync();
       E.doc.dirtySave = true; E.emit('layers'); E.emit('history'); E.markDirty(null);
       return true;
     } finally { undoBusy = false; }
@@ -2874,6 +2950,7 @@ void main(){
       return false;
     }
     if (HZ.A && L.anim && !HZ.A.ensureCel(L)) return false;
+    if (HZ.CT && !HZ.CT.canEdit(L)) return false;
     E.prepRec(L);
     return true;
   };
@@ -2955,7 +3032,9 @@ void main(){
   /* ================= layer operations (undoable) ================= */
   // store a layer's pixels on the CPU so its GPU memory is freed while it sits in history
   const stash = (n) => {
+    if (HZ.CT && HZ.CT.is(n)) { HZ.CT.sleep(n); return; }
     if (E.isFolder(n)) { HZ.PN.free(n); n.children.forEach(stash); return; }
+    if (!n.tex) return;
     const r = { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
     if (HZ.A && n.anim) HZ.A.store(n);
     n._px = G.read(n.tex, r); G.destroy(n.tex); n.tex = null;
@@ -2963,7 +3042,9 @@ void main(){
     if (n.mask) { n._mpx = G.read(n.mask, r); G.destroy(n.mask); n.mask = null; n._hadMask = true; }
   };
   const unstash = (n) => {
+    if (HZ.CT && HZ.CT.is(n)) { n.animInit = false; return; }      // woken by the next A.sync
     if (E.isFolder(n)) { n.children.forEach(unstash); return; }
+    if (!n._px) return;
     const r = { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
     n.tex = G.createTarget(E.doc.w, E.doc.h); G.write(n.tex, r, n._px); n._px = null;
     if (n._hadMask) { n.mask = G.createTarget(E.doc.w, E.doc.h, 0, 0, 'r8', 'linear'); G.write(n.mask, r, n._mpx); n._mpx = null; n._hadMask = false; }
@@ -2976,6 +3057,7 @@ void main(){
   E.insertPoint = () => {
     const d = E.doc, a = E.activeNode();
     if (!a) return { list: d.layers, index: d.layers.length };
+    const cut = HZ.CT && HZ.CT.insertPoint(a); if (cut) return cut;
     if (E.isFolder(a) && !a.collapsed) return { list: a.children, index: a.children.length };
     const f = E.find(a.id);
     return { list: f.list, index: f.index + 1 };
@@ -3008,7 +3090,7 @@ void main(){
   // wrap a node in a new folder at the same spot
   E.groupNode = (n) => {
     const d = E.doc, f = E.find(n.id);
-    if (!f) return null;
+    if (!f || n.frame) return null;
     const F = E.makeFolder({ name: 'Folder' });
     const { list, index } = f;
     const doIt = () => { list.splice(list.indexOf(n), 1, F); F.children = [n]; d.activeId = F.id; };
@@ -3020,7 +3102,7 @@ void main(){
   };
   // move a folder's children out and remove it
   E.ungroup = (F) => {
-    if (!E.isFolder(F)) return;
+    if (!E.isFolder(F) || F.anim || F.frame) return;
     const d = E.doc, f = E.find(F.id);
     const kids = F.children.slice();
     const doIt = () => { f.list.splice(f.list.indexOf(F), 1, ...kids); F.children = []; d.activeId = kids.length ? kids[kids.length - 1].id : d.activeId; };
@@ -3033,7 +3115,9 @@ void main(){
 
   E.deleteNode = (n) => {
     const d = E.doc;
-    const leavesLeft = E.leaves().filter((L) => !(L === n || E.isDescendant(L, n))).length;
+    if (n.frame && HZ.CT) { HZ.CT.deleteFrame(n); return; }
+    const cuts = HZ.CT ? HZ.CT.all().filter((F) => F !== n && !E.isDescendant(F, n)).length : 0;
+    const leavesLeft = cuts + E.leaves().filter((L) => !(L === n || E.isDescendant(L, n))).length;
     if (leavesLeft < 1) { U.toast('A canvas needs at least one layer'); return; }
     const f = E.find(n.id);
     const { list, index } = f;
@@ -3053,6 +3137,7 @@ void main(){
 
   const cloneNode = (n) => {
     const d = E.doc, full = { x: 0, y: 0, w: d.w, h: d.h };
+    if (HZ.CT && HZ.CT.is(n)) return HZ.CT.clone(n);
     if (E.isFolder(n)) {
       const F = E.makeFolder({ name: n.name + ' copy', visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, free: n.free, panel: n.panel });
       F.children = n.children.map(cloneNode);
@@ -3074,9 +3159,11 @@ void main(){
   // text and balloons: drawn from their settings, not from strokes
   E.isLive = (L) => !!(L && (L.text || L.balloon));
   E.duplicateNode = (n) => {
+    if (n.frame) { HZ.A.duplicateDrawing(); return n; }
     const f = E.find(n.id);
     const N = cloneNode(n);
     insertNode(N, { list: f.list, index: f.index + 1 }, 'Duplicate');
+    if (N.anim && E.isFolder(N)) HZ.A.sync();
     E.layersChanged();
     E.checkMemory();
     return N;
@@ -3087,6 +3174,8 @@ void main(){
   E.moveNode = (n, toList, toIndex) => {
     const from = E.find(n.id);
     if (!from) return;
+    let at;
+    if (HZ.CT) { const m = HZ.CT.checkMove(n, toList, toIndex); if (!m) return; toList = m.list; toIndex = m.index; at = m.at; }
     if (E.isFolder(n) && (toList === n.children || E.walk((x) => x.children !== toList, n.children) === false)) { U.toast('A folder can’t go inside itself'); return; }
     const fromList = from.list, fromIndex = from.index;
     let ti = toIndex;
@@ -3095,7 +3184,7 @@ void main(){
     const doIt = () => { fromList.splice(fromList.indexOf(n), 1); toList.splice(Math.min(ti, toList.length), 0, n); };
     const undoIt = () => { toList.splice(toList.indexOf(n), 1); fromList.splice(fromIndex, 0, n); };
     doIt();
-    E.push({ kind: 'fn', label: 'Move layer', undo: undoIt, redo: doIt, bytes: 32 });
+    E.push({ kind: 'fn', label: 'Move layer', undo: undoIt, redo: doIt, bytes: 32, at });
     E.layersChanged();
   };
 
@@ -3310,6 +3399,7 @@ void main(){
   const shows = (n, opts, tr) => {
     if (!n.visible || n.opacity <= 0) return false;
     if (n.panel && (!opts.filter || opts.filter(n)) && HZ.PN.hits(n, tr)) return true;
+    if (n._playOn) return hit(n._playB, tr);
     if (E.isFolder(n)) return E.leaves(n.children).some((c) => c.visible && c.tex && (!opts.filter || opts.filter(c)) && leafHits(c, tr));
     return !!n.tex && (!opts.filter || opts.filter(n)) && leafHits(n, tr);
   };
@@ -3349,9 +3439,12 @@ void main(){
       if (!shows(base, opts, tr)) continue;
       let src, msk = null, tint = NOTINT;
       if (E.isFolder(base)) {
-        if (base.panel) composePanel(base, S, tr, opts, depth);
-        else { G.clear(S.F, tr); composeList(base.children, S.F, tr, opts, depth + 1); }
-        src = S.F;
+        if (base._playOn) src = base._play;                    // playing: the frame's finished picture
+        else {
+          if (base.panel) composePanel(base, S, tr, opts, depth);
+          else { G.clear(S.F, tr); composeList(base.children, S.F, tr, opts, depth + 1); }
+          src = S.F;
+        }
       } else {
         const fx = styled(base);
         if (fx) drawBehind(fx, base.opacity, target, tr, S, false);
@@ -3387,6 +3480,10 @@ void main(){
         u_opacity: base.opacity, u_blend: base.blend, u_atop: 0, u_tint: finalTint,
       }, target, tr);
     }
+  };
+  // composite just these nodes over nothing (a frame's finished picture, one group of a frame)
+  E.composeNodes = (list, target, r, filter = null) => {
+    E.forTiles(r, (tr) => { setScratchOrigin(tr); G.clear(target, tr); composeList(list, target, tr, { filter, onionAt: null }, 0); });
   };
   // onion skins sit just under the group that holds the animated layer, at its folder depth
   const onionHost = () => {
@@ -3512,6 +3609,7 @@ void main(){
       u_bg: E.bgUI, u_checker: d.bg.transparent || d.bg.hidden ? 1 : 0, u_dpr: E.dpr,
       u_sel: E.sel.tex.tex, u_hasSel: E.sel.has && !E.hideAnts ? 1 : 0, u_time: (performance.now() / 600) % 1,
       u_grid: E.grid && E.view.zoom >= 10 ? 1 : 0,
+      ...(HZ.LP ? HZ.LP.uniforms() : { u_sheetOn: 0, u_sheet: E.sel.tex.tex, u_sheetInk: [0, 0, 0] }),
       ...bgUniforms(c),
     });
     gl.bindVertexArray(G.vao);
@@ -4139,12 +4237,18 @@ void main(){
   A.initDoc = (doc, settings) => {
     doc.anim = Object.assign(A.defaults(), settings || {});
     doc.anim.onion = Object.assign(A.defaults().onion, (settings && settings.onion) || {});
-    A.playing = false; A.busy = false; raws = new Set(); rawBytes = 0; onion = []; onionLayer = null;
+    A.playing = false; A.busy = false; A.flat = false; raws = new Set(); rawBytes = 0; onion = []; onionLayer = null;
   };
-  A.closeDoc = () => { A.stop(); onionTargets.forEach(G.destroy); onionTargets = []; onion = []; raws = new Set(); rawBytes = 0; };
+  let closing = false;
+  A.closeDoc = () => { closing = true; A.stop(); closing = false; gen++; onionTargets.forEach(G.destroy); onionTargets = []; onion = []; raws = new Set(); rawBytes = 0; };
   A.on = () => !!(E.doc && E.doc.anim && E.doc.anim.enabled);
   const st = () => E.doc.anim;
   A.layers = () => E.leaves().filter((L) => L.anim);
+  // everything with its own row of drawings: animation layers, and animation folders (cut.js) where a drawing is a whole folder
+  const CT = () => HZ.CT;
+  A.tracks = () => [...A.layers(), ...CT().all()];
+  A.track = (n = E.activeNode()) => (n ? CT().trackOf(n) || (n.anim && !E.isFolder(n) ? n : null) : null);
+  const freshCel = (T, like) => (CT().is(T) ? CT().newCel(T, like) : A.newCel());
 
   /* ================= cels ================= */
   let celSeq = 0;
@@ -4154,7 +4258,7 @@ void main(){
   const dropRaw = (c) => { if (raws.has(c)) { raws.delete(c); rawBytes -= rawSize(c); } c.raw = null; };
   const trim = () => {
     if (rawBytes <= RAW_BUDGET) return;
-    const loaded = new Set(A.layers().map((L) => L.animLoaded));
+    const loaded = new Set(A.tracks().map((L) => L.animLoaded));
     for (const c of raws) {
       if (rawBytes <= RAW_BUDGET * 0.8) break;
       if (c.z && !loaded.has(c)) { raws.delete(c); rawBytes -= rawSize(c); c.raw = null; }
@@ -4195,17 +4299,21 @@ void main(){
   // tiny preview for the timeline (straight alpha), drawn from the uncompressed bytes
   const makeThumb = (c) => {
     if (!c.raw || !c.rect) { c.thumb = null; return; }
-    const d = E.doc, S = 30;
-    const sc = Math.max(d.w, d.h) / S;
-    const tw = Math.max(1, Math.round(d.w / sc)), th = Math.max(1, Math.round(d.h / sc));
+    // the camera frame of an animation canvas, else the whole page
+    const d = E.doc, S = 40, q = (HZ.LP && HZ.LP.rect(d)) || { x: 0, y: 0, w: d.w, h: d.h };
+    const sc = Math.max(q.w, q.h) / S;
+    const tw = Math.max(1, Math.round(q.w / sc)), th = Math.max(1, Math.round(q.h / sc));
     const out = new Uint8ClampedArray(tw * th * 4);
-    const r = c.rect;
+    const r = c.rect, px = c.raw, step = Math.max(1, Math.floor(sc / 16));
     for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
-      const x = Math.floor((tx + 0.5) * sc) - r.x, y = Math.floor((ty + 0.5) * sc) - r.y;
-      if (x < 0 || y < 0 || x >= r.w || y >= r.h) continue;
-      const i = (y * r.w + x) * 4, o = (ty * tw + tx) * 4, a = c.raw[i + 3];
-      if (!a) continue;
-      out[o] = c.raw[i] * 255 / a; out[o + 1] = c.raw[i + 1] * 255 / a; out[o + 2] = c.raw[i + 2] * 255 / a; out[o + 3] = Math.max(a, 140);
+      // look through the whole block, so thin lines on a large page still show
+      const x0 = Math.max(0, Math.floor(tx * sc + q.x - r.x)), x1 = Math.min(r.w, Math.max(Math.floor((tx + 1) * sc + q.x - r.x), Math.floor(tx * sc + q.x - r.x) + 1));
+      const y0 = Math.max(0, Math.floor(ty * sc + q.y - r.y)), y1 = Math.min(r.h, Math.max(Math.floor((ty + 1) * sc + q.y - r.y), Math.floor(ty * sc + q.y - r.y) + 1));
+      let sr = 0, sg = 0, sb = 0, sa = 0, n = 0;
+      for (let y = y0; y < y1; y += step) for (let x = x0; x < x1; x += step) { const i = (y * r.w + x) * 4, a = px[i + 3]; n++; if (a) { sr += px[i]; sg += px[i + 1]; sb += px[i + 2]; sa += a; } }
+      if (!sa) continue;
+      const o = (ty * tw + tx) * 4;
+      out[o] = sr * 255 / sa; out[o + 1] = sg * 255 / sa; out[o + 2] = sb * 255 / sa; out[o + 3] = Math.min(255, Math.max(120, sa / n * 3));
     }
     c.thumb = { w: tw, h: th, data: out, img: null };
   };
@@ -4216,12 +4324,13 @@ void main(){
   A.celAt = (L, f) => { const i = A.keyIndexAt(L, f); return i < 0 ? null : L.anim.keys[i].cel; };
   A.keyAt = (L, f) => L.anim.keys.find((k) => k.f === f) || null;
   const sortKeys = (L) => L.anim.keys.sort((a, b) => a.f - b.f);
-  A.lastFrameUsed = () => { let m = 0; for (const L of A.layers()) for (const k of L.anim.keys) m = Math.max(m, k.f); return m; };
-  A.drawingCount = () => { const s = new Set(); for (const L of A.layers()) for (const k of L.anim.keys) if (k.cel) s.add(k.cel); return s.size; };
+  A.lastFrameUsed = () => { let m = 0; for (const L of A.tracks()) for (const k of L.anim.keys) m = Math.max(m, k.f); return m; };
+  A.drawingCount = () => { const s = new Set(); for (const L of A.tracks()) for (const k of L.anim.keys) if (k.cel) s.add(k.cel); return s.size; };
 
   /* ================= GPU <-> storage ================= */
   // write the on-screen drawing of L back into its cel if it changed
   A.store = (L) => {
+    if (E.isFolder(L)) { CT().store(L); return; }
     if (!L.anim || !L.tex) return;
     const c = L.animLoaded;
     if (!c || L.animV === L.thumbV) return;
@@ -4237,7 +4346,7 @@ void main(){
     if (res) { c.rect = res.rect; c.raw = res.px; touchRaw(c); compress(c); } else c.rect = null;
     makeThumb(c);
   };
-  A.storeAll = () => A.layers().forEach(A.store);
+  A.storeAll = () => A.tracks().forEach(A.store);
   const upload = (L, c, raw) => {
     G.clear(L.tex);
     if (c && c.rect && raw) G.write(L.tex, c.rect, raw);
@@ -4247,9 +4356,12 @@ void main(){
     L.animV = L.thumbV;
   };
   // bring every animation layer to the current frame
-  A.sync = async () => {
+  let last = Promise.resolve();
+  A.sync = () => { const p = syncNow(); last = p.catch(() => { }); return p; };
+  A.settled = async () => { let p; do { p = last; await p; } while (p !== last); };
+  const syncNow = async () => {
     if (!E.doc) return;
-    const my = ++gen;
+    const my = ++gen, doc = E.doc;
     const f = st().frame;
     const jobs = [];
     for (const L of A.layers()) {
@@ -4266,8 +4378,11 @@ void main(){
       upload(L, c, raw);
       L.animInit = true;
     }
-    if (jobs.length) E.markDirty(null);
+    const moved = await CT().sync(f, () => my === gen && E.doc === doc, A.playing || A.flat);
+    if (my !== gen || E.doc !== doc) return;
+    if (jobs.length || moved) E.markDirty(null);
     if (!A.playing) A.updateOnion();
+    if (moved === 'layers') { E.emit('layers'); E.emit('active'); }
     E.emit('frame-change');
   };
   A.goto = async (f) => {
@@ -4284,9 +4399,9 @@ void main(){
   A.prev = () => { const s = st(); A.goto(s.frame - 1 < 0 ? (s.loop ? s.length - 1 : 0) : s.frame - 1); };
   // jump to the previous / next frame where the active layer's drawing changes
   A.jumpDrawing = (dir) => {
-    const L = E.active();
+    const L = A.track();
     const s = st();
-    if (!L || !L.anim) { dir > 0 ? A.next() : A.prev(); return; }
+    if (!L) { dir > 0 ? A.next() : A.prev(); return; }
     const fs = L.anim.keys.map((k) => k.f);
     const t = dir > 0 ? fs.find((f) => f > s.frame) : fs.slice().reverse().find((f) => f < s.frame);
     if (t !== undefined) A.goto(t);
@@ -4336,6 +4451,7 @@ void main(){
     const lenBefore = st().length;
     mutate(Ls);
     Ls.forEach(sortKeys);
+    CT().rebuild(Ls);
     const after = Ls.map(snapKeys);
     const need = A.lastFrameUsed() + 1;
     if (need > st().length) st().length = need;
@@ -4343,21 +4459,22 @@ void main(){
     const apply = (sets, len) => {
       Ls.forEach(A.store);
       Ls.forEach((L, i) => { L.anim.keys = sets[i].map((k) => ({ ...k })); });
+      CT().rebuild(Ls);
       st().length = len;
       if (st().frame >= len) st().frame = len - 1;
       A.sync();
       E.emit('timeline');
     };
-    E.push({ kind: 'fn', label, bytes: 64, undo: () => apply(before, lenBefore), redo: () => apply(after, lenAfter) });
+    E.push({ kind: 'fn', label, bytes: 64, at: null, undo: () => apply(before, lenBefore), redo: () => apply(after, lenAfter) });
     E.doc.dirtySave = true;
     if (resync) A.sync();
     E.emit('timeline');
   }
+  A.editKeys = editKeys; A.oneFrame = oneFrame;
 
   const needAnimLayer = () => {
-    const L = E.active();
-    if (!L) { U.toast('Select a layer first'); return null; }
-    if (!L.anim) { U.toast('This layer isn’t an animation layer — turn it on in the timeline or layer settings'); return null; }
+    const all = A.tracks(), L = A.track() || (all.length === 1 ? all[0] : null);      // only one animation: no need to select it first
+    if (!L) { U.toast(all.length ? 'Select an animation in the timeline first' : 'Tap + in the timeline to add an animation first'); return null; }
     if (L.locked) { U.toast('This layer is locked'); return null; }
     return L;
   };
@@ -4365,14 +4482,27 @@ void main(){
   A.addDrawing = (f = st().frame) => {
     const L = needAnimLayer(); if (!L) return;
     const k = A.keyAt(L, f);
-    if (k && k.cel && k.cel.rect) {
-      // slot taken: put the new drawing in the next frame and push the rest along
-      editKeys(L, (keys) => { keys.forEach((x) => { if (x.f > f) x.f++; }); keys.push({ f: f + 1, cel: A.newCel() }); }, 'New drawing');
+    if (CT().is(L)) CT().pick(L);
+    if (k && k.cel && (k.cel.rect || CT().is(L))) {
+      // slot taken: the new drawing goes on the next frame. An empty frame there is simply used; a drawing is pushed along
+      const nk = A.keyAt(L, f + 1), free = nk && !nk.cel;
+      editKeys(L, (keys) => {
+        if (free) { keys.find((x) => x.f === f + 1).cel = freshCel(L, k.cel); oneFrame(keys, f + 1); return; }
+        keys.forEach((x) => { if (x.f > f) x.f++; }); keys.push({ f: f + 1, cel: freshCel(L, k.cel) });
+      }, 'New frame');
       A.goto(f + 1);
       return;
     }
-    editKeys(L, (keys) => { const kk = keys.find((x) => x.f === f); if (kk) kk.cel = A.newCel(); else keys.push({ f, cel: A.newCel() }); oneFrame(keys, f); }, 'New drawing');
+    editKeys(L, (keys) => { const kk = keys.find((x) => x.f === f); if (kk) kk.cel = freshCel(L); else keys.push({ f, cel: freshCel(L) }); oneFrame(keys, f); }, 'New frame');
     if (f !== st().frame) A.goto(f);
+  };
+  // a drawing with the same pixels and strokes
+  A.copyCel = (src) => {
+    const c = A.newCel();
+    c.rect = src.rect ? { ...src.rect } : null;
+    c.z = src.z; c.raw = src.raw ? src.raw.slice() : null; c.thumb = src.thumb; c.rec = E.cloneRec(src.rec);
+    if (c.raw) { touchRaw(c); if (!c.z) compress(c); }
+    return c;
   };
   // copy the drawing on screen into the next frame (inserting a frame)
   A.duplicateDrawing = () => {
@@ -4381,10 +4511,8 @@ void main(){
     A.store(L);
     const src = A.celAt(L, f);
     if (!src) { U.toast('Nothing to duplicate on this frame'); return; }
-    const c = A.newCel();
-    c.rect = src.rect ? { ...src.rect } : null;
-    c.z = src.z; c.raw = src.raw ? src.raw.slice() : null; c.thumb = src.thumb; c.rec = E.cloneRec(src.rec);
-    if (c.raw) { touchRaw(c); if (!c.z) compress(c); }
+    const c = CT().is(L) ? CT().copyCel(src) : A.copyCel(src);
+    if (CT().is(L)) CT().pick(L);
     const ki = A.keyIndexAt(L, f);
     const keyF = L.anim.keys[ki].f;
     // the copy starts right after the current drawing's hold
@@ -4405,14 +4533,14 @@ void main(){
   };
   // hold the current drawing one frame longer (pushes later drawings right)
   A.holdMore = (all = false) => {
-    const Ls = all ? A.layers() : [needAnimLayer()].filter(Boolean);
+    const Ls = all ? A.tracks() : [needAnimLayer()].filter(Boolean);
     if (!Ls.length) return;
     const f = st().frame;
     editMany(Ls, (arr) => { arr.forEach((L) => L.anim.keys.forEach((k) => { if (k.f > f) k.f++; })); if (all) st().length++; }, all ? 'Insert frame' : 'Hold longer');
   };
   // remove the current frame from the layer (shortens the hold, or removes a 1-frame drawing)
   A.removeFrame = (all = false) => {
-    const Ls = all ? A.layers() : [needAnimLayer()].filter(Boolean);
+    const Ls = all ? A.tracks() : [needAnimLayer()].filter(Boolean);
     if (!Ls.length) return;
     const f = st().frame;
     editMany(Ls, (arr) => arr.forEach((L) => {
@@ -4427,8 +4555,8 @@ void main(){
   // Toon Boom "Insert Blank Cell" (Shift+J): opens an empty frame here and pushes everything after it along.
   // If a drawing was held through this frame, the rest of its hold continues after the gap (same drawing).
   A.insertBlankCell = (all = false) => {
-    const Ls = all ? A.layers().filter((L) => !L.locked) : [needAnimLayer()].filter(Boolean);
-    if (!Ls.length) { if (all) U.toast('No animation layers'); return; }
+    const Ls = all ? A.tracks().filter((L) => !L.locked) : [needAnimLayer()].filter(Boolean);
+    if (!Ls.length) { if (all) U.toast('Nothing is animated yet'); return; }
     const f = st().frame;
     editMany(Ls, (arr) => arr.forEach((L) => {
       const keys = L.anim.keys;
@@ -4469,7 +4597,7 @@ void main(){
   A.setLength = (n) => {
     n = U.clamp(Math.round(n), 1, 9999);
     const used = A.lastFrameUsed() + 1;
-    if (n < used && A.layers().some((L) => L.anim.keys.some((k) => k.f >= n))) {
+    if (n < used && A.tracks().some((L) => L.anim.keys.some((k) => k.f >= n))) {
       U.toast(`Drawings exist up to frame ${used} — the length stays at least that`);
       n = Math.max(n, used);
     }
@@ -4482,6 +4610,7 @@ void main(){
   /* ================= converting layers ================= */
   A.makeAnimLayer = (L) => {
     if (!L || L.anim || E.isFolder(L)) return;
+    if (CT().trackOf(L)) { U.toast('This layer is already part of an animation'); return; }
     if (L.text) { U.toast('Rasterize this text layer before animating it'); return; }
     if (L.balloon) { U.toast('Turn this balloon into pixels before animating it'); return; }
     const f = 0;
@@ -4542,8 +4671,8 @@ void main(){
     }, label);
   };
   A.newAnimLayer = () => {
-    const n = A.layers().length + 1;
-    const L = E.addLayer({ name: 'Animation ' + n });
+    const n = A.tracks().length + 1;
+    const L = E.addLayer({ name: 'Animation ' + n }, CT().outside());
     if (!L) return null;
     L.anim = { keys: [] }; L.animLoaded = null; L.animInit = true; L.animV = L.thumbV;
     st().enabled = true;
@@ -4581,8 +4710,8 @@ void main(){
   A.updateOnion = async () => {
     const my = gen;
     const s = E.doc && st();
-    const L = E.active();
-    if (!s || !s.enabled || !s.onion.on || A.playing || !L || !L.anim) {
+    const L = E.doc && A.track();
+    if (!s || !s.enabled || !s.onion.on || A.playing || A.flat || !L) {
       if (onion.length) { onion = []; onionLayer = null; E.markDirty(null); }
       return;
     }
@@ -4631,7 +4760,7 @@ void main(){
       let f = start + n;
       if (f >= s.length) {
         if (s.loop) f = f % s.length;
-        else { s.frame = s.length - 1; A.stop(); A.sync(); return; }
+        else { s.frame = s.length - 1; A.stop(); if (!CT().any()) A.sync(); return; }
       }
       if (f !== shown && !A.busy) {
         shown = f; s.frame = f;
@@ -4650,6 +4779,8 @@ void main(){
     cancelAnimationFrame(raf);
     E.emit('play');
     A.updateOnion();
+    // wake the real layers of the frame we stopped on
+    if (!closing && CT().any()) { A.busy = true; A.sync().finally(() => { A.busy = false; }); }
   };
   let prefetching = false;
   const prefetch = async (f) => {
@@ -4659,36 +4790,50 @@ void main(){
       const s = st();
       for (let i = 1; i <= 8; i++) {
         const fr = (f + i) % s.length;
-        for (const L of A.layers()) { const c = A.celAt(L, fr); if (c && c.rect && !c.raw) await A.rawOf(c); }
+        for (const L of A.tracks()) { const c = A.celAt(L, fr); if (c && c.rect && !c.raw) await A.rawOf(c); }
       }
     } finally { prefetching = false; }
   };
 
   /* ================= export ================= */
+  // what an export covers: the whole canvas, or A.area = { rect, sheet } (camera frame only / layout paper printed on top)
+  A.area = null;
+  const areaRect = () => (A.area && A.area.rect) || { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
+  A.outSize = (scale) => { const r = areaRect(); return { w: Math.max(1, Math.round(r.w * scale)), h: Math.max(1, Math.round(r.h * scale)) }; };
   // straight-alpha RGBA of the current frame at the given scale
   A.frameRGBA = (scale) => {
-    const d = E.doc;
+    const r = areaRect(), { w, h } = A.outSize(scale);
     E.composeRect(null);
-    const w = Math.max(1, Math.round(d.w * scale)), h = Math.max(1, Math.round(d.h * scale));
+    let img;
     if (scale >= 0.999) {
-      const out = new Uint8Array(d.w * d.h * 4);
+      const out = new Uint8Array(r.w * r.h * 4);
       const tile = G.createTarget(E.tw, E.th);
-      E.forTiles({ x: 0, y: 0, w: d.w, h: d.h }, (tr) => {
+      E.forTiles(r, (tr) => {
         tile.ox = tr.x; tile.oy = tr.y;
         G.pass('unpremul', { u_src: E.comp, u_paper: [0, 0, 0, 0] }, tile, tr);
         const px = G.read(tile, tr);
-        for (let y = 0; y < tr.h; y++) out.set(px.subarray(y * tr.w * 4, (y + 1) * tr.w * 4), ((tr.y + y) * d.w + tr.x) * 4);
+        for (let y = 0; y < tr.h; y++) out.set(px.subarray(y * tr.w * 4, (y + 1) * tr.w * 4), ((tr.y - r.y + y) * r.w + tr.x - r.x) * 4);
       });
       G.destroy(tile);
-      return { w: d.w, h: d.h, data: out };
-    }
-    return E.thumbPixels(E.comp, Math.max(w, h));
+      img = { w: r.w, h: r.h, data: out };
+    } else if (A.area && A.area.rect) {
+      const cut = G.createTarget(r.w, r.h, r.x, r.y), t = G.createTarget(w, h);
+      G.copy(E.comp, cut, r); cut.ox = cut.oy = 0;
+      G.pass('down', { u_src: cut, u_scale: 1 / scale, u_paper: [0, 0, 0, 0], u_unpremul: 1 }, t, { x: 0, y: 0, w, h });
+      img = { w, h, data: G.read(t, { x: 0, y: 0, w, h }) };
+      G.destroy(cut); G.destroy(t);
+    } else img = E.thumbPixels(E.comp, Math.max(w, h));
+    if (A.area && A.area.sheet && HZ.LP.has()) HZ.LP.print(img.data, img.w, img.h);
+    return img;
   };
   // walk every frame, calling fn(index, rgba); restores the frame afterwards
-  A.eachFrame = async (scale, fn, progress = () => { }) => {
+  // opts.layers: wake every frame's real layers instead of using the finished pictures
+  A.eachFrame = async (scale, fn, progress = () => { }, opts = {}) => {
     const s = st();
     const back = s.frame;
     A.stop();
+    await A.settled();
+    A.storeAll(); A.flat = !opts.layers;
     const was = s.onion.on; s.onion.on = false; onion = [];
     // reference layers never end up in exported frames
     const refs = E.leaves().filter((L) => E.isRef(L) && L.visible);
@@ -4697,13 +4842,13 @@ void main(){
       for (let f = 0; f < s.length; f++) {
         s.frame = f;
         await A.sync();
-        await fn(f, A.frameRGBA(scale));
+        await fn(f, opts.layers ? null : A.frameRGBA(scale));
         progress((f + 1) / s.length);
         await U.sleep(0);
       }
     } finally {
       refs.forEach((L) => { L.visible = true; });
-      s.onion.on = was;
+      s.onion.on = was; A.flat = false;
       s.frame = back;
       await A.sync();
       E.markDirty(null);
@@ -4737,13 +4882,544 @@ void main(){
   A.prepareSave = async () => {
     A.storeAll();
     const all = new Set();
-    for (const L of A.layers()) for (const k of L.anim.keys) if (k.cel) all.add(k.cel);
+    for (const L of A.tracks()) for (const k of L.anim.keys) if (k.cel) { all.add(k.cel); if (k.cel.node) for (const x of CT().leavesOf(k.cel.node)) if (x.cel) all.add(x.cel); }
     // drawings still referenced by undo history are kept too
     for (const c of all) if (c.rect && !c.z) await compress(c);
     return all;
   };
 
   HZ.A = A;
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — animation folders: every frame is a folder with its own set of layers (Line art, Shadow, Flats).
+   An animation folder F has F.anim.keys like an animation layer, but each drawing (cel) also has `cel.node`: the
+   folder of that frame. The layers of the frame on screen are ordinary layers, so every tool works on them.
+   All other frames are asleep: no graphics memory, their pixels are kept as compressed bytes in `leaf.cel`.
+   cel.rect / cel.raw / cel.z hold the frame's finished picture, for the timeline, onion skin and playback. */
+'use strict';
+(function (HZ) {
+  const { U, E, G, A } = HZ;
+  const CT = {};
+  HZ.CT = CT;
+
+  /* ================= finding things ================= */
+  CT.is = (n) => !!(n && n.type === 'folder' && n.anim);
+  CT.all = () => {
+    const out = [], go = (l) => { for (const n of l) { if (CT.is(n)) out.push(n); else if (E.isFolder(n)) go(n.children); } };
+    if (E.doc) go(E.doc.layers);
+    return out;
+  };
+  CT.any = () => CT.all().length > 0;
+  // folders around a node, outermost first
+  const chain = (node) => {
+    const go = (l, up) => {
+      for (const n of l) {
+        if (n === node) return up;
+        if (E.isFolder(n)) { const r = go(n.children, [...up, n]); if (r) return r; }
+      }
+      return null;
+    };
+    return (E.doc && node && go(E.doc.layers, [])) || [];
+  };
+  CT.trackOf = (n) => (CT.is(n) ? n : chain(n).find(CT.is) || null);
+  CT.frameOf = (n) => (n && n.frame ? n : chain(n).find((x) => x.frame) || null);
+  // every layer of a frame, awake or not
+  CT.leavesOf = (node) => { const out = []; const go = (l) => l.forEach((n) => (E.isFolder(n) ? go(n.children) : out.push(n))); go(node.children); return out; };
+  const shown = (F) => (F && F.animLoaded ? F.animLoaded.node : null);
+  CT.shown = shown;
+  const now = () => E.doc.anim.frame;
+
+  /* ================= the set of layers in a frame ================= */
+  const ink = (name, color) => ({ name, lockColor: color });
+  // bottom to top, like every layer list
+  CT.SET = [
+    { name: 'Flats', children: [{ name: 'Flat 1' }] },
+    { name: 'Shadow', blend: 'multiply', opacity: 0.5 },
+    { name: 'Line art', children: [ink('Green', '#00ff00'), ink('Blue', '#0000ff'), ink('Red', '#ff0000'), ink('Black', '#000000')] },
+  ];
+  const START = 'Black';
+  const fromSet = (list) => list.map((x) => {
+    const blend = Math.max(0, E.BLENDS.findIndex((b) => b.toLowerCase() === x.blend));
+    return x.children ? E.makeFolder({ name: x.name, children: fromSet(x.children) })
+      : E.makeLayer({ name: x.name, lockColor: x.lockColor, blend, opacity: x.opacity ?? 1, cold: true });
+  });
+  // the same layers as another frame, without the art: names, order, locked colors, blending and styles carry over
+  const likeNode = (list) => list.filter((n) => !E.isLive(n) && !n.video && !n.refOnly && !n.anim).map((n) => {
+    if (E.isFolder(n)) return E.makeFolder({ name: n.name, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, children: likeNode(n.children) });
+    const L = E.makeLayer({ name: n.name, opacity: n.opacity, blend: n.blend, clip: n.clip, tag: n.tag, lockColor: n.lockColor, reference: n.reference, aaMode: n.aaMode, cold: true });
+    if (n.role) L.role = n.role;
+    if (n.fx) L.fx = JSON.parse(JSON.stringify(n.fx));
+    return L;
+  });
+  const makeFrame = (children, props = {}) => Object.assign(E.makeFolder({ name: '1', ...props, children }), { frame: true, cold: true, autoName: true });
+  CT.makeFrame = makeFrame;
+  CT.newCel = (F, like) => {
+    const c = A.newCel(), keys = F.anim.keys, i = A.keyIndexAt(F, now());
+    // copy the frame on screen, else the nearest one before, else the nearest after
+    const from = (like && like.node) || shown(F) || [...keys.slice(0, i + 1).reverse(), ...keys.slice(i + 1)].map((k) => k.cel && k.cel.node).find(Boolean);
+    const kids = from ? likeNode(from.children) : [];
+    c.node = makeFrame(kids.length ? kids : fromSet(CT.SET));
+    return c;
+  };
+  // an animation folder with its first frame ready to draw on
+  CT.create = (name = 'Animation') => {
+    const F = E.makeFolder({ name });
+    F.anim = { keys: [] }; F.animLoaded = null; F.animInit = false;
+    const s = E.doc.anim, f = s.frame;
+    F.anim.keys.push({ f, cel: CT.newCel(F) });
+    if (f + 1 < s.length) F.anim.keys.push({ f: f + 1, cel: null });
+    CT.rebuild([F]);
+    return F;
+  };
+  // timeline +: a new animation folder above what is selected
+  CT.add = () => {
+    const n = A.tracks().length + 1, d = E.doc, F = CT.create('Animation ' + n), prev = d.activeId;
+    const { list, index } = CT.outside() || E.insertPoint();
+    const put = () => { F.animInit = false; list.splice(Math.min(index, list.length), 0, F); d.activeId = F.id; F.auto = true; A.sync(); };
+    put();
+    E.push({ kind: 'fn', label: 'New animation', bytes: 64, at: null, undo: () => { CT.sleep(F); list.splice(list.indexOf(F), 1); d.activeId = prev; }, redo: put });
+    d.anim.enabled = true;
+    E.emit('timeline'); E.emit('anim-settings'); E.layersChanged();
+    return F;
+  };
+
+  /* ================= folders follow the timeline ================= */
+  // F.children are the frames used by its keys, first frame at the bottom. Frames are numbered in timeline order
+  CT.rebuild = (list) => {
+    for (const F of list) {
+      if (!CT.is(F)) continue;
+      const nodes = [...new Set(F.anim.keys.map((k) => k.cel && k.cel.node).filter(Boolean))];
+      nodes.forEach((n, i) => { if (n.autoName !== false) n.name = String(i + 1); });
+      F.children = nodes;
+    }
+  };
+  CT.keyOf = (F, node) => F.anim.keys.find((k) => k.cel && k.cel.node === node) || null;
+  CT.deleteFrame = (node) => {
+    const F = CT.trackOf(node); if (!F) return;
+    pick(F);
+    A.editKeys(F, (keys) => keys.forEach((k) => { if (k.cel && k.cel.node === node) k.cel = null; }), 'Delete frame');
+  };
+
+  /* ================= the layer you work on ================= */
+  // it stays the same from frame to frame: drawing on "Red" in frame 3 continues on "Red" in frame 4
+  CT.remember = (n) => {
+    const up = chain(n), i = up.findIndex((x) => x.frame);
+    if (i < 1 || !n || E.isFolder(n)) { if (CT.is(n)) n.auto = false; return; }
+    up[i - 1].work = [...up.slice(i + 1).map((x) => x.name), n.name];
+  };
+  const drawable = (L) => !E.isLive(L) && !L.video && !L.refOnly;
+  const match = (F, node) => {
+    const path = F.work || [START];
+    let list = node.children, hit = null;
+    for (let i = 0; i < path.length; i++) {
+      hit = list.find((n) => n.name === path[i] && E.isFolder(n) === (i < path.length - 1));
+      if (!hit) break;
+      list = hit.children || [];
+    }
+    const all = CT.leavesOf(node);
+    return hit || all.find((L) => L.name === path[path.length - 1] && drawable(L)) || all.filter(drawable).pop() || all.pop() || null;
+  };
+  const pick = (F) => { const a = E.activeNode(); if (a === F || !a || CT.trackOf(a) !== F) { E.doc.activeId = F.id; F.auto = true; } };
+  CT.pick = pick;
+  // select an animation from the timeline: its working layer on this frame
+  CT.select = (F) => {
+    const node = shown(F), L = node && match(F, node);
+    if (L) { E.setActive(L.id); return; }
+    E.setActive(F.id); F.auto = true;
+  };
+  // a click on something in a frame that is asleep brings that frame up first
+  CT.goTo = (id, editMask) => {
+    const n = E.layer(id), node = n && CT.frameOf(n);
+    if (!node || !node.cold || A.playing) return false;
+    const F = CT.trackOf(node), k = F && CT.keyOf(F, node); if (!k) return false;
+    if (n !== node) CT.remember(n);
+    pick(F); F.auto = true;
+    A.goto(k.f).then(() => { if (n !== node && !node.cold) E.setActive(id, editMask); });
+    return true;
+  };
+
+  /* ================= awake <-> asleep ================= */
+  let pool = [], pd = null;
+  const take = () => { const t = pool.pop(); if (t) { G.clear(t); return t; } const n = G.createTarget(E.doc.w, E.doc.h); G.clear(n); return n; };
+  const give = (t) => { if (!t || !t.tex) return; if (pool.length < 14 && t.w === E.doc.w && t.h === E.doc.h) pool.push(t); else G.destroy(t); };
+  CT.closeDoc = () => { for (const F of CT.all()) { G.destroy(F._play); F._play = null; } pool.forEach(G.destroy); pool = []; pd = null; };
+  const full = () => ({ x: 0, y: 0, w: E.doc.w, h: E.doc.h });
+  // masks are kept as one-channel bytes, compressed in the background
+  const packMask = (L) => {
+    const m = { raw: G.read(L.mask, full()), z: null };
+    L.cmask = m;
+    HZ.ST.deflate(m.raw).then((z) => { if (z) { m.z = z; m.raw = null; } }).catch(() => { });
+  };
+  CT.maskBytes = async (m) => m.raw || HZ.ST.inflate(m.z);
+  const storeLeaf = (L) => {
+    if (!L.tex) return;
+    if (!L.cel) { L.cel = A.newCel(); if (!L.bounds && !L.mask) L.celV = L.thumbV; }
+    if (L.celV !== L.thumbV) {
+      const r = L.bounds ? U.rectClip(L.bounds, E.doc.w, E.doc.h) : null;
+      A.setCelPixels(L.cel, r && !r.empty ? E.cropAlpha(G.read(L.tex, r), r) : null);
+      if (L.mask) packMask(L);
+      L.celV = L.thumbV;
+    }
+    if (!L.mask) L.cmask = null; else if (!L.cmask) packMask(L);
+  };
+  // what the finished picture depends on
+  const signature = (list) => JSON.stringify(list.map(function s(n) {
+    return E.isFolder(n) ? [n.id, n.visible, n.opacity, n.blend, n.panel || 0, n.children.map(s)]
+      : [n.id, n.cel ? n.cel.v : 0, n.cel && n.cel.rect ? 1 : 0, n.visible, n.opacity, n.blend, n.clip, n.lockColor, n.cmask ? n.maskOn : 0, n.fx || 0, n.refOnly || 0];
+  }));
+  CT.signature = (node) => signature([node]);
+  const isArt = (n) => !E.isRef(n);
+  const flatten = (c) => {
+    let r = null;
+    for (const L of CT.leavesOf(c.node)) {
+      if (!L.tex) continue;
+      if (HZ.FX.active(L)) { HZ.FX.ensure(L); if (L._fx && L._fx.region) r = r ? U.rectUnion(r, L._fx.region) : { ...L._fx.region }; }
+      if (L.bounds) r = r ? U.rectUnion(r, L.bounds) : { ...L.bounds };
+    }
+    if (c.node.panel || c.node.children.some((n) => n.panel)) r = full();
+    r = r ? U.rectClip(r, E.doc.w, E.doc.h) : null;
+    if (!r || r.empty || r.w <= 0) { A.setCelPixels(c, null); return; }
+    const t = take();
+    E.composeNodes([c.node], t, r, isArt);
+    A.setCelPixels(c, E.cropAlpha(G.read(t, r), r));
+    give(t);
+    E.markDirty(null);                                     // scratch tiles were used: draw the screen again
+  };
+  // write the frame on screen back to memory if it changed
+  CT.store = (F) => {
+    const c = F.animLoaded;
+    if (!c || !c.node || c.node.cold) return;
+    CT.leavesOf(c.node).forEach(storeLeaf);
+    const sig = CT.signature(c.node);
+    if (c.sig !== sig) { flatten(c); c.sig = sig; }
+  };
+  const cool = (F) => {
+    const c = F.animLoaded;
+    F.animLoaded = null;
+    if (!c || !c.node || c.node.cold) return;
+    F.animLoaded = c; CT.store(F); F.animLoaded = null;
+    for (const L of CT.leavesOf(c.node)) {
+      HZ.FX.free(L);
+      give(L.tex); L.tex = null;
+      if (L.mask) { G.destroy(L.mask); L.mask = null; }
+    }
+    HZ.PN.free(c.node);
+    c.node.cold = true;
+  };
+  // bytes: leaf -> { px, mask } read beforehand
+  const warm = (F, c, bytes) => {
+    F.animLoaded = c; F.animInit = true;
+    if (!c || !c.node || !c.node.cold) return;
+    for (const L of CT.leavesOf(c.node)) {
+      const b = bytes && bytes.get(L);
+      L.tex = take(); L.bounds = null;
+      if (b && b.px) { G.write(L.tex, L.cel.rect, b.px); L.bounds = { ...L.cel.rect }; }
+      if (b && b.mask) { L.mask = G.createTarget(E.doc.w, E.doc.h, 0, 0, 'r8', 'linear'); G.write(L.mask, full(), b.mask); }
+      if (!L.cel) L.cel = A.newCel();
+      L.celV = L.thumbV;
+    }
+    c.node.cold = false;
+  };
+  const endPlay = (F) => { F._playOn = false; F._playCel = undefined; if (F._play) { give(F._play); F._play = null; } };
+  // leave the screen for good (deleted, waiting in the undo history)
+  CT.sleep = (F) => { cool(F); F.animInit = false; endPlay(F); };
+
+  // bring every animation folder to frame f. ok(): still wanted? flat: show finished pictures only (playback, export)
+  CT.sync = async (f, ok, flat) => {
+    let moved = false;
+    for (const F of CT.all()) {
+      const c = A.celAt(F, f);
+      if (flat) {
+        if (F._playCel === c && F._playOn) continue;
+        const raw = c && c.rect ? await A.rawOf(c) : null;
+        if (!ok()) return false;
+        if (!F._play) F._play = take(); else G.clear(F._play);
+        if (raw) G.write(F._play, c.rect, raw);
+        F._playB = raw ? { ...c.rect } : null; F._playCel = c; F._playOn = true;
+        moved = moved || true;
+        continue;
+      }
+      if (c === F.animLoaded && F.animInit && !F._playOn) continue;
+      const bytes = new Map();
+      if (c && c !== F.animLoaded && c.node.cold) for (const L of CT.leavesOf(c.node)) {
+        const px = L.cel && L.cel.rect ? await A.rawOf(L.cel) : null, mask = L.cmask ? await CT.maskBytes(L.cmask) : null;
+        if (!ok()) return false;
+        bytes.set(L, { px, mask });
+      }
+      swap(F, c, bytes);
+      endPlay(F);
+      moved = 'layers';
+    }
+    return moved;
+  };
+  const swap = (F, c, bytes) => {
+    const d = E.doc, a = E.activeNode();
+    // was the selected layer in this animation? (null: its frame has just left the timeline)
+    const mine = !a || (a === F ? F.auto : CT.trackOf(a) === F);
+    if (a && a !== F && CT.trackOf(a) === F) CT.remember(a);
+    if (c !== F.animLoaded) { cool(F); warm(F, c, bytes); }
+    F.animInit = true;
+    if (mine) {
+      const node = shown(F), still = node && E.layer(d.activeId);
+      if (!(still && CT.frameOf(still) === node)) {
+        const L = node && match(F, node);
+        d.activeId = L ? L.id : F.id; F.auto = !L; d.editMask = false;
+      }
+    }
+  };
+
+  /* ================= drawing ================= */
+  // may this layer be changed right now? (layers outside animation folders: always)
+  CT.canEdit = (L) => {
+    const F = CT.trackOf(L); if (!F) return true;
+    if (A.playing) { A.stop(); return false; }
+    return !A.busy && F.animLoaded === A.celAt(F, now()) && !F._playOn && !!L.tex;
+  };
+  // about to draw while the animation itself (or a frame's folder) is selected: use its working layer, and start a frame when there is none here
+  CT.ready = (F) => {
+    if (A.playing) { A.stop(); return false; }
+    if (A.busy) return false;
+    const f = now();
+    let c = A.celAt(F, f);
+    if (!c) {
+      if (F.animLoaded || !F.animInit) return false;
+      c = CT.newCel(F);
+      A.editKeys(F, (keys) => { const k = keys.find((x) => x.f === f); if (k) k.cel = c; else keys.push({ f, cel: c }); A.oneFrame(keys, f); }, 'New frame', false);
+      warm(F, c, null);
+    }
+    if (F.animLoaded !== c) return false;
+    const L = match(F, c.node);
+    if (!L) { U.toast('This frame has no layers. Add one with the + in the Layers panel'); return false; }
+    E.setActive(L.id);
+    return true;
+  };
+
+  /* ================= undo ================= */
+  CT.at = (rec) => {
+    const L = rec.layerId ? E.layer(rec.layerId) : E.activeNode();
+    const F = L && L !== null && CT.trackOf(L);
+    return F && L !== F && F.animLoaded ? { track: F.id, cel: F.animLoaded.id } : null;
+  };
+  CT.show = async (list) => {
+    for (const { track, cel } of list) {
+      const F = E.layer(track);
+      if (!CT.is(F) || (F.animLoaded && F.animLoaded.id === cel)) continue;
+      const k = F.anim.keys.find((x) => x.cel && x.cel.id === cel);
+      if (!k) return false;
+      await A.goto(k.f);
+      if (!F.animLoaded || F.animLoaded.id !== cel) await A.sync();
+      if (!F.animLoaded || F.animLoaded.id !== cel) return false;
+    }
+    return true;
+  };
+
+  /* ================= adding, moving, copying ================= */
+  // new layers go into the frame on screen, never between frames
+  CT.insertPoint = (a) => {
+    if (!CT.is(a)) return a.frame && a.collapsed ? { list: a.children, index: a.children.length } : null;
+    const node = shown(a);
+    return node ? { list: node.children, index: node.children.length } : CT.outside(a);
+  };
+  // a spot above the animation folder that holds the selected layer; null when there is none
+  CT.outside = (n = E.activeNode()) => { const F = n && CT.trackOf(n), f = F && E.find(F.id); return f ? { list: f.list, index: f.index + 1 } : null; };
+  CT.checkMove = (n, list, index) => {
+    if (n.frame) { U.toast('Frames are arranged in the timeline'); return null; }
+    let to = null;
+    const go = (l, up) => { if (l === list) { to = up; return true; } return l.some((x) => E.isFolder(x) && go(x.children, [...up, x])); };
+    go(E.doc.layers, []);
+    if (!to) return { list, index };
+    const F = to.find(CT.is), node = to.find((x) => x.frame);
+    if (F && (CT.is(n) || (n.anim && !E.isFolder(n)) || n.video)) { U.toast('That can’t go inside a frame'); return null; }
+    if (F && E.isFolder(n) && E.leaves(n.children).some((L) => L.anim || L.video)) { U.toast('That can’t go inside a frame'); return null; }
+    if (F && !node) { const s = shown(F); if (!s) { U.toast('There is no frame here yet'); return null; } list = s.children; index = list.length; }
+    if (node && node.cold) { U.toast('Open that frame first'); return null; }
+    const T = F || CT.trackOf(n);
+    return { list, index, at: T && T.animLoaded ? { track: T.id, cel: T.animLoaded.id } : undefined };
+  };
+  const copyList = (list) => list.map((n) => {
+    if (E.isFolder(n)) return E.makeFolder({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, free: n.free, panel: n.panel, children: copyList(n.children) });
+    const L = E.makeLayer({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, clip: n.clip, alphaLock: n.alphaLock, locked: n.locked, reference: n.reference, tag: n.tag, lockColor: n.lockColor, aaMode: n.aaMode, free: n.free, cold: true });
+    for (const k of ['text', 'balloon', 'fx']) if (n[k]) L[k] = JSON.parse(JSON.stringify(n[k]));
+    if (n.role) L.role = n.role; if (n.refOnly) L.refOnly = true;
+    L.rec = E.cloneRec(n.rec); L.maskOn = n.maskOn; L.cmask = n.cmask || null;
+    if (n.cel) { L.cel = A.copyCel(n.cel); L.celV = L.thumbV; }
+    return L;
+  });
+  // src must be stored first
+  CT.copyCel = (src) => {
+    const c = A.copyCel(src);
+    c.node = makeFrame(copyList(src.node.children), { opacity: src.node.opacity, blend: src.node.blend, visible: src.node.visible, tag: src.node.tag, collapsed: src.node.collapsed });
+    c.sig = CT.signature(c.node);
+    return c;
+  };
+  CT.clone = (F) => {
+    CT.store(F);
+    const N = E.makeFolder({ name: F.name + ' copy', visible: F.visible, opacity: F.opacity, blend: F.blend, tag: F.tag, collapsed: F.collapsed }), map = new Map();
+    N.anim = { keys: F.anim.keys.map((k) => { if (k.cel && !map.has(k.cel)) { const c = CT.copyCel(k.cel); c.node.name = k.cel.node.name; c.node.autoName = k.cel.node.autoName; map.set(k.cel, c); } return { f: k.f, cel: k.cel ? map.get(k.cel) : null }; }) };
+    N.animLoaded = null; N.animInit = false; N.auto = true;
+    if (F.work) N.work = F.work.slice(); if (F.role) N.role = F.role;
+    CT.rebuild([N]);
+    return N;
+  };
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — layout paper for animation canvases: title, no., scene, cut and time above the camera frame.
+   It is printed on the page, not part of the art: tools and exports ignore it unless you ask for it. */
+'use strict';
+(function (HZ) {
+  const { U, E, G } = HZ;
+  const el = U.el;
+  const LP = {};
+  HZ.LP = LP;
+  const INK = [0.2, 0.44, 0.74];                           // the blue pencil of printed layout sheets
+  const FIELDS = [['title', 'Title'], ['no', 'No.'], ['scene', 'Scene'], ['cut', 'Cut']];
+
+  // the camera frame for a canvas: 1920 × 1080 when there is room around it, else as large as leaves a margin
+  LP.frameFor = (w, h) => {
+    const k = Math.min(1, w * 0.8 / 1920, h * 0.7 / 1080);
+    return { w: Math.max(8, Math.round(1920 * k / 2) * 2), h: Math.max(8, Math.round(1080 * k / 2) * 2) };
+  };
+  LP.clean = (s, w, h) => {
+    if (!s || typeof s !== 'object') return null;
+    const f = LP.frameFor(w, h), n = (v, max, def) => (v >= 8 ? Math.min(max, Math.round(v)) : def), t = (v) => String(v ?? '').slice(0, 60);
+    return { on: s.on !== false, w: n(+s.w, w, f.w), h: n(+s.h, h, f.h), title: t(s.title), no: t(s.no), scene: t(s.scene), cut: t(s.cut) };
+  };
+  LP.has = () => !!(E.doc && E.doc.sheet);
+  LP.rect = (d = E.doc) => (d && d.sheet ? { x: Math.round((d.w - d.sheet.w) / 2), y: Math.round((d.h - d.sheet.h) / 2), w: d.sheet.w, h: d.sheet.h } : null);
+  // seconds + frames, the way cuts are timed
+  LP.time = (d = E.doc) => { const a = d.anim; return `${Math.floor(a.length / a.fps)} + ${a.length % a.fps}`; };
+
+  /* ================= printing ================= */
+  // draws the paper into a 2d context at k output pixels per canvas pixel; style: any solid color
+  LP.paint = (x, d, k, style = '#fff') => {
+    const s = d.sheet, r = LP.rect(d), u = Math.min(d.w / 3840, d.h / 2160);
+    x.save(); x.scale(k, k);
+    x.strokeStyle = x.fillStyle = style;
+    const min = 1 / k, line = (w) => { x.lineWidth = Math.max(min, w * u); };
+    const box = (a, b, w, h) => x.strokeRect(a, b, w, h);
+    const seg = (a, b, c, e) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, e); x.stroke(); };
+    const font = (px, w = 700) => { x.font = `${w} ${px}px Manrope, Arial, sans-serif`; };
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    // camera frame
+    x.globalAlpha = 1; line(6); box(r.x, r.y, r.w, r.h);
+    // corner and middle marks reaching out of the frame
+    line(3); const m = 44 * u, g = 12 * u;
+    for (const [a, sx] of [[r.x, -1], [r.x + r.w, 1]]) for (const [b, sy] of [[r.y, -1], [r.y + r.h, 1]]) { seg(a + sx * g, b, a + sx * (g + m), b); seg(a, b + sy * g, a, b + sy * (g + m)); }
+    seg(cx, r.y - g, cx, r.y - g - m); seg(cx, r.y + r.h + g, cx, r.y + r.h + g + m); seg(r.x - g, cy, r.x - g - m, cy); seg(r.x + r.w + g, cy, r.x + r.w + g + m, cy);
+    // safe area and center
+    x.globalAlpha = 0.6; line(2.5); x.setLineDash([22 * u, 14 * u]);
+    box(r.x + r.w * 0.05, r.y + r.h * 0.05, r.w * 0.9, r.h * 0.9);
+    x.setLineDash([]); seg(cx - 34 * u, cy, cx + 34 * u, cy); seg(cx, cy - 34 * u, cx, cy + 34 * u);
+    // size of the frame, under its right corner
+    if (d.h - r.y - r.h > 60 * u) { x.globalAlpha = 0.9; font(30 * u, 600); x.textAlign = 'right'; x.textBaseline = 'top'; x.fillText(`${r.w} × ${r.h}`, r.x + r.w - 6 * u, r.y + r.h + 20 * u); }
+    // header: as wide as fits, above the frame
+    const top = r.y, hh = 132 * u;
+    if (top >= hh + 90 * u) {
+      const w = Math.min(d.w * 0.92, Math.max(r.w, 1920 * u) * 1.18), hx = (d.w - w) / 2, hy = Math.max(top - hh - 96 * u, (top - hh) * 0.62);
+      x.globalAlpha = 1; line(4); box(hx, hy, w, hh);
+      const cols = [['TITLE', s.title, 0.4], ['NO.', s.no, 0.11], ['SCENE', s.scene, 0.14], ['CUT', s.cut, 0.14], ['TIME', LP.time(d), 0.21]];
+      let at = hx;
+      for (const [lab, val, part] of cols) {
+        const cw = w * part;
+        if (at > hx) seg(at, hy, at, hy + hh);
+        x.textAlign = 'left'; x.textBaseline = 'top'; font(28 * u, 700); x.globalAlpha = 0.9; x.fillText(lab, at + 14 * u, hy + 12 * u);
+        x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle';
+        const t = String(val || ''); let px = 68 * u; font(px, 700);
+        const room = cw - 32 * u, tw = x.measureText(t).width; if (tw > room) { px = Math.max(16 * u, px * room / tw); font(px, 700); }
+        x.fillText(t, at + cw / 2, hy + hh * 0.62, room);
+        at += cw;
+      }
+      // peg holes: a round one between two slots
+      if (hy > 150 * u) {
+        const py = hy * 0.44, slot = (a, w2, h2) => { x.beginPath(); x.roundRect(a - w2 / 2, py - h2 / 2, w2, h2, h2 / 2); x.stroke(); };
+        x.globalAlpha = 0.8; line(3.5); slot(d.w / 2, 58 * u, 58 * u); slot(d.w / 2 - 620 * u, 170 * u, 46 * u); slot(d.w / 2 + 620 * u, 170 * u, 46 * u);
+      }
+    }
+    x.restore();
+  };
+  // coverage of the ink, one byte per pixel
+  LP.bytes = (w, h, d = E.doc, area = null) => {
+    const a = area || { x: 0, y: 0, w: d.w, h: d.h }, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }), k = w / a.w;
+    x.translate(-a.x * k, -a.y * k); LP.paint(x, d, k);
+    const px = x.getImageData(0, 0, w, h).data, out = new Uint8Array(w * h);
+    for (let i = 0, j = 3; i < out.length; i++, j += 4) out[i] = px[j];
+    c.width = 0;
+    return out;
+  };
+  // ink onto straight-alpha RGBA pixels (exports with the paper on)
+  LP.print = (data, w, h) => {
+    const key = w + 'x' + h + keyOf(); if (!LP._pr || LP._pr.key !== key) LP._pr = { key, m: LP.bytes(w, h) };
+    const m = LP._pr.m;
+    for (let i = 0, j = 0; i < m.length; i++, j += 4) {
+      const k = m[i] / 255; if (!k) continue;
+      const a = data[j + 3] / 255, na = a + k * (1 - a);
+      for (let c = 0; c < 3; c++) { const v = data[j + c] / 255, over = v * INK[c]; data[j + c] = Math.round(255 * ((v * (1 - k) + over * k) * a + INK[c] * k * (1 - a)) / na); }
+      data[j + 3] = Math.round(na * 255);
+    }
+    return data;
+  };
+
+  /* ================= on screen ================= */
+  let tex = null, key = '', timer = 0;
+  const keyOf = () => { const d = E.doc; return JSON.stringify([d.sheet, d.w, d.h, LP.time(d)]); };
+  LP.free = () => { G.destroy(tex); tex = null; key = ''; LP._pr = null; clearTimeout(timer); timer = 0; };
+  const build = () => {
+    timer = 0;
+    const d = E.doc; if (!d || !d.sheet || !d.sheet.on) return;
+    key = keyOf();
+    if (!tex) tex = G.createTarget(d.w, d.h, 0, 0, 'r8', 'linear');
+    G.write(tex, { x: 0, y: 0, w: d.w, h: d.h }, LP.bytes(d.w, d.h));
+    E.requestRender();
+  };
+  E.frameHooks.push(() => {
+    const d = E.doc; if (!d || !d.sheet || !d.sheet.on || HZ.A.playing) return;
+    if (!tex) build(); else if (!timer && key !== keyOf()) timer = setTimeout(build, 60);
+  });
+  LP.uniforms = () => {
+    const d = E.doc, on = d.sheet && d.sheet.on && tex;
+    if (!on) return { u_sheetOn: 0, u_sheet: E.sel.tex.tex, u_sheetInk: INK };
+    const p = E.paperGL(), dark = p[3] && p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 < 0.4;
+    return { u_sheetOn: dark ? 2 : 1, u_sheet: tex.tex, u_sheetInk: dark ? [0.35, 0.6, 0.9] : INK };
+  };
+  LP.init = () => { for (const ev of ['timeline', 'anim-settings']) E.on(ev, () => { if (LP.has()) E.requestRender(); }); };
+
+  /* ================= changing it ================= */
+  LP.set = (next, label = 'Layout paper') => {
+    const d = E.doc, before = d.sheet, after = next ? LP.clean(next, d.w, d.h) : null;
+    const apply = (v) => { d.sheet = v; if (!v || !v.on) { G.destroy(tex); tex = null; } d.dirtySave = true; E.requestRender(); E.emit('timeline'); };
+    apply(after);
+    E.push({ kind: 'fn', label, bytes: 64, at: null, undo: () => apply(before), redo: () => apply(after) });
+  };
+  LP.toggle = () => { const s = E.doc.sheet; if (!s) { LP.dialog(); return; } LP.set({ ...s, on: !s.on }, s.on ? 'Hide layout paper' : 'Show layout paper'); };
+  LP.dialog = () => {
+    const d = E.doc, s = d.sheet ? { ...d.sheet } : { ...LP.clean({}, d.w, d.h) };
+    const wrap = el('div', { class: 'modal-wrap' }), card = el('div', { class: 'modal lp-dialog' });
+    const close = () => { wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 200); };
+    const input = (k, label, attrs = {}) => { const i = el('input', { type: 'text', value: String(s[k]), maxlength: '60', autocomplete: 'off', 'data-f': k, ...attrs }); return el('label', { class: 'field' }, el('span', { text: label }), i); };
+    const num = (k, label, max) => input(k, label, { type: 'number', min: 8, max, inputmode: 'numeric' });
+    const show = el('input', { type: 'checkbox' }); show.checked = s.on;
+    const save = () => {
+      for (const i of U.$$('input[data-f]', card)) s[i.dataset.f] = i.value.trim();
+      s.w = +s.w; s.h = +s.h; s.on = show.checked;
+      if (JSON.stringify(LP.clean(s, d.w, d.h)) !== JSON.stringify(d.sheet || null)) LP.set(s);
+      close();
+    };
+    card.append(el('h3', { text: 'Layout paper' }),
+      el('div', { class: 'lp-grid' }, ...FIELDS.map(([k, l]) => input(k, l))),
+      el('p', { text: `Time is filled in for you: ${LP.time()} (seconds + frames) at ${d.anim.fps} fps.` }),
+      el('div', { class: 'lp-grid two' }, num('w', 'Frame width', d.w), num('h', 'Frame height', d.h)),
+      el('label', { class: 'check' }, show, el('span', { text: 'Show on the canvas' })),
+      el('div', { class: 'modal-row' }, el('button', { type: 'button', class: 'btn ghost', text: 'Cancel', onclick: close }), el('button', { type: 'button', class: 'btn primary', text: 'Save', onclick: save })));
+    card.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') save(); if (e.key === 'Escape') close(); });
+    wrap.addEventListener('pointerdown', (e) => { if (e.target === wrap) close(); });
+    wrap.append(card); document.body.append(wrap);
+    requestAnimationFrame(() => { wrap.classList.add('in'); const f = card.querySelector('input'); f.focus({ preventScroll: true }); f.select(); });
+  };
 })(window.HZ);
 
 </script>
@@ -5764,6 +6440,8 @@ void main(){
   const layerOK = (quiet) => {
     if (HZ.A && HZ.A.playing) { HZ.A.stop(); return false; }
     let n = E.activeNode();
+    // an animation folder (or the folder of the frame on screen) is selected: draw on its working layer, starting a frame if this one is blank
+    if (n && !quiet && (HZ.CT.is(n) || n.frame) && E.effectivelyVisible(n)) { if (!HZ.CT.ready(HZ.CT.trackOf(n))) return false; n = E.activeNode(); }
     // drawing on a panel means drawing in it: on its top layer, or on a new one when it is still empty
     if (n && n.panel && !quiet && E.effectivelyVisible(n)) { const L = HZ.PN.paper(n); if (L && E.doc.activeId !== L.id) E.setActive(L.id); n = E.activeNode(); }
     if (n && E.isFolder(n)) { if (!quiet) U.toast('That’s a folder — pick a layer inside it to draw'); return false; }
@@ -6024,20 +6702,32 @@ void main(){
   };
 
   /* ================= Bucket ================= */
+  const pour = (pt, contiguous) => {
+    const d = E.doc, o = S.fill, res = T.flood(T.sampleData(o.sample), d.w, d.h, pt.x, pt.y, o.tol * 2.55, contiguous);
+    if (!res) return;
+    let b = res.bounds;
+    if (o.expand > 0) b = T.dilate(res.mask, d.w, d.h, b, o.expand);
+    T.fillWithMask(res.mask, b, 'Fill', o.opacity, o.aa);
+  };
+  // a color dropped on the canvas: fill the shape under it, with the Fill tool's settings. The main color stays as it was
+  T.fillAt = (pt, color) => {
+    if (E.strokeState || E.floating || !layerOK()) return;
+    ED().busy(true);
+    setTimeout(() => {
+      const was = S.color;
+      try { S.color = color; pour(pt, true); S.pushRecent(color); } finally { S.color = was; ED().busy(false); }
+      ED().updateColor();
+    }, 16);
+  };
   T.fill = {
     id: 'fill', name: 'Fill', key: 'g', cursor: 'cross',
     down(pt) {
       if (!layerOK()) return false;
-      const d = E.doc, o = S.fill;
+      const o = S.fill;
       ED().busy(true);
       setTimeout(() => {
         try {
-          const data = T.sampleData(o.sample);
-          const res = T.flood(data, d.w, d.h, pt.x, pt.y, o.tol * 2.55, o.contiguous);
-          if (!res) return;
-          let b = res.bounds;
-          if (o.expand > 0) b = T.dilate(res.mask, d.w, d.h, b, o.expand);
-          T.fillWithMask(res.mask, b, 'Fill', o.opacity, o.aa);
+          pour(pt, o.contiguous);
           S.pushRecent(S.color);
         } finally { ED().busy(false); }
       }, 16);
@@ -8262,54 +8952,63 @@ void main(){
   const anim = () => A().on(), L = () => E.active(), N = () => E.activeNode();
   const tool = (id, name, keys) => ['tool.' + id, name, keys, () => ED().setTool(id)];
   const prop = (k) => () => { const x = N(); if (x) E.setLayerProps(x, { [k]: !x[k] }); };
+  // names stay short; what a command does is written under them
+  const ABOUT = {
+    'tool.last': 'Go back to the tool you used before', 'color.swap': 'Trade the main color with the sub color', aa: 'Smooth or pixel edges for the tool in use', rulers: 'Turn snapping to rulers on or off',
+    clear: 'Empty the layer, or just the selected area', fillall: 'Fill the layer or selection with the main color', saveinc: 'Keep this version and go on in a new one',
+    'layer.group': 'Put the layer in a new folder', 'layer.clip': 'Show the layer only where the one below has paint', 'layer.alpha': 'Paint only where there is paint already', 'layer.hide': 'Show it again with the same key', 'layer.edges': 'As drawn, smooth or pixel',
+    fit: 'Show the whole canvas', 'zoom.100': 'One canvas pixel on one screen pixel', play: 'Play or stop the animation', 'draw.next': 'Jump to where the drawing changes', 'draw.prev': 'Jump back to where the drawing changed',
+    'draw.new': 'New drawing on this frame, or on the next one when this frame is taken', 'draw.dup': 'Copy this drawing to the next frame', blank: 'Open an empty frame here and push the rest along', 'blank.all': 'The same on every row of the timeline',
+    'hold.more': 'Extend exposure: hold this drawing one more frame', 'hold.less': 'Reduce exposure: hold this drawing one frame less', onion: 'See the frames before and after this one',
+  };
   const GROUPS = [
     ['Tools', [
       tool('brush', 'Brush', ['B']), tool('eraser', 'Eraser', ['E']), tool('blend', 'Blend', ['N']), tool('liquify', 'Liquify', ['L']),
       tool('fill', 'Fill', ['G']), tool('gradient', 'Gradient', ['Shift+G']), tool('shape', 'Line & Shape', ['U']), tool('text', 'Text', ['T']), tool('panel', 'Panel', ['K']), tool('balloon', 'Balloon', ['Q']), tool('ruler', 'Ruler', ['R']),
       tool('select', 'Selection', ['M']), tool('wand', 'Magic wand', ['W']), tool('transform', 'Transform', ['V', 'Ctrl+T']), tool('picker', 'Eyedropper', ['I']), tool('hand', 'Hand', ['H']),
-      ['tool.last', 'Back to the previous tool', [], () => ED().setTool(S.prevTool)],
+      ['tool.last', 'Previous tool', [], () => ED().setTool(S.prevTool)],
     ]],
     ['Brush and color', [
       ['size.down', 'Smaller brush', ['['], () => ED().setSize(ED().sizeValue() / 1.15), { rep: 1 }],
       ['size.up', 'Bigger brush', [']'], () => ED().setSize(ED().sizeValue() * 1.15 + 0.5), { rep: 1 }],
       ['op.down', 'Lower opacity', [], () => { ED().setOpacity(ED().opacityValue() - 0.05); ED().updateRail(); }, { rep: 1 }],
       ['op.up', 'Higher opacity', [], () => { ED().setOpacity(ED().opacityValue() + 0.05); ED().updateRail(); }, { rep: 1 }],
-      ['color.swap', 'Swap main and sub color', ['X'], () => ED().swapColors()],
-      ['aa', 'Anti-aliasing on/off for the current tool', ['A'], () => ED().toggleAA()],
-      ['rulers', 'Rulers on/off', ['Shift+R'], () => HZ.RL.toggle()],
+      ['color.swap', 'Swap colors', ['X'], () => ED().swapColors()],
+      ['aa', 'Anti-aliasing', ['A'], () => ED().toggleAA()],
+      ['rulers', 'Rulers', ['Shift+R'], () => HZ.RL.toggle()],
     ]],
     ['Edit', [
       ['undo', 'Undo', ['Ctrl+Z'], () => ED().undo(), { rep: 1 }], ['redo', 'Redo', ['Ctrl+Shift+Z', 'Ctrl+Y'], () => ED().redo(), { rep: 1 }],
       ['cut', 'Cut', ['Ctrl+X'], () => ED().selAction('cut')], ['copy', 'Copy', ['Ctrl+C'], () => ED().copy()],
-      ['clear', 'Clear layer or selection', ['Delete', 'Backspace'], () => ED().clearLayers()], ['fillall', 'Fill layer or selection with main color', [], () => ED().fillAll()],
+      ['clear', 'Clear', ['Delete', 'Backspace'], () => ED().clearLayers()], ['fillall', 'Fill all', [], () => ED().fillAll()],
       ['sel.all', 'Select all', ['Ctrl+A'], () => E.selectAll()], ['sel.none', 'Deselect', ['Ctrl+D'], () => E.deselect()], ['sel.inv', 'Invert selection', ['Ctrl+Shift+I'], () => E.invertSel()],
       ['save', 'Save now', ['Ctrl+S'], () => ED().saveNow(true)], ['saveinc', 'Save increment', ['Ctrl+Alt+S'], () => ED().saveIncrement()],
     ]],
     ['Layers', [
       ['layer.new', 'New layer', ['Ctrl+Shift+N'], () => E.addLayer()], ['folder.new', 'New folder', [], () => E.addFolder()],
       ['layer.dup', 'Duplicate layer', ['Ctrl+J'], () => L() && E.duplicateLayer(L())], ['layer.merge', 'Merge down', ['Ctrl+E'], () => L() && E.mergeDown(L())],
-      ['layer.del', 'Delete layer', [], () => { const x = N(); if (x) E.deleteNode(x); }], ['layer.group', 'Put the layer in a folder', ['Ctrl+G'], () => { const x = N(); if (x) E.groupNode(x); }],
+      ['layer.del', 'Delete layer', [], () => { const x = N(); if (x) E.deleteNode(x); }], ['layer.group', 'Group', ['Ctrl+G'], () => { const x = N(); if (x) E.groupNode(x); }],
       ['layer.clip', 'Clip to layer below', ['Ctrl+Alt+G'], () => ED().layerAction('clip')], ['layer.alpha', 'Lock transparency', [], () => { const x = L(); if (x) E.setLayerProps(x, { alphaLock: !x.alphaLock }); }],
-      ['layer.lock', 'Lock layer', [], prop('locked')], ['layer.hide', 'Show or hide layer', [], prop('visible')],
-      ['layer.up', 'Move layer up', ['Ctrl+]'], () => ED().moveLayer(N(), 'up'), { rep: 1 }], ['layer.down', 'Move layer down', ['Ctrl+['], () => ED().moveLayer(N(), 'down'), { rep: 1 }],
-      ['layer.top', 'Move layer to the top', ['Ctrl+Shift+]'], () => ED().moveLayer(N(), 'top')], ['layer.bottom', 'Move layer to the bottom', ['Ctrl+Shift+['], () => ED().moveLayer(N(), 'bottom')],
-      ['layer.edges', 'Switch edges: as drawn, smooth, pixel', ['Shift+A'], () => { const n = N(); if (!n) return; const order = ['drawn', 'on', 'off'], l0 = E.isFolder(n) ? E.leaves(n.children)[0] : n; HZ.R.setMode([n], order[(order.indexOf(E.aaMode(l0)) + 1) % 3]); }],
+      ['layer.lock', 'Lock layer', [], prop('locked')], ['layer.hide', 'Hide layer', [], prop('visible')],
+      ['layer.up', 'Layer up', ['Ctrl+]'], () => ED().moveLayer(N(), 'up'), { rep: 1 }], ['layer.down', 'Layer down', ['Ctrl+['], () => ED().moveLayer(N(), 'down'), { rep: 1 }],
+      ['layer.top', 'Layer to top', ['Ctrl+Shift+]'], () => ED().moveLayer(N(), 'top')], ['layer.bottom', 'Layer to bottom', ['Ctrl+Shift+['], () => ED().moveLayer(N(), 'bottom')],
+      ['layer.edges', 'Switch edges', ['Shift+A'], () => { const n = N(); if (!n) return; const order = ['drawn', 'on', 'off'], l0 = E.isFolder(n) ? E.leaves(n.children)[0] : n; HZ.R.setMode([n], order[(order.indexOf(E.aaMode(l0)) + 1) % 3]); }],
     ]],
     ['View', [
       ['zoom.in', 'Zoom in', ['Ctrl++'], () => ED().zoomTo(E.view.zoom * 1.25), { rep: 1 }], ['zoom.out', 'Zoom out', ['Ctrl+-'], () => ED().zoomTo(E.view.zoom / 1.25), { rep: 1 }],
-      ['fit', 'Fit canvas to screen', ['Ctrl+0'], () => E.fit()], ['zoom.100', 'Actual pixels', ['Ctrl+1'], () => ED().zoomTo(1)],
+      ['fit', 'Fit', ['Ctrl+0'], () => E.fit()], ['zoom.100', 'Actual pixels', ['Ctrl+1'], () => ED().zoomTo(1)],
       ['flip', 'Mirror view', ['F'], () => ED().toggleFlip()], ['rot.left', 'Rotate view left', [','], () => ED().rotateBy(-15), { rep: 1 }], ['rot.right', 'Rotate view right', ['.'], () => ED().rotateBy(15), { rep: 1 }],
       ['rot.reset', 'Reset rotation', [], () => { E.view.rot = 0; E.requestRender(); ED().overlayDirty(); }],
       ['page.next', 'Next comic page', ['PageDown'], () => HZ.CM.step(1), { when: () => HZ.CM.on() }], ['page.prev', 'Previous comic page', ['PageUp'], () => HZ.CM.step(-1), { when: () => HZ.CM.on() }],
     ]],
     ['Animation', [
-      ['play', 'Play / stop', ['P'], () => A().play()],
+      ['play', 'Play', ['P'], () => A().play()],
       ['frame.next', 'Next frame', ['ArrowRight'], () => A().next(), { rep: 1 }], ['frame.prev', 'Previous frame', ['ArrowLeft'], () => A().prev(), { rep: 1 }],
-      ['draw.next', 'Next drawing on this layer', ['Alt+ArrowRight'], () => A().jumpDrawing(1), { rep: 1 }], ['draw.prev', 'Previous drawing on this layer', ['Alt+ArrowLeft'], () => A().jumpDrawing(-1), { rep: 1 }],
-      ['draw.new', 'New drawing on this frame', ['C'], () => A().addDrawing()], ['draw.dup', 'Duplicate drawing to the next frame', ['Shift+D'], () => A().duplicateDrawing()],
-      ['blank', 'Insert blank cell on this layer', ['Shift+J'], () => A().insertBlankCell(false)], ['blank.all', 'Insert blank cell on all layers', ['Ctrl+Shift+J'], () => A().insertBlankCell(true)],
-      ['hold.more', 'Extend the exposure of this drawing', ['+'], () => A().holdMore(false), { rep: 1 }], ['hold.less', 'Reduce the exposure of this drawing', ['-'], () => A().removeFrame(false), { rep: 1 }],
-      ['onion', 'Onion skin on/off', ['O'], () => { const o = E.doc.anim.onion; o.on = !o.on; A().updateOnion(); HZ.TL.render(); U.toast('Onion skin ' + (o.on ? 'on' : 'off')); }],
+      ['draw.next', 'Next drawing', ['Alt+ArrowRight'], () => A().jumpDrawing(1), { rep: 1 }], ['draw.prev', 'Previous drawing', ['Alt+ArrowLeft'], () => A().jumpDrawing(-1), { rep: 1 }],
+      ['draw.new', 'New frame', ['C'], () => A().addDrawing()], ['draw.dup', 'Duplicate frame', ['Shift+D'], () => A().duplicateDrawing()],
+      ['blank', 'Insert blank', ['Shift+J'], () => A().insertBlankCell(false)], ['blank.all', 'Insert blank, all rows', ['Ctrl+Shift+J'], () => A().insertBlankCell(true)],
+      ['hold.more', 'Longer', ['+'], () => A().holdMore(false), { rep: 1 }], ['hold.less', 'Shorter', ['-'], () => A().removeFrame(false), { rep: 1 }],
+      ['onion', 'Onion skin', ['O'], () => { const o = E.doc.anim.onion; o.on = !o.on; A().updateOnion(); HZ.TL.render(); U.toast('Onion skin ' + (o.on ? 'on' : 'off')); }],
     ].map((c) => { c[4] = { ...(c[4] || {}), when: anim }; return c; })],
   ];
   // held down rather than pressed: these stay as they are
@@ -8318,7 +9017,7 @@ void main(){
   let built = null;
   const base = () => {
     if (!built) {
-      built = GROUPS.map(([g, cs]) => [g, cs.map(([id, name, keys, run, o]) => ({ id, name, keys, run, ...(o || {}) }))]);
+      built = GROUPS.map(([g, cs]) => [g, cs.map(([id, name, keys, run, o]) => ({ id, name, about: ABOUT[id] || '', keys, run, ...(o || {}) }))]);
       const FL = HZ.FL;
       const f = [{ id: 'filter.repeat', name: 'Repeat last filter', keys: ['Ctrl+F'], run: () => FL.repeat() }];
       for (const id of [...FL.groups().adjust, ...FL.groups().filter.flatMap(([, ids]) => ids)]) f.push({ id: 'filter.' + id, name: FL.DEFS[id].name, keys: FL.DEFS[id].key ? [FL.DEFS[id].key] : [], run: () => FL.run(id) });
@@ -8432,11 +9131,11 @@ void main(){
     const draw = (flash) => {
       list.textContent = ''; const q = find.value.trim().toLowerCase();
       for (const [g, cs] of K.groups()) {
-        const rows = cs.filter((c) => !q || c.name.toLowerCase().includes(q) || g.toLowerCase().includes(q) || K.keys(c).some((k) => K.show(k).toLowerCase() === q || (q.length > 1 && K.show(k).toLowerCase().includes(q))));
+        const rows = cs.filter((c) => !q || c.name.toLowerCase().includes(q) || (c.about || '').toLowerCase().includes(q) || g.toLowerCase().includes(q) || K.keys(c).some((k) => K.show(k).toLowerCase() === q || (q.length > 1 && K.show(k).toLowerCase().includes(q))));
         if (!rows.length) continue;
         list.append(el('h3', { text: g }));
         for (const c of rows) {
-          const keys = el('div', { class: 'ks-keys' }), row = el('div', { class: 'ks-row' + (c.id === flash ? ' new' : ''), 'data-c': c.id }, el('span', { text: c.name }), keys);
+          const keys = el('div', { class: 'ks-keys' }), row = el('div', { class: 'ks-row' + (c.id === flash ? ' new' : ''), 'data-c': c.id }, el('span', { class: 'ks-n' }, el('b', { text: c.name }), c.about ? el('small', { text: c.about }) : ''), keys);
           for (const k of K.keys(c)) keys.append(el('button', { type: 'button', class: 'ks-key', text: K.show(k), title: 'Change this key', onclick: () => listen(row, c, k) }));
           if (mine()[c.id]) keys.append(el('button', { type: 'button', class: 'ks-re', text: 'Reset', title: 'Back to the original keys', onclick: () => { K.reset(c.id); draw(); } }));
           keys.append(el('button', { type: 'button', class: 'ks-add', text: '+', title: 'Add a key', 'aria-label': 'Add a key for ' + c.name, onclick: () => listen(row, c, null) }));
@@ -8806,17 +9505,25 @@ void main(){
     const files = [];
     const cels = new Map();
     if (A && E.doc.anim) for (const c of await A.prepareSave()) cels.set(c.id, c);
-    const leaves = E.leaves();
+    const CT = HZ.CT, cuts = CT.all();
+    const total = Math.max(1, E.leaves().length + cuts.reduce((s, F) => s + F.children.length * 7, 0));
     let done = 0;
-    const node = async (n) => {
+    // inF: inside a frame of an animation folder. Those layers are saved from their stored bytes, on screen or not
+    const node = async (n, inF = false) => {
       if (E.isFolder(n)) {
         const kids = [];
-        for (const c of n.children) kids.push(await node(c));
-        return { type: 'folder', id: n.id, name: n.name, visible: n.visible, opacity: n.opacity, blend: E.BLENDS[n.blend] || 'normal', collapsed: n.collapsed, tag: n.tag, ...(n.free ? { free: true } : {}), ...(n.panel ? { panel: JSON.parse(JSON.stringify(n.panel)) } : {}), children: kids };
+        for (const c of n.children) kids.push(await node(c, inF || !!n.anim));
+        return { type: 'folder', id: n.id, name: n.name, visible: n.visible, opacity: n.opacity, blend: E.BLENDS[n.blend] || 'normal', collapsed: n.collapsed, tag: n.tag, ...(n.free ? { free: true } : {}), ...(n.panel ? { panel: JSON.parse(JSON.stringify(n.panel)) } : {}),
+          ...(n.anim ? { anim: { keys: n.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? k.cel.id : null })) }, role: n.role || null, work: n.work || null } : {}),
+          ...(n.frame ? { frame: true, autoName: n.autoName !== false } : {}), children: kids };
       }
       const L = n;
       const key = L.thumbV + ':' + (L.mask ? 1 : 0) + ':' + (L.anim ? 'a' : 'p');
-      if (!L._pack || L._pack.key !== key) {
+      if (inF) {
+        const m = L.cmask;
+        if (m && !m.pack) { const q = await packPx(await CT.maskBytes(m), d.w, d.h, 1); m.pack = q.rect ? { rect: q.rect, enc: q.enc, bytes: q.bytes } : { empty: true }; }
+        L._pack = { key: null, px: null, mask: m ? m.pack : null };
+      } else if (!L._pack || L._pack.key !== key) {
         const pack = { key, px: null, mask: null };
         if (!L.anim && !L.video) {
           // only read the area that can hold pixels
@@ -8853,9 +9560,10 @@ void main(){
         entry.mask = pk.mask.rect ? { file: `layers/${L.id}.mask.bin`, rect: pk.mask.rect, enc: pk.mask.enc } : { empty: true };
         if (pk.mask.rect) files.push({ name: entry.mask.file, data: pk.mask.bytes });
       }
+      if (inF && L.cel && L.cel.rect) entry.cel = L.cel.id;
       if (L.anim) entry.anim = { keys: L.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? k.cel.id : null })) };
-      progress(++done / leaves.length);
-      await U.sleep(0);
+      progress(Math.min(1, ++done / total));
+      if (!inF || done % 24 === 0) await U.sleep(0);
       return entry;
     };
     const layers = [];
@@ -8878,7 +9586,7 @@ void main(){
     }
     const manifest = {
       app: 'HorizonZ', format: 2, by: 'RadiantWave',
-      doc: { id: d.id, name: d.name, w: d.w, h: d.h, bg: d.bg, dpi: d.dpi, created: d.created, modified: d.modified, activeId: d.activeId, comic: d.comic || null, rulers: d.rulers || null, anim: d.anim ? { ...d.anim, onion: { ...d.anim.onion } } : null },
+      doc: { id: d.id, name: d.name, w: d.w, h: d.h, bg: d.bg, dpi: d.dpi, created: d.created, modified: d.modified, activeId: d.activeId, comic: d.comic || null, rulers: d.rulers || null, sheet: d.sheet || null, anim: d.anim ? { ...d.anim, onion: { ...d.anim.onion } } : null },
       layers, cels: celList,
     };
     progress(1);
@@ -8921,13 +9629,22 @@ void main(){
       }
       celMap.set(ce.id, c);
     }
-    const build = async (le) => {
+    const build = async (le, inF = false) => {
       if (le.type === 'folder') {
         const F = E.makeFolder({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), collapsed: le.collapsed, tag: le.tag, free: le.free, panel: HZ.PN.clean(le.panel) });
-        for (const c of le.children || []) F.children.push(await build(c));
+        for (const c of le.children || []) F.children.push(await build(c, inF || !!le.anim));
+        if (le.frame) Object.assign(F, { frame: true, cold: true, autoName: le.autoName !== false });
+        if (le.anim) {
+          // the frames were saved in the order their drawings first appear
+          const keys = le.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? celMap.get(k.cel) || null : null })), nodes = F.children.slice();
+          for (const k of keys) if (k.cel && !k.cel.node) { k.cel.node = nodes.shift() || null; if (k.cel.node) k.cel.sig = HZ.CT.signature(k.cel.node); }
+          F.anim = { keys: keys.map((k) => (k.cel && !k.cel.node ? { f: k.f, cel: null } : k)) }; F.animLoaded = null; F.animInit = false; F.auto = true;
+          if (le.role) F.role = le.role; if (Array.isArray(le.work)) F.work = le.work;
+          HZ.CT.rebuild([F]);
+        }
         return F;
       }
-      const L = E.makeLayer({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), clip: le.clip, alphaLock: le.alphaLock, locked: le.locked, reference: le.reference, tag: le.tag ?? null, lockColor: le.lockColor || null, aaMode: le.aa || 'drawn' });
+      const L = E.makeLayer({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), clip: le.clip, alphaLock: le.alphaLock, locked: le.locked, reference: le.reference, tag: le.tag ?? null, lockColor: le.lockColor || null, aaMode: le.aa || 'drawn', cold: inF });
       if (le.role) L.role = le.role;
       if (le.refOnly) L.refOnly = true;
       if (le.video && le.video.asset) L.video = { asset: le.video.asset, name: le.video.name || 'Video', start: le.video.start || 0, x: 0, y: 0 };
@@ -8940,6 +9657,18 @@ void main(){
       if (le.text && typeof le.text.content === 'string') { L.text = le.text; L.textAutoName = !!le.textAutoName; L.rec = null; }
       if (le.free) L.free = true;
       if (le.balloon) { const b = HZ.BN.clean(le.balloon); if (b) { L.balloon = b; L.textAutoName = !!le.textAutoName; L.rec = null; } }
+      if (inF) {
+        L.free = !!le.free; L.cel = (le.cel && celMap.get(le.cel)) || A.newCel(); L.celV = L.thumbV;
+        if (le.mask) {
+          const raw = new Uint8Array(d.w * d.h).fill(255);
+          if (le.mask.rect) {
+            const file = await get(le.mask.file), b = le.mask.enc === 'deflate' ? await ST.inflate(file) : file, r = le.mask.rect;
+            raw.fill(255); for (let y = 0; y < r.h; y++) raw.set(b.subarray(y * r.w, (y + 1) * r.w), (r.y + y) * d.w + r.x);
+          }
+          L.cmask = { raw: null, z: await ST.deflate(raw) }; if (!L.cmask.z) L.cmask.raw = raw;
+        }
+        return L;
+      }
       // remember the stored bytes so an unchanged layer is not re-written on the next save
       const pack = { key: null, px: null, mask: null };
       if (le.px && le.px.rect) {
@@ -8968,10 +9697,10 @@ void main(){
       return L;
     };
     for (const le of manifest.layers) d.layers.push(await build(le));
-    if (!E.leaves().length) d.layers.push(E.makeLayer({ name: 'Layer 1' }));
+    if (!E.leaves().length && !HZ.CT.any()) d.layers.push(E.makeLayer({ name: 'Layer 1' }));
     // format 1 stored the active layer by index
     const legacy = m.active !== undefined ? d.layers[m.active] : null;
-    d.activeId = (E.layer(m.activeId) || legacy || E.leaves()[E.leaves().length - 1]).id;
+    d.activeId = (E.layer(m.activeId) || legacy || E.leaves()[E.leaves().length - 1] || d.layers[d.layers.length - 1]).id;
     if (A) await A.sync();
     d.dirtySave = false;
     return d;
@@ -11788,7 +12517,8 @@ void main(){
     ED.updateColor(); ED.renderLayers(); ED.updateUndo(); ED.updateSelbar();
     ED.setSaveState(doc.dirtySave ? 'unsaved' : 'saved');
     ED.renderQuick();
-    if (HZ.TL) HZ.TL.attach();
+    // the timeline takes its share of the window first, then the page is fitted to what is left
+    if (HZ.TL) { HZ.TL.attach(); if (HZ.A.on()) { E.resize(); resizeOverlay(); E.fit(); } }
     HZ.K.relabel();
     HZ.CM.attach();
     E.markDirty(null);
@@ -12217,6 +12947,7 @@ void main(){
       if (ST.downloads) {
         const ex = [
           { label: 'PNG image', icon: 'i-image', fn: () => ED.exportPNG() },
+          ...(HZ.LP.has() ? [{ label: 'PNG, camera frame', icon: 'i-image', fn: () => ED.exportArea('frame') }, { label: 'PNG with layout paper', icon: 'i-sheet', fn: () => ED.exportArea('paper') }] : []),
           { label: 'Photoshop (.psd)', icon: 'i-layers', fn: () => HZ.IO.exportPSD() },
           { label: 'OpenRaster (.ora) — Krita, GIMP, MyPaint', icon: 'i-layers', fn: () => HZ.IO.exportORA() },
         ];
@@ -12281,7 +13012,9 @@ void main(){
       item('Workspace settings…', () => ED.showSettings('workspace'), { icon: 'i-gear' });
     } else if (name === 'view') {
       const an = E.doc.anim;
-      item(an.enabled ? 'Hide animation timeline' : 'Show animation timeline', () => HZ.TL.toggle(), { icon: 'i-film' });
+      item(an.enabled ? 'Hide timeline' : 'Show timeline', () => HZ.TL.toggle(), { icon: 'i-film' });
+      if (HZ.LP.has()) item(E.doc.sheet.on ? 'Hide layout paper' : 'Show layout paper', () => HZ.LP.toggle(), { icon: 'i-sheet' });
+      if (an.enabled) item('Layout paper…', () => HZ.LP.dialog(), { icon: 'i-sheet' });
       if (HZ.CM.on()) item(S.settings.pageGuides === false ? 'Show page guides' : 'Hide page guides', () => HZ.CM.toggleGuides(), { icon: 'i-grid' });
       item('Fit canvas to screen', () => E.fit(), { icon: 'i-fit', key: 'Ctrl+0' });
       item('Actual pixels (100%)', () => ED.zoomTo(1), { key: 'Ctrl+1' });
@@ -12415,18 +13148,18 @@ void main(){
   /* ================= layers panel ================= */
   // right-click menu for a layer (PC); on iPad the same marks are in the layer properties
   ED.layerMenu = (n, x, y) => {
-    const folder = E.isFolder(n);
+    const folder = E.isFolder(n), CT = HZ.CT;
     const items = [{ label: 'Rename…', icon: 'i-text', run: () => ED.renameLayer(n) }, { label: 'Duplicate', icon: 'i-dup', run: () => E.duplicateNode(n) }];
     if (!folder) items.push({ label: 'Merge down', icon: 'i-merge', key: 'Ctrl+E', run: () => E.mergeDown(n) });
-    items.push({ label: folder ? 'Delete folder' : 'Delete layer', icon: 'i-trash', danger: true, run: () => E.deleteNode(n) }, '-');
+    items.push({ label: n.frame ? 'Delete frame' : CT.is(n) ? 'Delete animation' : folder ? 'Delete folder' : 'Delete layer', icon: 'i-trash', danger: true, run: () => E.deleteNode(n) }, '-');
     if (n.balloon) items.push({ label: 'Edit words', icon: 'i-balloon', run: () => ED.editBalloon(n) });
     if (HZ.PN.inPanel(n)) items.push({ label: n.free ? 'Keep inside the panel' : 'Break out of the panel', icon: 'i-panel', run: () => HZ.PN.toggleFree(n) });
     if (!folder) items.push({ label: 'Layer style…', icon: 'i-fx', run: () => HZ.FX.openDialog(n) });
     if (!folder && HZ.MAT) items.push({ label: 'Add to Materials', icon: 'i-materials', run: () => HZ.MAT.addLayer(n) });
     if (!folder) items.push('-');
-    items.push({ label: 'Move up', key: 'Ctrl+]', icon: 'i-up', run: () => ED.moveLayer(n, 'up') }, { label: 'Move down', key: 'Ctrl+[', icon: 'i-down', run: () => ED.moveLayer(n, 'down') },
+    if (n.frame) items.pop(); else items.push({ label: 'Move up', key: 'Ctrl+]', icon: 'i-up', run: () => ED.moveLayer(n, 'up') }, { label: 'Move down', key: 'Ctrl+[', icon: 'i-down', run: () => ED.moveLayer(n, 'down') },
       { label: 'Move to top', icon: 'i-up', run: () => ED.moveLayer(n, 'top') }, { label: 'Move to bottom', icon: 'i-down', run: () => ED.moveLayer(n, 'bottom') });
-    if (!folder) items.push('-', ...HZ.TL.roleMenuItems(n));
+    if (!folder || CT.is(n)) items.push('-', ...HZ.TL.roleMenuItems(n));
     HZ.TL.menu({ left: x, top: y, bottom: y + 4 }, items);
   };
   // move a layer or folder one step up/down in the stack, or to the top/bottom of its folder
@@ -12434,7 +13167,7 @@ void main(){
     if (!n) return;
     const f = E.find(n.id); if (!f) return;
     const { list, index, parent } = f;
-    const out = parent ? E.find(parent.id) : null;
+    const out = parent && !parent.frame ? E.find(parent.id) : null;
     if (how === 'up') {
       if (index < list.length - 1) E.moveNode(n, list, index + 2);
       else if (out) E.moveNode(n, out.list, out.index + 1);   // leave the folder, above it
@@ -12465,17 +13198,17 @@ void main(){
 
   ED.thumbCache = new Map();
   const thumbFor = (L, which) => {
-    const key = L.id + ':' + which;
+    const key = L.id + ':' + which, tint = which === 'tex' ? L.lockColor || '' : '';
     let c = ED.thumbCache.get(key);
     if (!c) { c = { canvas: el('canvas'), v: -1 }; ED.thumbCache.set(key, c); }
     const src = which === 'mask' ? L.mask : L.tex;
-    if (src && c.v !== L.thumbV) {
+    if (src && (c.v !== L.thumbV || c.tint !== tint)) {
       const t = E.thumbPixels(src, 100);
       if (which === 'mask') for (let i = 0; i < t.data.length; i += 4) { t.data[i + 1] = t.data[i + 2] = t.data[i]; t.data[i + 3] = 255; }
       else if (L.lockColor) { const c3 = U.hexToRgb(L.lockColor); for (let i = 0; i < t.data.length; i += 4) { t.data[i] = c3.r; t.data[i + 1] = c3.g; t.data[i + 2] = c3.b; } }
       c.canvas.width = t.w; c.canvas.height = t.h;
       c.canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.data.buffer), t.w, t.h), 0, 0);
-      c.v = L.thumbV;
+      c.v = L.thumbV; c.tint = tint;
     }
     return c.canvas;
   };
@@ -12484,13 +13217,13 @@ void main(){
   // the rows as shown: top of the stack first, folder contents under their folder
   const visualRows = () => {
     const out = [];
-    const walk = (list, depth, parent) => {
+    const walk = (list, depth, parent, inF = false) => {
       const groups = E.clipGroups(list);
       const based = new Set(groups.map((g) => g.base));
       for (let i = list.length - 1; i >= 0; i--) {
         const n = list[i];
-        out.push({ node: n, depth, list, index: i, parent, clipped: !E.isFolder(n) && n.clip && !based.has(n) });
-        if (E.isFolder(n) && !n.collapsed) walk(n.children, depth + 1, n);
+        out.push({ node: n, depth, list, index: i, parent, inF, clipped: !E.isFolder(n) && n.clip && !based.has(n) });
+        if (E.isFolder(n) && !n.collapsed && !E.isCold(n)) walk(n.children, depth + 1, n, inF || !!n.frame);
       }
     };
     walk(E.doc.layers, 0, null);
@@ -12508,7 +13241,7 @@ void main(){
     for (const r of visualRows()) {
       const n = r.node, folder = E.isFolder(n);
       const on = n.id === d.activeId;
-      const row = el('div', { class: 'layer' + (on ? ' on' : '') + (r.clipped ? ' clipped' : '') + (n.visible ? '' : ' hidden-l') + (folder ? ' folder' : ''), 'data-id': n.id });
+      const row = el('div', { class: 'layer' + (on ? ' on' : '') + (r.clipped ? ' clipped' : '') + (n.visible ? '' : ' hidden-l') + (folder ? ' folder' : '') + (n.frame ? ' frame' + (n.cold ? ' cold' : '') : r.inF ? ' inframe' : ''), 'data-id': n.id });
       row.style.marginLeft = (r.depth * 16 + (r.clipped ? 18 : 0)) + 'px';
       if (n.tag !== null && n.tag !== undefined) row.style.setProperty('--tag', ED.TAGS[n.tag]);
       const roleCol = HZ.TL.roleColor(n);
@@ -12518,9 +13251,9 @@ void main(){
       vis.addEventListener('click', (e) => { e.stopPropagation(); n.visible = !n.visible; d.dirtySave = true; E.layersChanged(); });
       row.append(vis);
       if (folder) {
-        const tw = el('button', { type: 'button', class: 'twisty' + (n.collapsed ? '' : ' open'), 'aria-label': n.collapsed ? 'Open folder' : 'Close folder', html: svg('i-down') });
-        tw.addEventListener('click', (e) => { e.stopPropagation(); n.collapsed = !n.collapsed; d.dirtySave = true; ED.renderLayers(); });
-        row.append(tw, el('div', { class: 'lfolder' + (n.panel ? ' lpanel' : ''), html: svg(n.panel ? 'i-panel' : 'i-folder') }));
+        const tw = el('button', { type: 'button', class: 'twisty' + (n.collapsed || E.isCold(n) ? '' : ' open'), 'aria-label': n.collapsed || E.isCold(n) ? 'Open folder' : 'Close folder', html: svg('i-down') });
+        tw.addEventListener('click', (e) => { e.stopPropagation(); if (E.isCold(n)) { n.collapsed = false; E.setActive(n.id); return; } n.collapsed = !n.collapsed; d.dirtySave = true; ED.renderLayers(); });
+        row.append(tw, el('div', { class: 'lfolder' + (n.panel ? ' lpanel' : ''), html: svg(n.panel ? 'i-panel' : n.anim ? 'i-film' : 'i-folder') }));
       } else {
         const th = el('div', { class: 'lthumb' + (on && !d.editMask && n.mask ? ' sel-target' : '') });
         th.append(thumbFor(n, 'tex'));
@@ -12534,15 +13267,17 @@ void main(){
         }
       }
       const info = el('div', { class: 'linfo' });
-      info.append(el('div', { class: 'lname', text: n.name }));
+      info.append(el('div', { class: 'lname', text: n.frame && n.autoName !== false ? 'Frame ' + n.name : n.name }));
       let sub;
       if (folder) { const c = E.leaves(n.children).length; sub = n.panel ? `Panel · ${c ? `${c} layer${c === 1 ? '' : 's'}` : 'empty'}` : `Folder · ${c} layer${c === 1 ? '' : 's'}`; }
+      if (n.anim && folder) { const c = n.children.length; sub = `Animation · ${c} frame${c === 1 ? '' : 's'}`; }
+      else if (folder) { }
       else if (E.isRef(n)) sub = (n.video ? 'Video reference' : 'Reference') + ' · not exported';
       else sub = `${E.BLENDS[n.blend]} · ${Math.round(n.opacity * 100)}%` + (n.anim ? ' · animation' : '') + (n.text ? ' · text' : '') + (on && d.editMask ? ' · mask' : '');
       if (n.balloon) sub = 'Balloon' + (n.opacity < 1 ? ` · ${Math.round(n.opacity * 100)}%` : '') + (n.blend ? ' · ' + E.BLENDS[n.blend] : '');
       if (n.free && HZ.PN.inPanel(n)) sub += ' · breaks out';
       if (folder && n.opacity < 1) sub += ` · ${Math.round(n.opacity * 100)}%`;
-      info.append(el('div', { class: 'lsub', text: sub }));
+      info.append(el('div', { class: 'lsub' + (folder || /^normal · 100%$/.test(sub) ? ' plain' : ''), text: sub }));
       row.append(info);
       const flags = el('div', { class: 'lflags' });
       if (!folder) {
@@ -12565,7 +13300,7 @@ void main(){
       // drag handle: works the same for pen, finger and mouse (no press-and-hold)
       row.append(el('div', { class: 'lgrip', title: 'Drag to move the layer', 'aria-hidden': 'true', html: svg('i-grip') }));
       row.addEventListener('click', () => E.setActive(n.id, false));
-      row.addEventListener('dblclick', (e) => { e.preventDefault(); if (n.text && !n.locked) ED.editText(n); else if (n.balloon && !n.locked) ED.editBalloon(n); else ED.renameLayer(n); });
+      row.addEventListener('dblclick', (e) => { e.preventDefault(); if (n.text && !n.locked) ED.editText(n); else if (n.balloon && !n.locked) ED.editBalloon(n); else if (!E.isCold(n)) ED.renameLayer(n); });
       row.addEventListener('contextmenu', (e) => { e.preventDefault(); E.setActive(n.id, false); ED.layerMenu(n, e.clientX, e.clientY); });
       setupLayerDrag(row, r);
       list.append(row);
@@ -12632,11 +13367,11 @@ void main(){
       b.addEventListener('click', () => { if (cur !== v) HZ.R.setMode([n], v); });
       edges.append(b);
     }
-    more.append(el('div', { class: 'row' }, el('span', { text: 'Edges', title: 'Anti-aliasing for this layer' }), edges));
+    if (!n.anim || !folder) more.append(el('div', { class: 'row' }, el('span', { text: 'Edges', title: 'Anti-aliasing for this layer' }), edges));
     const acts = el('div', { class: 'row wrap' });
     if (HZ.PN.inPanel(n)) { const b = el('button', { type: 'button', class: 'toggle' + (n.free ? ' on' : ''), title: 'Show all of this layer, on top of the panel’s border', html: '<i></i><span>Break out of the panel</span>' }); b.addEventListener('click', () => HZ.PN.toggleFree(n)); more.append(b); }
     if (folder) {
-      acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Ungroup', onclick: () => E.ungroup(n) }));
+      if (!n.anim && !n.frame) acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Ungroup', onclick: () => E.ungroup(n) }));
     } else {
       // color lock
       const lockRow = el('div', { class: 'row' }, el('span', { text: 'Color lock' }));
@@ -12685,7 +13420,7 @@ void main(){
       } else if (n.balloon) {
         acts.append(el('button', { type: 'button', class: 'btn primary sm', text: 'Edit words', onclick: () => ED.editBalloon(n) }));
         acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Turn into pixels', onclick: () => HZ.BN.rasterize(n) }));
-      } else acts.append(animBtn);
+      } else if (!HZ.CT.trackOf(n)) acts.append(animBtn);
       acts.append(el('button', { type: 'button', class: 'btn ghost sm', html: svg('i-folder') + '<span>Put in folder</span>', onclick: () => E.groupNode(n) }));
     }
     more.append(acts);
@@ -12785,8 +13520,8 @@ void main(){
   }
 
   ED.renameLayer = async (L) => {
-    const n = await U.dialog({ title: E.isFolder(L) ? 'Rename folder' : 'Rename layer', input: L.name, ok: 'Rename' });
-    if (n && n.trim()) E.setLayerProps(L, { name: n.trim().slice(0, 60) });
+    const n = await U.dialog({ title: L.frame ? 'Rename frame' : E.isFolder(L) ? 'Rename folder' : 'Rename layer', input: L.name, ok: 'Rename' });
+    if (n && n.trim()) E.setLayerProps(L, { name: n.trim().slice(0, 60), ...(L.frame ? { autoName: false } : {}) });
   };
   ED.renameDoc = async () => {
     if (await HZ.CM.rename()) return;
@@ -12850,6 +13585,7 @@ void main(){
     const add = el('button', { type: 'button', class: 'qc add', title: 'Add the main color to this bar', 'aria-label': 'Add color', html: svg('i-plus') });
     add.addEventListener('click', () => { if (!S.quick.includes(S.color)) { S.quick.push(S.color); S.save(); ED.renderQuick(); } else U.toast('That color is already in the bar'); });
     bar.append(add);
+    bar.classList.toggle('scrolls', bar.scrollWidth > bar.clientWidth + 1);
   };
   const quickMenu = (i, anchor) => {
     U.$$('.menu.q-menu').forEach((m) => m.remove());
@@ -13069,6 +13805,19 @@ void main(){
     });
   };
 
+  // one picture of an animation canvas: just the camera frame, or the whole page with its layout paper
+  ED.exportArea = async (what) => {
+    ED.busy(true);
+    try {
+      await U.nextFrame();
+      HZ.A.area = what === 'frame' ? { rect: HZ.LP.rect() } : { sheet: true };
+      const restore = HZ.IO.hideRefs();
+      let img; try { img = HZ.A.frameRGBA(1); } finally { restore(); HZ.A.area = null; E.markDirty(null); }
+      const blob = await ST.encodePNG(img.data, img.w, img.h, E.doc.dpi);
+      ED.busy(false);
+      await ST.save(ST.safeName(E.doc.name) + (what === 'frame' ? ' frame.png' : ' layout.png'), blob);
+    } catch (e) { ED.busy(false); HZ.A.area = null; console.error(e); U.toast('Export failed: ' + (e.message || e), 'warn'); }
+  };
   ED.exportPNG = async () => {
     ED.busy(true);
     try {
@@ -13443,6 +14192,13 @@ void main(){
     actions: { title: 'Auto actions', icon: 'i-actions', build: (b) => HZ.ACT && HZ.ACT.buildPanel(b) },
   };
   WS.PANELS = PANELS;
+  // fold panel b when it shares a side with panel a
+  WS.makeRoom = (a, b) => {
+    for (const d of Object.values(WS.state().docks)) {
+      const x = d.panels.find((p) => p.id === a), y = d.panels.find((p) => p.id === b);
+      if (x && y && !y.min && d.mode !== 'icons') { y.min = true; S.save(); WS.apply(); E.resize(); E.fit(); }
+    }
+  };
   WS.state = () => {
     if (!S.settings.workspace || !S.settings.workspace.docks) S.settings.workspace = { preset: 'horizonz', ...clone(WS.PRESETS.horizonz.state) };
     return S.settings.workspace;
@@ -15591,7 +16347,7 @@ void main(){
     let L = null;
     // the layer and its sound arrive (and undo) together
     E.batch('Add video reference', () => {
-      L = E.addLayer({ name: '🎞 ' + name });
+      L = E.addLayer({ name: '🎞 ' + name }, HZ.CT.outside());
       if (!L) return;
       L.video = { asset: id, name, start, x: 0, y: 0 };
       L.locked = true;
@@ -16228,7 +16984,7 @@ window.Mp4Muxer = Mp4Muxer;
       const recs = [];
       // a comic panel becomes a group: its fill, the art with the panel's shape as layer masks, its border, and what breaks out
       const pushNode = (n, within = []) => {
-        if (E.isRef(n)) return;                        // references stay out of the artwork
+        if (E.isRef(n) || E.isCold(n)) return;         // references stay out of the artwork; animation folders give the frame on screen
         if (E.isFolder(n)) {
           recs.push({ kind: 'end', name: '</Layer group>' });
           if (n.panel) {
@@ -16547,7 +17303,7 @@ window.Mp4Muxer = Mp4Muxer;
       let n = 0;
       const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       const node = async (L, ind, within = []) => {
-        if (E.isRef(L)) return '';
+        if (E.isRef(L) || E.isCold(L)) return '';
         const vis = L.visible ? 'visible' : 'hidden', op = TO_ORA[E.BLENDS[L.blend]] || 'svg:src-over';
         if (E.isFolder(L)) {
           let inner = '';
@@ -17273,7 +18029,7 @@ window.Mp4Muxer = Mp4Muxer;
   IO.exportMP4 = async (scale = 1, progress = () => { }, withSound = true) => {
     if (!IO.canMP4()) throw new Error('This browser can’t make MP4 videos. Chrome, Edge, Opera and Safari 16.4+ can.');
     const d = E.doc, s = d.anim, fps = s.fps;
-    const w = Math.max(2, Math.round(d.w * scale / 2) * 2), h = Math.max(2, Math.round(d.h * scale / 2) * 2);
+    const size = HZ.A.outSize(scale), w = Math.max(2, Math.round(size.w / 2) * 2), h = Math.max(2, Math.round(size.h / 2) * 2);
     const cfg = await pickAvc(w, h, fps);
     if (!cfg) throw new Error('This browser has no H.264 video encoder');
     const seconds = s.length / fps;
@@ -17344,7 +18100,7 @@ window.Mp4Muxer = Mp4Muxer;
     const safe = (n) => (n || 'Layer').replace(/[^A-Za-z0-9 _-]+/g, '_').trim().slice(0, 40) || 'Layer';
     const used = new Set();
     const uniq = (n) => { let k = safe(n), i = 2; while (used.has(k)) k = safe(n) + '_' + i++; used.add(k); return k; };
-    const anims = HZ.A.layers().filter((L) => !E.isRef(L)), stills = E.leaves().filter((L) => !L.anim && !E.isRef(L) && L.bounds);
+    const anims = HZ.A.layers().filter((L) => !E.isRef(L)), stills = E.leaves().filter((L) => !L.anim && !E.isRef(L) && L.bounds && !HZ.CT.trackOf(L));
     const names = new Map([...anims, ...stills].map((L) => [L, uniq(L.name)]));
     const full = { x: 0, y: 0, w: d.w, h: d.h };
     const png = async (L) => {
@@ -17352,16 +18108,21 @@ window.Mp4Muxer = Mp4Muxer;
       for (let i = 0; i < px.length; i += 4) { const a = px[i + 3]; st[i + 3] = a; if (a) { st[i] = px[i] * 255 / a; st[i + 1] = px[i + 1] * 255 / a; st[i + 2] = px[i + 2] * 255 / a; } }
       return new Uint8Array(await (await ST.encodePNG(st, d.w, d.h)).arrayBuffer());
     };
+    // an animation folder becomes one sequence per group (Line art, Shadow, Flats)
+    const cuts = HZ.CT.all().filter((F) => E.effectivelyVisible(F)), seqs = [];
+    for (const F of cuts) for (const node of F.children) for (const g of node.children) if (!seqs.some((q) => q.F === F && q.name === g.name)) seqs.push({ F, name: g.name, folder: uniq(cuts.length > 1 ? `${F.name} ${g.name}` : g.name) });
+    const groupPNG = async (nodes) => { const t = G.createTarget(d.w, d.h); try { E.composeNodes(nodes, t, full, (n) => !E.isRef(n)); return await png({ tex: t }); } finally { G.destroy(t); } };
     for (const L of stills) files.push({ name: `${base}/${names.get(L)}/${names.get(L)}.png`, data: await png(L) });
-    if (anims.length) {
+    if (anims.length || seqs.length) {
       await HZ.A.eachFrame(1, async (f) => {
         for (const L of anims) files.push({ name: `${base}/${names.get(L)}/${names.get(L)}-${String(f + 1).padStart(digits, '0')}.png`, data: await png(L) });
-      }, (p) => progress(p * 0.9));
+        for (const q of seqs) { const node = HZ.CT.shown(q.F); files.push({ name: `${base}/${q.folder}/${q.folder}-${String(f + 1).padStart(digits, '0')}.png`, data: await groupPNG(node ? node.children.filter((g) => g.name === q.name) : []) }); }
+      }, (p) => progress(p * 0.9), { layers: true });
     }
     files.push({ name: `${base}/${base} (current frame).psd`, data: await IO.writePSD() });
     const order = E.leaves().filter((L) => names.has(L)).reverse().map((L) => `  ${names.get(L)}${L.anim ? ` (${s.length} frames)` : ''}${L.visible ? '' : ' (hidden)'} — opacity ${Math.round(L.opacity * 100)}%, ${E.BLENDS[L.blend]}`).join('\n');
     files.push({ name: `${base}/README.txt`, data: new TextEncoder().encode(
-      `HorizonZ export for Toon Boom Harmony\n\nCanvas: ${d.w} x ${d.h} px, ${s.fps} fps, ${s.length} frames\n\nIn Harmony: File > Import > Images…, pick all the PNGs in one layer's folder, and choose\n"Import as a sequence" (one drawing per frame). Repeat for each folder.\nOr use File > Import > Images… on the PSD to get every layer of the current frame.\n\nLayers, top to bottom:\n${order}\n`) });
+      `HorizonZ export for Toon Boom Harmony\n\nCanvas: ${d.w} x ${d.h} px, ${s.fps} fps, ${s.length} frames\n\nIn Harmony: File > Import > Images…, pick all the PNGs in one layer's folder, and choose\n"Import as a sequence" (one drawing per frame). Repeat for each folder.\nOr use File > Import > Images… on the PSD to get every layer of the current frame.\n\nLayers, top to bottom:\n${[...seqs.map((q) => `  ${q.folder} (${s.length} frames)`).reverse(), order].filter(Boolean).join('\n')}\n`) });
     progress(1);
     return ST.zip(files);
   };
@@ -18049,8 +18810,9 @@ window.Mp4Muxer = Mp4Muxer;
   };
 
   /* ---------- header ---------- */
-  const hb = (icon, title, fn, id) => {
-    const b = el('button', { type: 'button', class: 'icon-btn', title, 'aria-label': title, html: svg(icon) });
+  // a short name, and what it does on a second line
+  const hb = (icon, name, fn, id, about) => {
+    const b = el('button', { type: 'button', class: 'icon-btn', title: name + (about ? '\n' + about : ''), 'aria-label': name.replace(/\s*\(.*\)$/, ''), html: svg(icon) });
     if (id) b.id = id;
     b.addEventListener('click', fn);
     return b;
@@ -18059,8 +18821,8 @@ window.Mp4Muxer = Mp4Muxer;
     const h = $('#tl-head');
     h.textContent = '';
     const g1 = el('div', { class: 'tl-g' },
-      hb('i-play', 'Play / stop (P)', () => A.play(), 'tl-play'),
-      hb('i-loop', 'Loop playback', () => { const s = E.doc.anim; s.loop = !s.loop; E.doc.dirtySave = true; TL.render(); U.toast(s.loop ? 'Loop on' : 'Loop off'); }, 'tl-loop'),
+      hb('i-play', 'Play (P)', () => A.play(), 'tl-play'),
+      hb('i-loop', 'Loop', () => { const s = E.doc.anim; s.loop = !s.loop; E.doc.dirtySave = true; TL.render(); U.toast(s.loop ? 'Loop on' : 'Loop off'); }, 'tl-loop', 'Start over when playback reaches the end'),
       hb('i-prevf', 'Previous frame (←)', () => A.prev()),
       el('button', { type: 'button', class: 'tl-frame', id: 'tl-frame', title: 'Go to frame', onclick: gotoDialog }),
       hb('i-nextf', 'Next frame (→)', () => A.next()),
@@ -18069,7 +18831,7 @@ window.Mp4Muxer = Mp4Muxer;
     for (const v of [6, 8, 10, 12, 15, 24, 25, 30, 60]) fps.append(el('option', { value: v, text: v + ' fps' }));
     fps.addEventListener('change', () => { E.doc.anim.fps = +fps.value; E.doc.dirtySave = true; if (HZ.MD) HZ.MD.fpsChanged(); });
     const g2 = el('div', { class: 'tl-g' },
-      hb('i-onion', 'Onion skin on/off (O)', () => { const o = E.doc.anim.onion; o.on = !o.on; E.doc.dirtySave = true; A.updateOnion(); TL.render(); }, 'tl-onion'),
+      hb('i-onion', 'Onion skin (O)', () => { const o = E.doc.anim.onion; o.on = !o.on; E.doc.dirtySave = true; A.updateOnion(); TL.render(); }, 'tl-onion', 'See the frames before and after this one'),
       hb('i-down', 'Onion skin settings', (e) => onionPop(e.currentTarget), 'tl-onion-set'),
       fps,
     );
@@ -18077,11 +18839,11 @@ window.Mp4Muxer = Mp4Muxer;
     const zr = el('input', { type: 'range', class: 'tl-zr', id: 'tl-zr', min: 0, max: 1000, step: 1, 'aria-label': 'Timeline zoom', title: 'Timeline zoom (Ctrl + scroll)' });
     zr.addEventListener('input', () => TL.zoomTo(cwFromSlider(+zr.value)));
     const gz = el('div', { class: 'tl-g tl-zoom' },
-      hb('i-zoomout', 'Zoom the timeline out', () => TL.zoomTo(CW / 1.4)),
+      hb('i-zoomout', 'Zoom out', () => TL.zoomTo(CW / 1.4)),
       zr,
-      hb('i-zoomin', 'Zoom the timeline in', () => TL.zoomTo(CW * 1.4)),
-      hb('i-actual', 'Normal frame size', () => TL.zoomTo(BASE_CW), 'tl-z1'),
-      hb('i-fit', 'Show the whole animation', () => TL.fit(), 'tl-zfit'),
+      hb('i-zoomin', 'Zoom in', () => TL.zoomTo(CW * 1.4)),
+      hb('i-actual', 'Normal size', () => TL.zoomTo(BASE_CW), 'tl-z1', 'Frames at their usual width'),
+      hb('i-fit', 'Fit', () => TL.fit(), 'tl-zfit', 'Show the whole animation'),
     );
     // sound monitor: on/off and volume (doesn't change the tracks themselves)
     const vol = el('input', { type: 'range', class: 'tl-vol', id: 'tl-vol', min: 0, max: 100, step: 1, 'aria-label': 'Volume', title: 'Volume' });
@@ -18091,20 +18853,21 @@ window.Mp4Muxer = Mp4Muxer;
       vol,
     );
     const g3 = el('div', { class: 'tl-g' },
-      hb('i-newframe', 'New drawing on this frame (C)', () => A.addDrawing()),
-      hb('i-dup', 'Duplicate drawing to the next frame (Shift+D)', () => A.duplicateDrawing()),
-      hb('i-insertcell', 'Insert blank cell — opens an empty frame here and pushes the rest along (Shift+J · all layers: Ctrl+Shift+J)', () => A.insertBlankCell(false)),
-      hb('i-blank', 'Blank frame — ends the drawing before it', () => A.blankFrame()),
-      hb('i-holdplus', 'Extend exposure: hold this drawing one more frame (+)', () => A.holdMore(false)),
-      hb('i-holdminus', 'Reduce exposure: hold this drawing one frame less (−)', () => A.removeFrame(false)),
-      hb('i-trash', 'Delete the drawing that starts here', () => A.clearKey()),
+      hb('i-newframe', 'New frame (C)', () => A.addDrawing(), 'tl-new', 'New drawing on this frame, or on the next one when this frame is taken'),
+      hb('i-dup', 'Duplicate (Shift+D)', () => A.duplicateDrawing(), 'tl-dup', 'Copy this drawing to the next frame'),
+      hb('i-insertcell', 'Insert blank (Shift+J)', () => A.insertBlankCell(false), 'tl-ins', 'Open an empty frame here and push the rest along'),
+      hb('i-blank', 'Blank', () => A.blankFrame(), 'tl-blank', 'Empty from this frame on: ends the drawing before it'),
+      hb('i-holdplus', 'Longer (+)', () => A.holdMore(false), 'tl-hold', 'Extend exposure: hold this drawing one more frame'),
+      hb('i-holdminus', 'Shorter (−)', () => A.removeFrame(false), 'tl-unhold', 'Reduce exposure: hold this drawing one frame less'),
+      hb('i-trash', 'Delete', () => A.clearKey(), 'tl-del', 'Remove the drawing that starts on this frame'),
     );
-    const len = el('button', { type: 'button', class: 'tl-len', id: 'tl-len', title: 'Animation length', onclick: lengthDialog });
+    const len = el('button', { type: 'button', class: 'tl-len', id: 'tl-len', title: 'Length', onclick: lengthDialog });
     const g4 = el('div', { class: 'tl-g' },
+      el('button', { type: 'button', class: 'tl-cut', id: 'tl-cut', title: 'Layout paper\nTitle, no., scene, cut and time', onclick: () => HZ.LP.dialog() }),
       len,
-      hb('i-plus', 'New animation layer', () => { A.newAnimLayer(); }),
-      hb('i-more', 'More timeline actions', (e) => moreMenu(e.currentTarget)),
-      hb('i-down', 'Collapse timeline', () => { collapsed = !collapsed; $('#tl').classList.toggle('collapsed', collapsed); TL.render(); }, 'tl-collapse'),
+      hb('i-plus', 'New animation', (e) => addMenu(e.currentTarget), 'tl-add', 'A folder of layers for every frame, or a single layer'),
+      hb('i-more', 'More', (e) => moreMenu(e.currentTarget)),
+      hb('i-down', 'Collapse', () => { collapsed = !collapsed; $('#tl').classList.toggle('collapsed', collapsed); TL.render(); }, 'tl-collapse'),
     );
     h.append(g1, el('div', { class: 'opt-sep' }), g2, el('div', { class: 'opt-sep' }), g3, el('div', { class: 'tl-fill' }), gz, gs, g4);
   }
@@ -18137,7 +18900,7 @@ window.Mp4Muxer = Mp4Muxer;
     let close;
     for (const it of items) {
       if (it === '-') { box.append(el('hr')); continue; }
-      const b = el('button', { type: 'button', class: it.danger ? 'danger' : '', html: (it.icon ? svg(it.icon) : '') + `<span>${U.esc(it.label)}</span>` + (HZ.K.text(it.key) ? `<kbd>${U.esc(HZ.K.text(it.key))}</kbd>` : ''), onclick: () => { close(); it.run(); } });
+      const b = el('button', { type: 'button', class: it.danger ? 'danger' : '', html: (it.icon ? svg(it.icon) : '') + `<span>${U.esc(it.label)}${it.about ? `<small>${U.esc(it.about)}</small>` : ''}</span>` + (HZ.K.text(it.key) ? `<kbd>${U.esc(HZ.K.text(it.key))}</kbd>` : ''), onclick: () => { close(); it.run(); } });
       if (it.color) b.style.setProperty('--dot', it.color), b.classList.add('dotted');
       box.append(b);
     }
@@ -18167,20 +18930,28 @@ window.Mp4Muxer = Mp4Muxer;
     h.addEventListener('dblclick', (e) => { e.stopPropagation(); HZ.BARS.reset('row'); });
     return h;
   }
+  function addMenu(anchor) {
+    menuItems(anchor, [
+      { label: 'Animation folder', about: 'Every frame gets its own line art, flats and shadow layers', icon: 'i-folder', run: () => HZ.CT.add() },
+      { label: 'Animation layer', about: 'One layer, one drawing per frame', icon: 'i-film', run: () => A.newAnimLayer() },
+    ]);
+  }
   function moreMenu(anchor) {
     const items = [
-      { label: 'Insert blank cell on all layers (Ctrl+Shift+J)', icon: 'i-insertcell', run: () => A.insertBlankCell(true) },
-      { label: 'Insert a frame for all layers', icon: 'i-holdplus', run: () => A.holdMore(true) },
-      { label: 'Delete this frame for all layers', icon: 'i-holdminus', run: () => A.removeFrame(true) },
+      { label: 'Insert blank', about: 'An empty frame on every row', key: 'Ctrl+Shift+J', icon: 'i-insertcell', run: () => A.insertBlankCell(true) },
+      { label: 'Longer', about: 'One more frame on every row', icon: 'i-holdplus', run: () => A.holdMore(true) },
+      { label: 'Shorter', about: 'Take this frame out of every row', icon: 'i-holdminus', run: () => A.removeFrame(true) },
       '-',
       { label: 'Import video…', icon: 'i-video', run: () => pickFiles('video/*,.mp4,.m4v,.mov,.webm,.mkv', false) },
       { label: 'Import reference…', icon: 'i-eye', run: () => pickFiles('video/*,.mp4,.m4v,.mov,.webm,.mkv,image/*', true, (fs) => HZ.MD.importReference(fs)) },
       { label: 'Import sound…', icon: 'i-sound', run: () => pickFiles('audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac', false) },
       { label: 'Import image sequence…', icon: 'i-image', run: () => pickFiles('image/*', true, (fs) => HZ.MD.importImageSequence(fs)) },
-      { label: (E.doc.anim.scrubAudio === false ? 'Turn on' : 'Turn off') + ' sound while stepping frames', icon: 'i-scrub', run: () => HZ.MD.toggleScrub() },
+      { label: (E.doc.anim.scrubAudio === false ? 'Turn on' : 'Turn off') + ' step sound', about: 'Hear the sound while stepping through frames', icon: 'i-scrub', run: () => HZ.MD.toggleScrub() },
       '-',
-      { label: 'Set length…', icon: 'i-film', run: lengthDialog },
+      { label: 'Length…', icon: 'i-film', run: lengthDialog },
+      { label: 'Layout paper…', icon: 'i-sheet', run: () => HZ.LP.dialog() },
     ];
+    if (HZ.LP.has()) items.push({ label: E.doc.sheet.on ? 'Hide layout paper' : 'Show layout paper', icon: E.doc.sheet.on ? 'i-eyeoff' : 'i-eye', run: () => HZ.LP.toggle() });
     if (ST.downloads) items.push({ label: 'Export animation…', icon: 'i-download', run: TL.exportDialog });
     items.push('-', { label: 'Hide timeline', icon: 'i-x', run: () => TL.toggle(false) });
     menuItems(anchor, items);
@@ -18219,7 +18990,10 @@ window.Mp4Muxer = Mp4Muxer;
   TL.exportDialog = () => {
     const wrapEl = el('div', { class: 'modal-wrap' });
     const card = el('div', { class: 'modal' });
-    let fmt = HZ.IO && HZ.IO.canMP4() ? 'mp4' : 'gif', scale = E.doc.w * E.doc.h > 2.2e6 ? 0.5 : 1, withSound = true;
+    const frame = HZ.LP.rect();
+    let area = frame ? 'frame' : 'all', withSound = true;
+    let fmt = HZ.IO && HZ.IO.canMP4() ? 'mp4' : 'gif', scale = frame ? 1 : E.doc.w * E.doc.h > 2.2e6 ? 0.5 : 1;
+    const setArea = () => { A.area = area === 'frame' ? { rect: frame } : area === 'paper' ? { sheet: true } : null; };
     const segs = (items, get, set) => {
       const s = el('div', { class: 'seg' });
       const sync = () => U.$$('button', s).forEach((b) => b.classList.toggle('on', b.dataset.v === String(get())));
@@ -18232,7 +19006,7 @@ window.Mp4Muxer = Mp4Muxer;
     const soundRow = el('div', { class: 'field' }, el('span', { text: 'Sound' }), segs([['1', 'Include'], ['0', 'Leave out']], () => (withSound ? '1' : '0'), (v) => { withSound = v === '1'; }));
     const info = () => {
       const s = E.doc.anim;
-      const w = Math.round(E.doc.w * scale), h = Math.round(E.doc.h * scale);
+      setArea(); const { w, h } = A.outSize(+scale); A.area = null;
       note.textContent = `${s.length} frames at ${s.fps} fps (${(s.length / s.fps).toFixed(1)} s) · ${w} × ${h}` + (fmt === 'gif' ? ' · GIFs use up to 256 colors' : fmt === 'mp4' ? ' · H.264 video' + (hasSound ? (withSound ? ' with your sound tracks' : ', no sound') : '') : ' · one PNG per frame, in a zip');
       soundRow.hidden = !(fmt === 'mp4' && hasSound);
     };
@@ -18242,16 +19016,18 @@ window.Mp4Muxer = Mp4Muxer;
       go.disabled = true;
       const prog = (p) => { go.textContent = `Exporting… ${Math.round(p * 100)}%`; };
       try {
+        setArea();
         const blob = fmt === 'gif' ? await A.exportGIF(+scale, prog) : fmt === 'mp4' ? await HZ.IO.exportMP4(+scale, prog, withSound) : await A.exportPNGs(+scale, prog);
         close();
         if (blob.soundNote) U.toast(blob.soundNote, 'warn');
         await ST.save(ST.safeName(E.doc.name) + (fmt === 'gif' ? '.gif' : fmt === 'mp4' ? '.mp4' : ' frames.zip'), blob);
-      } catch (e) { console.error(e); U.toast('Export failed: ' + (e.message || e), 'warn'); close(); }
+      } catch (e) { console.error(e); U.toast('Export failed: ' + (e.message || e), 'warn'); close(); } finally { A.area = null; }
     });
     card.append(
       el('h3', { text: 'Export animation' }),
       el('div', { class: 'field' }, el('span', { text: 'Format' }), segs([...(HZ.IO && HZ.IO.canMP4() ? [['mp4', 'MP4 video']] : []), ['gif', 'Animated GIF'], ['png', 'PNG frames (.zip)']], () => fmt, (v) => { fmt = v; })),
       soundRow,
+      frame ? el('div', { class: 'field' }, el('span', { text: 'Picture' }), segs([['frame', 'Frame'], ['all', 'Whole canvas'], ['paper', 'Layout paper']], () => area, (v) => { area = v; })) : '',
       el('div', { class: 'field' }, el('span', { text: 'Size' }), segs([['1', '100%'], ['0.5', '50%'], ['0.25', '25%']], () => String(scale), (v) => { scale = +v; })),
       note,
       el('div', { class: 'modal-row' }, el('button', { type: 'button', class: 'btn ghost', text: 'Cancel', onclick: close }), go),
@@ -18279,14 +19055,14 @@ window.Mp4Muxer = Mp4Muxer;
     if (!on) A.stop();
     TL.attach();
     A.updateOnion();
-    if (on && !A.layers().length) U.toast('Select a layer and switch on “Animation layer”, or tap + in the timeline');
+    if (on && !A.tracks().length) U.toast('Tap + in the timeline to add an animation');
   };
 
   /* ---------- drawing ---------- */
   const sndRows = new Map();   // sound -> stable row object
   const visualAnimRows = () => {
     const out = [];
-    const walk = (list) => { for (let i = list.length - 1; i >= 0; i--) { const n = list[i]; if (E.isFolder(n)) walk(n.children); else if (n.anim || n.video) out.push(n); } };
+    const walk = (list) => { for (let i = list.length - 1; i >= 0; i--) { const n = list[i]; if (HZ.CT.is(n)) out.push(n); else if (E.isFolder(n)) walk(n.children); else if (n.anim || n.video) out.push(n); } };
     walk(E.doc.layers);
     for (const s of (HZ.MD ? HZ.MD.sounds() : [])) {
       let r = sndRows.get(s);
@@ -18295,6 +19071,9 @@ window.Mp4Muxer = Mp4Muxer;
     }
     return out;
   };
+  // pick a row: an animation folder selects the layer you were working on, in the frame on screen
+  const choose = (L) => (HZ.CT.is(L) ? HZ.CT.select(L) : E.setActive(L.id));
+  const picked = () => A.track() || E.active();
   const isTrack = (r) => !!(r && (r.video || r.snd));
   const trackItem = (r) => (r.snd ? r.snd : r);
   // key / breakdown / in-between layers get the colors chosen in Settings
@@ -18321,8 +19100,8 @@ window.Mp4Muxer = Mp4Muxer;
   };
   TL.layerMenu = (L, x, y) => {
     const items = [...TL.roleMenuItems(L)];
-    if (L.anim) items.push('-', { label: 'Insert blank cell here', key: 'Shift+J', icon: 'i-insertcell', run: () => { E.setActive(L.id); A.insertBlankCell(false); } });
-    items.push('-', { label: 'Role colors…', icon: 'i-palette', run: () => HZ.ED.showSettings('timeline') });
+    if (L.anim) items.push('-', { label: 'Insert blank', key: 'Shift+J', icon: 'i-insertcell', run: () => { choose(L); A.insertBlankCell(false); } });
+    items.push('-', { label: 'Mark colors…', icon: 'i-palette', run: () => HZ.ED.showSettings('timeline') });
     menuItems({ left: x, top: y, bottom: y + 4 }, items);
   };
   const thumbImg = (c) => {
@@ -18348,7 +19127,7 @@ window.Mp4Muxer = Mp4Muxer;
     // header state
     // only swap the icon when the state changes: replacing it mid-tap made iPad Safari drop the tap
     const pl = $('#tl-play'), want = A.playing ? 'pause' : 'play';
-    if (pl.dataset.s !== want) { pl.dataset.s = want; pl.innerHTML = svg('i-' + want); pl.title = A.playing ? 'Stop (P)' : 'Play (P)'; }
+    if (pl.dataset.s !== want) { pl.dataset.s = want; pl.innerHTML = svg('i-' + want); pl.title = A.playing ? 'Stop (P)' : 'Play (P)'; delete pl.dataset.t0; pl.title = HZ.K.title(pl.title); }
     pl.classList.toggle('on', A.playing);
     $('#tl-loop').classList.toggle('on', s.loop);
     $('#tl-onion').classList.toggle('on', s.onion.on);
@@ -18368,7 +19147,10 @@ window.Mp4Muxer = Mp4Muxer;
     const inner = el('div', { class: 'tl-names-in' });
     inner.style.transform = `translateY(${-sy}px)`;
     inner.append(el('div', { class: 'tl-name-head', text: 'Layers' }));
-    const act = E.active();
+    const act = picked();
+    const cut = $('#tl-cut'), sh = E.doc.sheet;
+    cut.hidden = !sh;
+    if (sh) cut.textContent = [sh.scene && 'S ' + sh.scene, sh.cut && 'C ' + sh.cut].filter(Boolean).join(' · ') || 'Layout';
     for (const L of rows) {
       if (L.snd) {
         const s = L.snd;
@@ -18402,10 +19184,10 @@ window.Mp4Muxer = Mp4Muxer;
       r.addEventListener('pointerup', () => { if (lp && lp !== 'done') clearTimeout(lp); lp = null; });
       r.addEventListener('pointerleave', () => { if (lp && lp !== 'done') clearTimeout(lp); });
       if (!L.visible) r.classList.add('off');
-      r.addEventListener('click', () => E.setActive(L.id));
+      r.addEventListener('click', () => choose(L));
       inner.append(r);
     }
-    if (!rows.length) inner.append(el('div', { class: 'tl-empty-n', text: 'No animation layers' }));
+    if (!rows.length) inner.append(el('div', { class: 'tl-empty-n', text: 'Nothing animated' }));
     // drag the lower edge of any row to make every row taller or shorter
     if (rows.length) U.$$('.tl-name', inner).forEach((r, i) => r.append(rowEdge(i)));
     names.append(inner);
@@ -18479,7 +19261,7 @@ window.Mp4Muxer = Mp4Muxer;
     });
     if (!rows.length) {
       ctx.fillStyle = '#a29db5'; ctx.font = '600 14px Manrope, system-ui, sans-serif';
-      ctx.fillText('Select a layer and switch on “Animation layer” in the Layers panel, or tap + to add one.', 14, RULER + 26);
+      ctx.fillText('Tap + above to add an animation.', 14, RULER + 26);
     }
     ctx.restore();
     // ruler
@@ -18713,7 +19495,7 @@ window.Mp4Muxer = Mp4Muxer;
       if (s0.mode === 'extend') { if (s0.to !== s0.edge.end) A.setExposure(s0.edge.row, s0.edge.k.f, s0.to); TL.render(); return; }
       if (s0.mode || e.type !== 'pointerup') return;
       const c = s0.c;
-      if (c.row && c.row !== E.active() && !c.row.snd) E.setActive(c.row.id);
+      if (c.row && c.row !== picked() && !c.row.snd) choose(c.row);
       if (c.f >= 0) A.goto(c.f);
       // double tap on an empty slot makes a new drawing there
       const now = e.timeStamp;
@@ -18772,24 +19554,160 @@ window.Mp4Muxer = Mp4Muxer;
   async function cellMenu(c, x, y) {
     if (!c.row) return;
     if (isTrack(c.row)) { if (c.row.video) E.setActive(c.row.id); HZ.MD.trackMenu(trackItem(c.row), x, y); return; }
-    if (c.row !== E.active()) E.setActive(c.row.id);
+    if (c.row !== picked()) choose(c.row);
     await A.goto(c.f);
     const k = c.row.anim.keys.find((q) => q.f === c.f);
-    const items = [{ label: 'New drawing here', icon: 'i-newframe', run: () => A.addDrawing(c.f) }];
-    if (A.celAt(c.row, c.f)) items.push({ label: 'Duplicate to next frame', icon: 'i-dup', run: () => A.duplicateDrawing() });
-    items.push({ label: 'Insert blank cell (Shift+J)', icon: 'i-insertcell', run: () => A.insertBlankCell(false) });
-    items.push({ label: 'Blank frame here', icon: 'i-blank', run: () => A.blankFrame(c.f) });
-    items.push({ label: 'Hold one more frame', icon: 'i-holdplus', run: () => A.holdMore(false) });
-    items.push({ label: 'Hold one frame less', icon: 'i-holdminus', run: () => A.removeFrame(false) });
+    const items = [{ label: 'New frame', key: 'C', icon: 'i-newframe', run: () => A.addDrawing(c.f) }];
+    if (A.celAt(c.row, c.f)) items.push({ label: 'Duplicate', key: 'Shift+D', icon: 'i-dup', run: () => A.duplicateDrawing() });
+    items.push({ label: 'Insert blank', key: 'Shift+J', icon: 'i-insertcell', run: () => A.insertBlankCell(false) });
+    items.push({ label: 'Blank', icon: 'i-blank', run: () => A.blankFrame(c.f) });
+    items.push({ label: 'Longer', key: '+', icon: 'i-holdplus', run: () => A.holdMore(false) });
+    items.push({ label: 'Shorter', key: '-', icon: 'i-holdminus', run: () => A.removeFrame(false) });
     if (k) {
-      items.push({ label: 'Move this drawing…', icon: 'i-transform', run: async () => { const v = await U.dialog({ title: 'Move drawing to frame', input: String(c.f + 1), ok: 'Move' }); if (v !== null && +v > 0) A.moveKey(c.row, c.f, +v - 1); } });
-      items.push('-', { label: 'Delete this drawing', icon: 'i-trash', danger: true, run: () => A.clearKey(c.f) });
+      items.push({ label: 'Move…', icon: 'i-transform', run: async () => { const v = await U.dialog({ title: 'Move to frame', input: String(c.f + 1), ok: 'Move' }); if (v !== null && +v > 0) A.moveKey(c.row, c.f, +v - 1); } });
+      items.push('-', { label: 'Delete', icon: 'i-trash', danger: true, run: () => A.clearKey(c.f) });
     }
     items.push('-', ...TL.roleMenuItems(c.row));
     menuItems({ left: x, top: y, bottom: y + 4 }, items);
   }
 
   HZ.TL = TL;
+})(window.HZ);
+
+</script>
+<script>
+/* HorizonZ — pick a color up and drop it: on a layer it locks the layer to that color, on the canvas it fills the shape
+   under the pointer. Sources: swatches, the quick color bar, the main and sub color, mark colors, palettes, the wheel. */
+'use strict';
+(function (HZ) {
+  const { U, E, S } = HZ;
+  const el = U.el, $ = U.$;
+  const CD = {};
+  HZ.CD = CD;
+  const SOURCES = '.qc:not(.add), .cp-sw button:not(.add), .cp-chip, #ed-color, .lockchip, .seg.roles button, .th-c, .mat-sw i, .cp-sv';
+  const FAR = 7;
+  let st = null, ghost = null, over = null, raf = 0, quiet = false;
+  CD.active = () => !!(st && st.on);
+
+  const hexOf = (css) => { const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,/\s]+([\d.]+))?/.exec(css); return m && m[4] !== '0' ? U.rgbToHex(+m[1], +m[2], +m[3]) : null; };
+  const colorOf = (n) => {
+    if (n.id === 'ed-color' || n.matches('.cp-sv')) return S.color;
+    if (n.matches('.th-c')) { const i = n.querySelector('input[type=color]'); return i && i.value; }
+    if (n.matches('.seg.roles button')) { const d = n.querySelector('.rdot'); return d && hexOf(getComputedStyle(d).backgroundColor); }
+    return hexOf(getComputedStyle(n).backgroundColor);
+  };
+
+  const onDown = (e) => {
+    if (st || e.button > 0 || !e.isPrimary || !E.doc || $('#editor').hidden) return;
+    const n = e.target.closest && e.target.closest(SOURCES); if (!n) return;
+    const wheel = n.matches('.cp-sv');
+    if (!wheel && !colorOf(n)) return;
+    st = { id: e.pointerId, src: n, wheel, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', on: false, t: e.timeStamp };
+    if (wheel) {
+      // on the wheel a drag picks colors as always. Pressing a color and pulling it straight out of the panel picks it up
+      st.panel = n.closest('.pop, .wsp') || n.parentElement;
+      const mine = st; setTimeout(() => { mine.pressed = S.color; }, 0);
+    }
+  };
+  const onMove = (e) => {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.on) {
+      const d = Math.hypot(e.clientX - st.x, e.clientY - st.y);
+      if (st.wheel) {
+        const r = st.panel.getBoundingClientRect(), out = e.clientX < r.left - 10 || e.clientX > r.right + 10 || e.clientY < r.top - 10 || e.clientY > r.bottom + 10;
+        if (!out) return;
+        if (e.timeStamp - st.t > 900) { st.t = -1e9; return; }                  // a long drag that ran past the edge is still picking
+        const c = st.pressed || S.color; S.color = c; begin(e.clientX, e.clientY, c); HZ.ED.updateColor();
+      } else {
+        if (d < FAR) return;
+        begin(e.clientX, e.clientY, colorOf(st.src));
+      }
+      if (!st || !st.on) return;
+    }
+    e.preventDefault(); e.stopImmediatePropagation();
+    move(e.clientX, e.clientY);
+  };
+  const begin = (x, y, color) => {
+    if (!color) { st = null; return; }
+    st.on = true; st.color = color.toLowerCase();
+    // the swatch lets go: no long-press menu, no click
+    quiet = true; st.src.dispatchEvent(new PointerEvent(st.wheel ? 'pointerup' : 'pointerleave', { pointerId: st.id, bubbles: false })); quiet = false;
+    ghost = el('div', { class: 'color-ghost' + (st.touch ? ' touch' : ''), 'aria-hidden': 'true' });
+    ghost.style.setProperty('--c', st.color);
+    document.body.append(ghost); document.body.classList.add('color-drag');
+    if (navigator.vibrate) navigator.vibrate(8);
+    move(x, y);
+  };
+  const mark = (row) => {
+    if (over === row) return;
+    if (over) over.classList.remove('color-over');
+    over = row;
+    if (row) { row.style.setProperty('--drop', st.color); row.classList.add('color-over'); }
+    if (ghost) ghost.classList.toggle('hit', !!row);
+  };
+  // the layer list is redrawn now and then, so rows are found again by the layer they stand for
+  const targetAt = (x, y) => {
+    const t = document.elementFromPoint(x, y); if (!t) return {};
+    const row = t.closest('#lp-list .layer[data-id]');
+    if (row) { const n = E.layer(row.dataset.id); return n && !E.isFolder(n) && !n.video ? { row, layer: n } : {}; }
+    return t.closest('.ed-stage') && !t.closest('button, input, .menu') ? { canvas: true } : {};
+  };
+  const move = (x, y) => {
+    st.lx = x; st.ly = y;
+    ghost.style.transform = `translate(${x}px, ${y}px)`;
+    const t = targetAt(x, y);
+    mark(t.row || null);
+    ghost.classList.toggle('fill', !!t.canvas);
+    if (!raf) raf = requestAnimationFrame(scroll);
+  };
+  // resting at the top or bottom edge of a long layer list scrolls it. Only passing over the edge does not
+  const scroll = () => {
+    raf = 0; if (!st || !st.on) return;
+    const list = $('#lp-list'), r = list.getBoundingClientRect(); if (!r.height || st.lx < r.left || st.lx > r.right) return;
+    const d = st.ly < r.top + 26 && st.ly > r.top - 30 ? -7 : st.ly > r.bottom - 26 && st.ly < r.bottom + 30 ? 7 : 0;
+    if (!d) { st.edge = 0; return; }
+    const t = performance.now(); if (!st.edge) st.edge = t;
+    if (t - st.edge > 400) { const was = list.scrollTop; list.scrollTop += d; if (list.scrollTop === was) return; mark(targetAt(st.lx, st.ly).row || null); }
+    raf = requestAnimationFrame(scroll);
+  };
+  const finish = () => {
+    if (over) over.classList.remove('color-over'); over = null;
+    if (ghost) ghost.remove(); ghost = null;
+    document.body.classList.remove('color-drag');
+    cancelAnimationFrame(raf); raf = 0; st = null;
+  };
+  const onUp = (e) => {
+    if (quiet || !st || e.pointerId !== st.id) return;
+    if (!st.on) { st = null; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    const color = st.color, ok = e.type === 'pointerup', t = ok ? targetAt(e.clientX, e.clientY) : {};
+    // the click that follows belongs to the drag, not to the swatch or whatever is under the pointer
+    const eat = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+    window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60);
+    finish();
+    if (t.layer) CD.toLayer(t.layer, color);
+    else if (t.canvas) CD.toCanvas(e.clientX, e.clientY, color);
+  };
+  CD.toLayer = (L, color) => {
+    if (L.lockColor === color) return;
+    E.setLayerProps(L, { lockColor: color });
+    U.toast(`“${L.name}” is locked to ${color.toUpperCase()}`);
+    // a short pulse on the row that took the color
+    const row = $(`#lp-list .layer[data-id="${CSS.escape(L.id)}"]`); if (row) { row.style.setProperty('--drop', color); row.classList.add('color-took'); setTimeout(() => row.classList.remove('color-took'), 500); }
+  };
+  CD.toCanvas = (x, y, color) => {
+    const r = E.canvas.getBoundingClientRect(), p = E.screenToDoc(x - r.left, y - r.top);
+    if (p.x < 0 || p.y < 0 || p.x >= E.doc.w || p.y >= E.doc.h) return;
+    HZ.T.fillAt(p, color);
+  };
+  CD.init = () => {
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('pointermove', onMove, { capture: true, passive: false });
+    window.addEventListener('pointerup', onUp, true);
+    window.addEventListener('pointercancel', onUp, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CD.active()) { e.stopImmediatePropagation(); finish(); } }, true);
+    window.addEventListener('contextmenu', (e) => { if (CD.active()) e.preventDefault(); }, true);
+  };
 })(window.HZ);
 
 </script>
@@ -19454,6 +20372,7 @@ window.Mp4Muxer = Mp4Muxer;
     return [
       { id: 'screen', name: 'Screen size', w: Math.max(sw, sh), h: Math.min(sw, sh), dpi: 132 },
       { id: 'sq', name: 'Square', w: 2048, h: 2048, dpi: 144 },
+      { id: 'anim', name: 'Animation', w: 3840, h: 2160, dpi: 144, anim: true },
       { id: 'hd', name: 'HD 1080p', w: 1920, h: 1080, dpi: 72 },
       { id: '4k', name: '4K UHD', w: 3840, h: 2160, dpi: 72 },
       { id: 'a4', name: 'A4 page', w: 2480, h: 3508, dpi: 300 },
@@ -19499,12 +20418,22 @@ window.Mp4Muxer = Mp4Muxer;
     if (on) useFormat(CM().FORMATS[0]); else { nsSpec = null; nsUnit = 'px'; renderUnits(); setSize(2048, 2048, 144); updateInfo(); }
     renderPresets();
   };
+  // the animation template: a 3840 x 2160 page around a 1920 x 1080 frame. Unticking brings the old size back
+  let before = null, typed = false;                          // typed: a size was entered by hand, so it stays
+  const setAnim = (on, size = true) => {
+    if (on && comic()) setComic(false);
+    $('#ns-anim').checked = on; $('#ns-anim-row').hidden = !on;
+    if (on && size && !typed) { const e = exactWH(); before = { w: e.w, h: e.h, dpi: e.dpi }; setSize(3840, 2160, 144); U.$$('.preset.on').forEach((x) => x.classList.remove('on')); const c = $('#ns-list [data-p=anim]'); if (c) c.classList.add('on'); }
+    else if (!on && before) { setSize(before.w, before.h, before.dpi); before = null; U.$$('.preset.on').forEach((x) => x.classList.remove('on')); }
+    updateInfo();
+  };
+  const frameOf = (w, h) => HZ.LP.frameFor(w, h);
   function initSheet() {
     const close = () => { $('#newsheet').hidden = true; };
     $('#ns-close').addEventListener('click', close);
     $('#ns-cancel').addEventListener('click', close);
     $('#newsheet').addEventListener('pointerdown', (e) => { if (e.target.id === 'newsheet') close(); });
-    for (const id of ['ns-w', 'ns-h', 'ns-dpi', 'ns-bleed', 'ns-safe']) $('#' + id).addEventListener('input', () => { if (comic()) readSpec(id); if (id !== 'ns-dpi' || !comic()) U.$$('.preset.on').forEach((p) => p.classList.remove('on')); updateInfo(); });
+    for (const id of ['ns-w', 'ns-h', 'ns-dpi', 'ns-bleed', 'ns-safe']) $('#' + id).addEventListener('input', () => { if (id === 'ns-w' || id === 'ns-h') typed = true; if (comic()) readSpec(id); if (id !== 'ns-dpi' || !comic()) U.$$('.preset.on').forEach((p) => p.classList.remove('on')); updateInfo(); });
     $('#ns-swap').addEventListener('click', () => {
       if (comic()) { const s = nsSpec; s.trim.reverse(); s.bleed.reverse(); s.safe = [s.safe[1], s.safe[0], s.safe[3], s.safe[2]]; if (s.paper) s.paper.reverse(); showSpec(); updateInfo(); return; }
       const a = getField('ns-w'), b = getField('ns-h'); setField('ns-w', b, nsUnit); setField('ns-h', a, nsUnit); updateInfo();
@@ -19521,8 +20450,8 @@ window.Mp4Muxer = Mp4Muxer;
     }));
     $('#ns-bgcolor').addEventListener('input', updateInfo);
     $('#ns-create').addEventListener('click', create);
-    $('#ns-anim').addEventListener('change', () => { if ($('#ns-anim').checked && comic()) { setComic(false); $('#ns-anim').checked = true; } $('#ns-anim-row').hidden = !$('#ns-anim').checked; updateInfo(); });
-    for (const id of ['ns-fps', 'ns-len']) $('#' + id).addEventListener('input', updateInfo);
+    $('#ns-anim').addEventListener('change', () => setAnim($('#ns-anim').checked));
+    for (const id of ['ns-s-title', 'ns-s-no', 'ns-s-scene', 'ns-s-cut', 'ns-s-on', 'ns-fps', 'ns-len']) $('#' + id).addEventListener('input', updateInfo);
     $('#newsheet').addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') create(); });
     renderUnits(); setSize(2048, 2048, 144);
   }
@@ -19548,7 +20477,10 @@ window.Mp4Muxer = Mp4Muxer;
       s = Math.min(200 / w, 128 / h);
       paper.style.width = Math.max(6, w * s) + 'px'; paper.style.height = Math.max(6, h * s) + 'px';
     }
-    const on = comic() && s > 0; $('#ns-trim').hidden = $('#ns-safebox').hidden = !on;
+    const paperOn = $('#ns-anim').checked && $('#ns-s-on').checked && s > 0 && w > 15 && h > 15, fr = paperOn ? frameOf(w, h) : null;
+    if ($('#ns-anim').checked && w > 15 && h > 15) { const f = frameOf(w, h); $('#ns-s-l').textContent = `Layout paper with a ${f.w} × ${f.h} frame`; }
+    const on = comic() && s > 0; $('#ns-safebox').hidden = !on; $('#ns-trim').hidden = !on && !paperOn;
+    if (paperOn) Object.assign($('#ns-trim').style, { left: (w - fr.w) / 2 * s + 'px', top: (h - fr.h) / 2 * s + 'px', width: fr.w * s + 'px', height: fr.h * s + 'px' });
     if (on) { const g = CM().lines(nsSpec, w, h); for (const [id, r] of [['ns-trim', g.trim], ['ns-safebox', g.safe]]) Object.assign($('#' + id).style, { left: r.x * s + 'px', top: r.y * s + 'px', width: Math.max(0, r.w * s) + 'px', height: Math.max(0, r.h * s) + 'px' }); }
     paper.classList.toggle('clear', nsBg === 'transparent');
     paper.style.background = nsBg === 'transparent' ? '' : nsBg === 'color' ? $('#ns-bgcolor').value : '#ffffff';
@@ -19558,7 +20490,7 @@ window.Mp4Muxer = Mp4Muxer;
     if (comic()) { const k = nsUnit === 'in' ? 25.4 : 1, u = nsUnit === 'in' ? 'in' : 'mm', f = (v) => CM().show(v * dpi / 300 / k, u === 'in' ? 'in' : 'mm').replace(/(\.\d)\d+/, '$1'); info.textContent = `Canvas ${w} × ${h} px, ${nsSpec.paper ? 'paper' : 'bleed'} included. Prints sharp up to ${f(nsSpec.trim[0])} × ${f(nsSpec.trim[1])} ${u}, and you can export it for any other size later.`; return; }
     const inch = `${(w / dpi).toFixed(1)} × ${(h / dpi).toFixed(1)} in`;
     let t = nsUnit === 'px' ? `${mp} · ${inch} at ${dpi} DPI` : `${w} × ${h} px · ${mp} at ${dpi} DPI`;
-    if ($('#ns-anim').checked) { const fps = +$('#ns-fps').value || 12, len = +$('#ns-len').value || 24; t += ` · ${len} frames at ${fps} fps (${(len / fps).toFixed(1)} s)`; }
+    if ($('#ns-anim').checked) { const fps = +$('#ns-fps').value || 24, len = +$('#ns-len').value || 24; t += ` · ${len} frames at ${fps} fps (${(len / fps).toFixed(1)} s)`; }
     info.textContent = t;
   }
   async function renderPresets() {
@@ -19574,12 +20506,13 @@ window.Mp4Muxer = Mp4Muxer;
       return;
     }
     const card = (p, custom) => {
-      const b = el('button', { type: 'button', class: 'preset' });
+      const b = el('button', { type: 'button', class: 'preset', 'data-p': p.id });
       const s = Math.min(30 / p.w, 30 / p.h);
       b.append(el('span', { class: 'shape', style: `width:${Math.max(4, p.w * s)}px;height:${Math.max(4, p.h * s)}px` }));
-      b.append(el('span', {}, el('b', { text: p.name }), el('small', { text: `${p.w} × ${p.h}` })));
+      b.append(el('span', {}, el('b', { text: p.name }), el('small', { text: p.anim ? 'Timeline, layout paper' : `${p.w} × ${p.h}` })));
       b.addEventListener('click', () => {
         if (p.unit && p.unit !== nsUnit) { nsUnit = p.unit; $('#ns-unit').value = nsUnit; }
+        typed = false; if (p.anim) { if (!$('#ns-anim').checked) setAnim(true); }
         setSize(p.w, p.h, p.dpi || 144);
         U.$$('.preset.on').forEach((x) => x.classList.remove('on')); b.classList.add('on');
         updateInfo();
@@ -19604,7 +20537,7 @@ window.Mp4Muxer = Mp4Muxer;
   GA.openNew = () => {
     $('#newsheet').hidden = false;
     $('#ns-name').value = 'Untitled';
-    $('#ns-save').checked = false;
+    $('#ns-save').checked = false; typed = false;
     renderPresets();
     updateInfo();
   };
@@ -19617,11 +20550,13 @@ window.Mp4Muxer = Mp4Muxer;
       if (pname !== null) await ST.put('presets', { id: U.uid(), name: pname.trim().slice(0, 40) || `${w} × ${h}`, w, h, dpi, unit: nsUnit, created: Date.now() });
     }
     const bg = nsBg === 'transparent' ? { transparent: true, color: '#ffffff' } : { transparent: false, color: nsBg === 'color' ? $('#ns-bgcolor').value : '#ffffff' };
-    const anim = $('#ns-anim').checked ? { enabled: true, fps: U.clamp(Math.round(+$('#ns-fps').value || 12), 1, 60), length: U.clamp(Math.round(+$('#ns-len').value || 24), 1, 9999) } : null;
+    const anim = $('#ns-anim').checked ? { enabled: true, fps: U.clamp(Math.round(+$('#ns-fps').value || 24), 1, 60), length: U.clamp(Math.round(+$('#ns-len').value || 24), 1, 9999) } : null;
     $('#newsheet').hidden = true;
     if (comic()) { await CM().create({ name, spec: nsSpec, bg }); return; }
     const cur = stacks.find((x) => x.id === inStack);
-    await HZ.APP.newCanvas({ name, w, h, dpi, bg, stackId: cur && cur.kind !== 'comic' ? inStack : null, anim });
+    const v = (id) => $('#ns-s-' + id).value.trim();
+    const sheet = anim && $('#ns-s-on').checked ? { ...frameOf(w, h), title: v('title'), no: v('no'), scene: v('scene'), cut: v('cut') } : null;
+    await HZ.APP.newCanvas({ name, w, h, dpi, bg, stackId: cur && cur.kind !== 'comic' ? inStack : null, anim, sheet, frames: !!anim && $('#ns-s-set').checked });
   }
 
   GA.currentStack = () => inStack;
@@ -19787,7 +20722,7 @@ window.Mp4Muxer = Mp4Muxer;
     animation(b, rerender) {
       b.append(el('h2', { text: 'Animation' }));
       const rc = S.settings.roleColors || (S.settings.roleColors = { key: '#ff4d4d', breakdown: '#ffb020', inbetween: '#3a8df0' });
-      b.append(field('Color layers by role', 'Right-click a layer (timeline or Layers panel), or use Mark in the layer settings, to mark it as Key, Breakdown or In-between.',
+      b.append(field('Marks', 'Color layers by role: right-click a layer, or use Mark in the layer settings, to mark it as Key, Breakdown or In-between. You can drag these colors onto the canvas or a layer too.',
         seg([[true, 'On'], [false, 'Off']], () => S.settings.roleColorsOn !== false, (v) => { S.settings.roleColorsOn = v; save(); refreshAnim(); })));
       const row = el('div', { class: 'th-custom' });
       for (const [k, label] of [['key', 'Key'], ['breakdown', 'Breakdown'], ['inbetween', 'In-between']]) {
@@ -19795,9 +20730,9 @@ window.Mp4Muxer = Mp4Muxer;
         i.addEventListener('input', () => { rc[k] = i.value; save(); refreshAnim(); });
         row.append(el('label', { class: 'th-c' }, i, el('span', { text: label })));
       }
-      b.append(field('Role colors', null, row));
+      b.append(field('Mark colors', null, row));
       b.append(field('Timeline shortcuts', null, el('div', { class: 'help' },
-        ...[['Shift+J', 'Insert blank cell on this layer'], ['Ctrl+Shift+J', 'Insert blank cell on all layers'], ['+  /  −', 'Extend / reduce the exposure of this drawing'], ['Drag a drawing’s end', 'Extend or shorten its exposure'], ['C', 'New drawing'], ['Shift+D', 'Duplicate drawing to the next frame'], ['P', 'Play / stop'], ['O', 'Onion skin']]
+        ...[['C', 'New frame'], ['Shift+D', 'Duplicate'], ['Shift+J', 'Insert blank'], ['Ctrl+Shift+J', 'Insert blank on every row'], ['+  /  −', 'Longer / shorter'], ['Drag a drawing’s end', 'Longer or shorter'], ['P', 'Play or stop'], ['O', 'Onion skin']]
           .flatMap(([k, v]) => [el('kbd', { text: k }), el('span', { text: v })]))));
     },
 
@@ -19841,11 +20776,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.11 (pre-release)';
+  HM.VERSION = '0.12 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-30', tag: 'New', title: 'A canvas ready for animating', body: 'Tick Animation canvas and start drawing: a large page around a 1920 × 1080 frame, layout paper with title, scene, cut and time, and the timeline open. Every new frame comes with its own line art, shadow and flats layers. And you can drag any color onto a layer to lock it to that color.' },
     { date: '2026-12-28', tag: 'New', title: 'Comic panels and speech balloons', body: 'Cut a page into panels with straight or freehand lines, or draw a panel in any shape. Your art stays inside, and any layer can break out. Balloons come in seven kinds with tails you can bend, and everything stays editable: shape, line, fill and words.' },
     { date: '2026-12-27', tag: 'New', title: 'Rulers, Liquify and your own shortcuts', body: 'Lay a straight or curved ruler and your pen follows it, draw both sides at once with a mirror, or snap to vanishing points. Push and reshape lineart with Liquify, fit pen pressure to your hand, and put any command on any key.' },
     { date: '2026-12-27', tag: 'Fix', title: 'A Layers panel that fits', body: 'On smaller windows the layer menu ran off the screen and only a layer or two showed at a time. Now the menu always fits, and the list has more room.' },
@@ -19862,6 +20798,8 @@ window.Mp4Muxer = Mp4Muxer;
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
+    ['i-palette', 'Drop a color on a layer', 'Drag a color from the quick bar, your palette or the wheel onto a row in the Layers panel. Everything on that layer turns that color and stays locked to it.'],
+    ['i-film', 'Set up a frame once', 'Add or rename layers in a frame, then press C. The next frame gets the same layers, empty and in the same order, and you stay on the layer you were using.'],
     ['i-panel', 'Lay out a page in seconds', 'Pick the Panel tool, choose Frame the page, then Cut: every line you draw across a panel splits it with an even gap. Slanted and freehand cuts work too.'],
     ['i-panel', 'Let a character burst out of a panel', 'Right-click a layer inside a panel and choose Break out of the panel. It shows whole, on top of the border.'],
     ['i-balloon', 'Shape a balloon your way', 'With the Balloon tool, turn on Edit points and pull any dot. Overlap two balloons and use Shape ▸ Join to melt them into one.'],
@@ -20276,14 +21214,14 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-28a';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-30a';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
-    'Panel tool: frame the page, cut panels with straight, slanted or freehand lines, or draw one in any shape',
-    'Art stays inside its panel and is never cut away. Move an edge and the neighbors follow; any layer can break out',
-    'Balloon tool: oval, rounded, box, cloud, burst, wavy or freehand, with tails you can point and bend',
-    'Everything stays editable: points, lines, fills, words and fonts. Save your own page layouts and balloons',
-    'Redo now replays steps with several changes in the right order, and the brush icon is redrawn',
+    'Animation canvas: a 3840 × 2160 page with a 1920 × 1080 frame, the timeline open, and layout paper with title, no., scene, cut and time',
+    'Every frame is a folder: Line art (black, red, blue, green), Shadow and Flats. New frame makes the whole set, with any layers you added',
+    'Drag any color onto a layer to lock the layer to it, or onto the canvas to fill a shape',
+    'Shorter names in the timeline and shortcuts. What each one does is written underneath',
+    'Animations export as just the camera frame, the whole canvas, or with the layout paper',
   ];
   const EVERY = 30 * 60 * 1000;
   UP.available = null;
@@ -20444,6 +21382,11 @@ window.Mp4Muxer = Mp4Muxer;
         c.width = 0;
         E.layerFromImage(data, image.w, image.h, 'Image');
         E.addLayer({ name: 'Layer 2' });
+      } else if (opts.frames) {
+        // animation canvas: an animation folder whose frames each hold their own set of layers
+        const F = HZ.CT.create('Animation');
+        d.layers.push(F); d.activeId = F.id; F.auto = true;
+        await HZ.A.sync();
       } else {
         const L = E.makeLayer({ name: opts.anim ? 'Animation 1' : 'Layer 1' });
         d.layers.push(L); d.activeId = L.id;
@@ -20452,6 +21395,8 @@ window.Mp4Muxer = Mp4Muxer;
       E.history.undo = []; E.history.redo = []; E.history.bytes = 0;
       GA.hide();
       ED.open(d);
+      // a frame holds six layers: on a short window the Navigator folds away so the list has room (one click brings it back)
+      if (opts.frames && window.innerHeight < 900) HZ.WS.makeRoom('layers', 'navigator');
       await ED.saveNow();
     } catch (e) {
       console.error(e);
@@ -20549,6 +21494,8 @@ window.Mp4Muxer = Mp4Muxer;
     if (HZ.TH) { HZ.TH.apply(); HZ.TH.applyBackground(); }
     ED.init();
     HZ.TL.init();
+    HZ.CD.init();
+    HZ.LP.init();
     HZ.BARS.init();
     HZ.MD.init();
     HZ.BL.init();
