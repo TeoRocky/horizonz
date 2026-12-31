@@ -1268,6 +1268,9 @@ body.color-drag .modal-wrap, body.color-drag .pop { opacity: 0; pointer-events: 
 .layer.inframe.folder { min-height: 36px; }
 @media (pointer: coarse) { .layer.frame, .layer.inframe, .layer.inframe.folder { min-height: 46px; } }
 @media (max-width: 1240px) { .tl-cut { display: none; } }
+/* 0.12.1: a mark on one frame or layer */
+.lflags .tl-role { margin-left: 0; }
+.layer.frame.role { background: color-mix(in srgb, var(--role) 13%, var(--panel2, transparent)); }
 
 </style>
 </head>
@@ -4945,11 +4948,11 @@ void main(){
     return x.children ? E.makeFolder({ name: x.name, children: fromSet(x.children) })
       : E.makeLayer({ name: x.name, lockColor: x.lockColor, blend, opacity: x.opacity ?? 1, cold: true });
   });
-  // the same layers as another frame, without the art: names, order, locked colors, blending and styles carry over
+  // the same layers as another frame, without the art: names, order, locked colors, blending and styles carry over.
+  // Key / breakdown / in-between marks do not: they describe one drawing
   const likeNode = (list) => list.filter((n) => !E.isLive(n) && !n.video && !n.refOnly && !n.anim).map((n) => {
     if (E.isFolder(n)) return E.makeFolder({ name: n.name, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, children: likeNode(n.children) });
     const L = E.makeLayer({ name: n.name, opacity: n.opacity, blend: n.blend, clip: n.clip, tag: n.tag, lockColor: n.lockColor, reference: n.reference, aaMode: n.aaMode, cold: true });
-    if (n.role) L.role = n.role;
     if (n.fx) L.fx = JSON.parse(JSON.stringify(n.fx));
     return L;
   });
@@ -5238,28 +5241,30 @@ void main(){
     const T = F || CT.trackOf(n);
     return { list, index, at: T && T.animLoaded ? { track: T.id, cel: T.animLoaded.id } : undefined };
   };
-  const copyList = (list) => list.map((n) => {
-    if (E.isFolder(n)) return E.makeFolder({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, free: n.free, panel: n.panel, children: copyList(n.children) });
+  // marks: keep key / breakdown / in-between marks (copying a whole animation, not duplicating one frame)
+  const copyList = (list, marks) => list.map((n) => {
+    if (E.isFolder(n)) return E.makeFolder({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, free: n.free, panel: n.panel, children: copyList(n.children, marks) });
     const L = E.makeLayer({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, clip: n.clip, alphaLock: n.alphaLock, locked: n.locked, reference: n.reference, tag: n.tag, lockColor: n.lockColor, aaMode: n.aaMode, free: n.free, cold: true });
     for (const k of ['text', 'balloon', 'fx']) if (n[k]) L[k] = JSON.parse(JSON.stringify(n[k]));
-    if (n.role) L.role = n.role; if (n.refOnly) L.refOnly = true;
+    if (marks && n.role) L.role = n.role; if (n.refOnly) L.refOnly = true;
     L.rec = E.cloneRec(n.rec); L.maskOn = n.maskOn; L.cmask = n.cmask || null;
     if (n.cel) { L.cel = A.copyCel(n.cel); L.celV = L.thumbV; }
     return L;
   });
   // src must be stored first
-  CT.copyCel = (src) => {
+  CT.copyCel = (src, marks = false) => {
     const c = A.copyCel(src);
-    c.node = makeFrame(copyList(src.node.children), { opacity: src.node.opacity, blend: src.node.blend, visible: src.node.visible, tag: src.node.tag, collapsed: src.node.collapsed });
+    c.node = makeFrame(copyList(src.node.children, marks), { opacity: src.node.opacity, blend: src.node.blend, visible: src.node.visible, tag: src.node.tag, collapsed: src.node.collapsed });
+    if (marks && src.node.role) c.node.role = src.node.role;
     c.sig = CT.signature(c.node);
     return c;
   };
   CT.clone = (F) => {
     CT.store(F);
     const N = E.makeFolder({ name: F.name + ' copy', visible: F.visible, opacity: F.opacity, blend: F.blend, tag: F.tag, collapsed: F.collapsed }), map = new Map();
-    N.anim = { keys: F.anim.keys.map((k) => { if (k.cel && !map.has(k.cel)) { const c = CT.copyCel(k.cel); c.node.name = k.cel.node.name; c.node.autoName = k.cel.node.autoName; map.set(k.cel, c); } return { f: k.f, cel: k.cel ? map.get(k.cel) : null }; }) };
+    N.anim = { keys: F.anim.keys.map((k) => { if (k.cel && !map.has(k.cel)) { const c = CT.copyCel(k.cel, true); c.node.name = k.cel.node.name; c.node.autoName = k.cel.node.autoName; map.set(k.cel, c); } return { f: k.f, cel: k.cel ? map.get(k.cel) : null }; }) };
     N.animLoaded = null; N.animInit = false; N.auto = true;
-    if (F.work) N.work = F.work.slice(); if (F.role) N.role = F.role;
+    if (F.work) N.work = F.work.slice();
     CT.rebuild([N]);
     return N;
   };
@@ -9514,8 +9519,8 @@ void main(){
         const kids = [];
         for (const c of n.children) kids.push(await node(c, inF || !!n.anim));
         return { type: 'folder', id: n.id, name: n.name, visible: n.visible, opacity: n.opacity, blend: E.BLENDS[n.blend] || 'normal', collapsed: n.collapsed, tag: n.tag, ...(n.free ? { free: true } : {}), ...(n.panel ? { panel: JSON.parse(JSON.stringify(n.panel)) } : {}),
-          ...(n.anim ? { anim: { keys: n.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? k.cel.id : null })) }, role: n.role || null, work: n.work || null } : {}),
-          ...(n.frame ? { frame: true, autoName: n.autoName !== false } : {}), children: kids };
+          ...(n.anim ? { anim: { keys: n.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? k.cel.id : null })) }, work: n.work || null } : {}),
+          ...(n.frame ? { frame: true, autoName: n.autoName !== false, role: n.role || null } : {}), children: kids };
       }
       const L = n;
       const key = L.thumbV + ':' + (L.mask ? 1 : 0) + ':' + (L.anim ? 'a' : 'p');
@@ -9633,13 +9638,15 @@ void main(){
       if (le.type === 'folder') {
         const F = E.makeFolder({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), collapsed: le.collapsed, tag: le.tag, free: le.free, panel: HZ.PN.clean(le.panel) });
         for (const c of le.children || []) F.children.push(await build(c, inF || !!le.anim));
-        if (le.frame) Object.assign(F, { frame: true, cold: true, autoName: le.autoName !== false });
+        if (le.frame) Object.assign(F, { frame: true, cold: true, autoName: le.autoName !== false, role: le.role || null });
         if (le.anim) {
           // the frames were saved in the order their drawings first appear
           const keys = le.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? celMap.get(k.cel) || null : null })), nodes = F.children.slice();
           for (const k of keys) if (k.cel && !k.cel.node) { k.cel.node = nodes.shift() || null; if (k.cel.node) k.cel.sig = HZ.CT.signature(k.cel.node); }
           F.anim = { keys: keys.map((k) => (k.cel && !k.cel.node ? { f: k.f, cel: null } : k)) }; F.animLoaded = null; F.animInit = false; F.auto = true;
-          if (le.role) F.role = le.role; if (Array.isArray(le.work)) F.work = le.work;
+          // 0.12 marked the whole animation. With one frame in it, that frame was meant
+          if (le.role && F.children.length === 1 && !F.children[0].role) F.children[0].role = le.role;
+          if (Array.isArray(le.work)) F.work = le.work;
           HZ.CT.rebuild([F]);
         }
         return F;
@@ -13147,6 +13154,20 @@ void main(){
 
   /* ================= layers panel ================= */
   // right-click menu for a layer (PC); on iPad the same marks are in the layer properties
+  // Mark row of the layer settings: key / breakdown / in-between, for one layer or one frame (colors set in Settings)
+  const markRow = (n) => {
+    const mark = el('div', { class: 'seg roles', role: 'group', 'aria-label': n.frame ? 'Mark this frame' : 'Mark this layer' });
+    const rc = S.settings.roleColors || {};
+    for (const [v, lab] of [[null, 'None'], ['key', 'Key'], ['breakdown', 'Break.'], ['inbetween', 'In-betw.']]) {
+      const b = el('button', { type: 'button', class: (n.role || null) === v ? 'on' : '', title: v ? 'Mark as ' + ED.ROLE_NAMES[v] : 'No mark' });
+      if (v) b.append(el('i', { class: 'rdot', style: `background:${rc[v] || '#888'}` }));
+      b.append(el('span', { text: lab }));
+      b.addEventListener('click', () => HZ.TL.setRole(n, v));
+      mark.append(b);
+    }
+    return el('div', { class: 'row' }, el('span', { text: 'Mark' }), mark);
+  };
+  ED.ROLE_NAMES = { key: 'Key', breakdown: 'Breakdown', inbetween: 'In-between' };
   ED.layerMenu = (n, x, y) => {
     const folder = E.isFolder(n), CT = HZ.CT;
     const items = [{ label: 'Rename…', icon: 'i-text', run: () => ED.renameLayer(n) }, { label: 'Duplicate', icon: 'i-dup', run: () => E.duplicateNode(n) }];
@@ -13159,7 +13180,7 @@ void main(){
     if (!folder) items.push('-');
     if (n.frame) items.pop(); else items.push({ label: 'Move up', key: 'Ctrl+]', icon: 'i-up', run: () => ED.moveLayer(n, 'up') }, { label: 'Move down', key: 'Ctrl+[', icon: 'i-down', run: () => ED.moveLayer(n, 'down') },
       { label: 'Move to top', icon: 'i-up', run: () => ED.moveLayer(n, 'top') }, { label: 'Move to bottom', icon: 'i-down', run: () => ED.moveLayer(n, 'bottom') });
-    if (!folder || CT.is(n)) items.push('-', ...HZ.TL.roleMenuItems(n));
+    if (!folder || n.frame) items.push('-', ...HZ.TL.roleMenuItems(n));
     HZ.TL.menu({ left: x, top: y, bottom: y + 4 }, items);
   };
   // move a layer or folder one step up/down in the stack, or to the top/bottom of its folder
@@ -13280,6 +13301,7 @@ void main(){
       info.append(el('div', { class: 'lsub' + (folder || /^normal · 100%$/.test(sub) ? ' plain' : ''), text: sub }));
       row.append(info);
       const flags = el('div', { class: 'lflags' });
+      if (n.role && roleCol) { const word = ED.ROLE_NAMES[n.role]; flags.append(el('i', { class: 'tl-role', text: word[0], title: word })); }
       if (!folder) {
         if (n.lockColor) flags.append(el('i', { class: 'lockchip', style: `background:${n.lockColor}`, title: 'Color locked' }));
         if (HZ.FX.active(n)) {
@@ -13369,6 +13391,7 @@ void main(){
     }
     if (!n.anim || !folder) more.append(el('div', { class: 'row' }, el('span', { text: 'Edges', title: 'Anti-aliasing for this layer' }), edges));
     const acts = el('div', { class: 'row wrap' });
+    if (n.frame) more.append(markRow(n));
     if (HZ.PN.inPanel(n)) { const b = el('button', { type: 'button', class: 'toggle' + (n.free ? ' on' : ''), title: 'Show all of this layer, on top of the panel’s border', html: '<i></i><span>Break out of the panel</span>' }); b.addEventListener('click', () => HZ.PN.toggleFree(n)); more.append(b); }
     if (folder) {
       if (!n.anim && !n.frame) acts.append(el('button', { type: 'button', class: 'btn ghost sm', text: 'Ungroup', onclick: () => E.ungroup(n) }));
@@ -13385,19 +13408,7 @@ void main(){
         lockRow.append(b);
       }
       more.append(lockRow);
-      // animation: mark the layer as key / breakdown / in-between (colors set in Settings)
-      if (n.anim || (E.doc.anim && E.doc.anim.enabled)) {
-        const mark = el('div', { class: 'seg roles', role: 'group', 'aria-label': 'Mark layer' });
-        const rc = S.settings.roleColors || {};
-        for (const [v, lab] of [[null, 'None'], ['key', 'Key'], ['breakdown', 'Break.'], ['inbetween', 'In-betw.']]) {
-          const b = el('button', { type: 'button', class: (n.role || null) === v ? 'on' : '', title: v ? 'Mark as ' + { key: 'Key', breakdown: 'Breakdown', inbetween: 'In-between' }[v] : 'No mark' });
-          if (v) b.append(el('i', { class: 'rdot', style: `background:${rc[v] || '#888'}` }));
-          b.append(el('span', { text: lab }));
-          b.addEventListener('click', () => HZ.TL.setRole(n, v));
-          mark.append(b);
-        }
-        more.append(el('div', { class: 'row' }, el('span', { text: 'Mark' }), mark));
-      }
+      if (n.anim || (E.doc.anim && E.doc.anim.enabled)) more.append(markRow(n));
       const animBtn = el('button', { type: 'button', class: 'toggle' + (n.anim ? ' on' : ''), html: '<i></i><span>Animation layer</span>' });
       animBtn.addEventListener('click', () => {
         if (n.anim) {
@@ -19084,14 +19095,14 @@ window.Mp4Muxer = Mp4Muxer;
     return (set.roleColors || {})[L.role] || null;
   };
   const tagColor = (L) => TL.roleColor(L) || (L.tag !== null && L.tag !== undefined ? HZ.ED.TAGS[L.tag] : U.tc('--sun2'));
-  // mark a layer as key / breakdown / in-between (undoable)
+  // mark one layer, or one frame of an animation folder, as key / breakdown / in-between (undoable)
   TL.setRole = (L, role) => {
     if (!L) return;
     const before = L.role || null, after = role || null;
     if (before === after) return;
     const apply = (v) => { L.role = v; E.doc.dirtySave = true; E.emit('layers'); E.emit('timeline'); };
     apply(after);
-    E.push({ kind: 'fn', label: 'Mark layer', bytes: 16, undo: () => apply(before), redo: () => apply(after) });
+    E.push({ kind: 'fn', label: L.frame ? 'Mark frame' : 'Mark layer', bytes: 16, undo: () => apply(before), redo: () => apply(after) });
   };
   TL.roleMenuItems = (L) => {
     const items = TL.ROLES.map(([v, lab]) => ({ label: (L.role === v ? '✓ ' : '') + 'Mark as ' + lab, icon: 'i-tagdot', color: (S.settings.roleColors || {})[v], run: () => TL.setRole(L, v) }));
@@ -19099,8 +19110,9 @@ window.Mp4Muxer = Mp4Muxer;
     return items;
   };
   TL.layerMenu = (L, x, y) => {
-    const items = [...TL.roleMenuItems(L)];
-    if (L.anim) items.push('-', { label: 'Insert blank', key: 'Shift+J', icon: 'i-insertcell', run: () => { choose(L); A.insertBlankCell(false); } });
+    // an animation folder has no mark of its own: its frames and layers are marked in the Layers panel
+    const cut = HZ.CT.is(L), items = cut ? [] : [...TL.roleMenuItems(L)];
+    if (L.anim) items.push(...(cut ? [] : ['-']), { label: 'Insert blank', key: 'Shift+J', icon: 'i-insertcell', run: () => { choose(L); A.insertBlankCell(false); } });
     items.push('-', { label: 'Mark colors…', icon: 'i-palette', run: () => HZ.ED.showSettings('timeline') });
     menuItems({ left: x, top: y, bottom: y + 4 }, items);
   };
@@ -19567,7 +19579,7 @@ window.Mp4Muxer = Mp4Muxer;
       items.push({ label: 'Move…', icon: 'i-transform', run: async () => { const v = await U.dialog({ title: 'Move to frame', input: String(c.f + 1), ok: 'Move' }); if (v !== null && +v > 0) A.moveKey(c.row, c.f, +v - 1); } });
       items.push('-', { label: 'Delete', icon: 'i-trash', danger: true, run: () => A.clearKey(c.f) });
     }
-    items.push('-', ...TL.roleMenuItems(c.row));
+    if (!HZ.CT.is(c.row)) items.push('-', ...TL.roleMenuItems(c.row));
     menuItems({ left: x, top: y, bottom: y + 4 }, items);
   }
 
@@ -20722,7 +20734,7 @@ window.Mp4Muxer = Mp4Muxer;
     animation(b, rerender) {
       b.append(el('h2', { text: 'Animation' }));
       const rc = S.settings.roleColors || (S.settings.roleColors = { key: '#ff4d4d', breakdown: '#ffb020', inbetween: '#3a8df0' });
-      b.append(field('Marks', 'Color layers by role: right-click a layer, or use Mark in the layer settings, to mark it as Key, Breakdown or In-between. You can drag these colors onto the canvas or a layer too.',
+      b.append(field('Marks', 'In the Layers panel, right-click a frame or a layer to mark it as Key, Breakdown or In-between. Only that one is marked. You can drag these colors onto the canvas or a layer too.',
         seg([[true, 'On'], [false, 'Off']], () => S.settings.roleColorsOn !== false, (v) => { S.settings.roleColorsOn = v; save(); refreshAnim(); })));
       const row = el('div', { class: 'th-custom' });
       for (const [k, label] of [['key', 'Key'], ['breakdown', 'Breakdown'], ['inbetween', 'In-between']]) {
@@ -20776,11 +20788,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12 (pre-release)';
+  HM.VERSION = '0.12.1 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-31', tag: 'Fix', title: 'Marks for each frame', body: 'Key, Breakdown and In-between now mark a single frame or layer in the Layers panel, instead of the whole animation.' },
     { date: '2026-12-30', tag: 'New', title: 'A canvas ready for animating', body: 'Tick Animation canvas and start drawing: a large page around a 1920 × 1080 frame, layout paper with title, scene, cut and time, and the timeline open. Every new frame comes with its own line art, shadow and flats layers. And you can drag any color onto a layer to lock it to that color.' },
     { date: '2026-12-28', tag: 'New', title: 'Comic panels and speech balloons', body: 'Cut a page into panels with straight or freehand lines, or draw a panel in any shape. Your art stays inside, and any layer can break out. Balloons come in seven kinds with tails you can bend, and everything stays editable: shape, line, fill and words.' },
     { date: '2026-12-27', tag: 'New', title: 'Rulers, Liquify and your own shortcuts', body: 'Lay a straight or curved ruler and your pen follows it, draw both sides at once with a mirror, or snap to vanishing points. Push and reshape lineart with Liquify, fit pen pressure to your hand, and put any command on any key.' },
@@ -21214,9 +21227,10 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-30a';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-31a';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
+    'Key, Breakdown and In-between marks now belong to one frame or one layer, in the Layers panel. Marking a frame no longer labels the whole animation',
     'Animation canvas: a 3840 × 2160 page with a 1920 × 1080 frame, the timeline open, and layout paper with title, no., scene, cut and time',
     'Every frame is a folder: Line art (black, red, blue, green), Shadow and Flats. New frame makes the whole set, with any layers you added',
     'Drag any color onto a layer to lock the layer to it, or onto the canvas to fill a shape',
