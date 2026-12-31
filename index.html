@@ -4484,6 +4484,7 @@ void main(){
   // new empty drawing at frame f (default: current frame)
   A.addDrawing = (f = st().frame) => {
     const L = needAnimLayer(); if (!L) return;
+    A.store(L);                                            // a line drawn a moment ago counts as a drawing
     const k = A.keyAt(L, f);
     if (CT().is(L)) CT().pick(L);
     if (k && k.cel && (k.cel.rect || CT().is(L))) {
@@ -9576,14 +9577,14 @@ void main(){
     const celList = [];
     for (const c of cels.values()) {
       if (!c.rect) {
-        const ce = { id: c.id, rect: null };
+        const ce = { id: c.id, rect: null, ...(c.role ? { role: c.role } : {}) };
         const rp = HZ.R ? await HZ.R.saveBytes(c) : null;
         if (rp) { ce.rec = { file: `recs/${c.id}.bin`, enc: rp.enc }; files.push({ name: ce.rec.file, data: rp.bytes }); }
         celList.push(ce); continue;
       }
       const bytes = c.z || c.raw;
       const file = `cels/${c.id}.bin`;
-      const ce = { id: c.id, rect: c.rect, file, enc: c.z ? 'deflate' : 'raw' };
+      const ce = { id: c.id, rect: c.rect, file, enc: c.z ? 'deflate' : 'raw', ...(c.role ? { role: c.role } : {}) };
       const rp = HZ.R ? await HZ.R.saveBytes(c) : null;
       if (rp) { ce.rec = { file: `recs/${c.id}.bin`, enc: rp.enc }; files.push({ name: ce.rec.file, data: rp.bytes }); }
       celList.push(ce);
@@ -9623,7 +9624,7 @@ void main(){
     const celMap = new Map();
     for (const ce of manifest.cels || []) {
       const c = A.newCel();
-      c.id = ce.id; c.rect = ce.rect || null;
+      c.id = ce.id; c.rect = ce.rect || null; if (ce.role) c.role = ce.role;
       if (ce.rect) {
         const bytes = await get(ce.file);
         if (ce.enc === 'deflate') c.z = bytes; else c.raw = bytes;
@@ -19102,7 +19103,7 @@ window.Mp4Muxer = Mp4Muxer;
     if (before === after) return;
     const apply = (v) => { L.role = v; E.doc.dirtySave = true; E.emit('layers'); E.emit('timeline'); };
     apply(after);
-    E.push({ kind: 'fn', label: L.frame ? 'Mark frame' : 'Mark layer', bytes: 16, undo: () => apply(before), redo: () => apply(after) });
+    E.push({ kind: 'fn', label: L.frame || L.raw !== undefined ? 'Mark frame' : 'Mark layer', bytes: 16, undo: () => apply(before), redo: () => apply(after) });
   };
   TL.roleMenuItems = (L) => {
     const items = TL.ROLES.map(([v, lab]) => ({ label: (L.role === v ? '✓ ' : '') + 'Mark as ' + lab, icon: 'i-tagdot', color: (S.settings.roleColors || {})[v], run: () => TL.setRole(L, v) }));
@@ -19238,8 +19239,10 @@ window.Mp4Muxer = Mp4Muxer;
       if (L.video) { drawVideoRow(L, y, f0, f1, X); return; }
       if (L.snd) { drawSoundRow(L.snd, y, f0, f1, X); return; }
       const keys = L.anim.keys;
-      const col = tagColor(L);
+      const rowCol = tagColor(L);
       keys.forEach((k, ki) => {
+        // a marked drawing takes the color of its mark
+        const own = k.cel && (k.cel.node || k.cel), mark = own && TL.roleColor(own), col = mark || rowCol;
         const end = ki + 1 < keys.length ? keys[ki + 1].f - 1 : s.length - 1;
         if (end < f0 || k.f > f1) return;
         const x = X(k.f);
@@ -19268,6 +19271,16 @@ window.Mp4Muxer = Mp4Muxer;
           ctx.drawImage(img, x + 5 + (bw - img.width * sc) / 2, y + 7 + (bh - img.height * sc) / 2, img.width * sc, img.height * sc);
         } else if (!k.cel.rect) {
           ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + CW / 2, y + RH / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (mark) {
+          // tint, and K / B / I in the corner when there is room for it
+          ctx.fillStyle = mark + '40'; roundRect(x + 5, y + 7, CW - 10, RH - 14, 3); ctx.fill();
+          if (CW >= 24) {
+            ctx.fillStyle = mark; roundRect(x + 3, y + 5, 13, 13, 4); ctx.fill();
+            ctx.fillStyle = '#111'; ctx.font = '800 9.5px Manrope, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(HZ.ED.ROLE_NAMES[own.role][0], x + 9.5, y + 12);
+            ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          }
         }
       });
     });
@@ -19579,7 +19592,9 @@ window.Mp4Muxer = Mp4Muxer;
       items.push({ label: 'Move…', icon: 'i-transform', run: async () => { const v = await U.dialog({ title: 'Move to frame', input: String(c.f + 1), ok: 'Move' }); if (v !== null && +v > 0) A.moveKey(c.row, c.f, +v - 1); } });
       items.push('-', { label: 'Delete', icon: 'i-trash', danger: true, run: () => A.clearKey(c.f) });
     }
-    if (!HZ.CT.is(c.row)) items.push('-', ...TL.roleMenuItems(c.row));
+    // the mark goes on this one drawing, never on the whole row
+    const cel = A.celAt(c.row, c.f);
+    if (cel) items.push('-', ...TL.roleMenuItems(cel.node || cel));
     menuItems({ left: x, top: y, bottom: y + 4 }, items);
   }
 
@@ -20734,7 +20749,7 @@ window.Mp4Muxer = Mp4Muxer;
     animation(b, rerender) {
       b.append(el('h2', { text: 'Animation' }));
       const rc = S.settings.roleColors || (S.settings.roleColors = { key: '#ff4d4d', breakdown: '#ffb020', inbetween: '#3a8df0' });
-      b.append(field('Marks', 'In the Layers panel, right-click a frame or a layer to mark it as Key, Breakdown or In-between. Only that one is marked. You can drag these colors onto the canvas or a layer too.',
+      b.append(field('Marks', 'Right-click a frame in the timeline or the Layers panel, or a layer, to mark it as Key, Breakdown or In-between. Only that one is marked. You can drag these colors onto the canvas or a layer too.',
         seg([[true, 'On'], [false, 'Off']], () => S.settings.roleColorsOn !== false, (v) => { S.settings.roleColorsOn = v; save(); refreshAnim(); })));
       const row = el('div', { class: 'th-custom' });
       for (const [k, label] of [['key', 'Key'], ['breakdown', 'Breakdown'], ['inbetween', 'In-between']]) {
@@ -20788,12 +20803,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12.1 (pre-release)';
+  HM.VERSION = '0.12.2 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
-    { date: '2026-12-31', tag: 'Fix', title: 'Marks for each frame', body: 'Key, Breakdown and In-between now mark a single frame or layer in the Layers panel, instead of the whole animation.' },
+    { date: '2026-12-31', tag: 'Fix', title: 'Marks for each frame', body: 'Key, Breakdown and In-between now mark a single frame instead of the whole animation. Right-click it in the timeline or the Layers panel.' },
     { date: '2026-12-30', tag: 'New', title: 'A canvas ready for animating', body: 'Tick Animation canvas and start drawing: a large page around a 1920 × 1080 frame, layout paper with title, scene, cut and time, and the timeline open. Every new frame comes with its own line art, shadow and flats layers. And you can drag any color onto a layer to lock it to that color.' },
     { date: '2026-12-28', tag: 'New', title: 'Comic panels and speech balloons', body: 'Cut a page into panels with straight or freehand lines, or draw a panel in any shape. Your art stays inside, and any layer can break out. Balloons come in seven kinds with tails you can bend, and everything stays editable: shape, line, fill and words.' },
     { date: '2026-12-27', tag: 'New', title: 'Rulers, Liquify and your own shortcuts', body: 'Lay a straight or curved ruler and your pen follows it, draw both sides at once with a mirror, or snap to vanishing points. Push and reshape lineart with Liquify, fit pen pressure to your hand, and put any command on any key.' },
@@ -21227,10 +21242,11 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-31a';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-31b';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
-    'Key, Breakdown and In-between marks now belong to one frame or one layer, in the Layers panel. Marking a frame no longer labels the whole animation',
+    'Right-click a frame in the timeline to mark it as Key, Breakdown or In-between. Only that frame is marked, on its box and in the Layers panel',
+    'Fixed: on a single animation layer, New frame right after a stroke could replace that drawing',
     'Animation canvas: a 3840 × 2160 page with a 1920 × 1080 frame, the timeline open, and layout paper with title, no., scene, cut and time',
     'Every frame is a folder: Line art (black, red, blue, green), Shadow and Flats. New frame makes the whole set, with any layers you added',
     'Drag any color onto a layer to lock the layer to it, or onto the canvas to fill a shape',
