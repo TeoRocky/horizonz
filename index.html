@@ -2618,6 +2618,34 @@ void main(){
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x - t.ox, y - t.oy, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   };
+  /* The same, without making the graphics card stop and hand it over at once (that is what makes a pen stutter).
+     What is read is the picture at this moment, even if it is painted over right after.
+     get() gives the bytes now, waiting if they are not there yet; done() is a promise for them. */
+  G.hold = () => false;       // true while the pen is down: then fetching waits
+  G.readLater = (t, r) => {
+    const n = r.w * r.h * 4;
+    if (t.fmt === 'r8') { const d = G.read(t, r); return { size: d.byteLength, get: () => d, done: () => Promise.resolve(d) }; }
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.readPixels(r.x - t.ox, r.y - t.oy, r.w, r.h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    let data = null; const waiting = [];
+    const get = () => {
+      if (data) return data;
+      data = new Uint8Array(n);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, data); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteBuffer(buf); if (sync) gl.deleteSync(sync);
+      for (const f of waiting.splice(0)) f(data);
+      return data;
+    };
+    const look = () => {
+      if (data) return;
+      if (G.hold() || (sync && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED)) setTimeout(look, G.hold() ? 40 : 6); else get();
+    };
+    setTimeout(look, 4);
+    return { size: n, get, done: () => (data ? Promise.resolve(data) : new Promise((f) => waiting.push(f))) };
+  };
   G.write = (t, r, data) => {
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
     const x = r.x - t.ox, y = r.y - t.oy;
@@ -2870,7 +2898,7 @@ void main(){
   };
 
   /* ================= history ================= */
-  const recBytes = (r) => r.kind === 'px' ? r.data.byteLength : r.kind === 'sel' ? (r.before.data ? r.before.data.byteLength : 0)
+  const recBytes = (r) => r.kind === 'px' ? r.size || r.data.byteLength : r.kind === 'sel' ? (r.before.data ? r.before.data.byteLength : 0)
     : r.kind === 'multi' ? r.items.reduce((s, i) => s + recBytes(i), 0) : (r.bytes || 0);
 
   // group several edits into one undo step
@@ -2966,7 +2994,13 @@ void main(){
   E.undo = () => step(E.history.undo, E.history.redo);
   E.redo = () => step(E.history.redo, E.history.undo);
   // tag a pixel record with the animation drawing it belongs to
-  E.pxRec = (L, which, rect, data, label) => ({ kind: 'px', layerId: L.id, which, rect, data, label, cel: which === 'tex' && L.anim && L.animLoaded ? L.animLoaded.id : null });
+  // data: the bytes, or the promise of them from G.readLater
+  const later = (o, key, v) => {
+    if (!v || !v.get) { o[key] = v; return o; }
+    o.size = v.size;
+    return Object.defineProperty(o, key, { enumerable: true, configurable: true, get: v.get, set: (x) => Object.defineProperty(o, key, { value: x, writable: true, enumerable: true, configurable: true }) });
+  };
+  E.pxRec = (L, which, rect, data, label) => later({ kind: 'px', layerId: L.id, which, rect, label, cel: which === 'tex' && L.anim && L.animLoaded ? L.animLoaded.id : null }, 'data', data);
   // animation layers need a drawing at the current frame before they can be edited
   // opts.text: the caller handles live text layers itself (Transform)
   E.beforeEdit = (L, opts = {}) => {
@@ -2996,6 +3030,59 @@ void main(){
      smooth or pixel-crisp. */
   E.LOG_CAP = (navigator.maxTouchPoints > 0 ? 48 : 128) * 1048576;
   E.newRec = (base = null) => ({ base, ops: [], ver: 1, gen: 1, bytes: base ? base.px.byteLength : 0 });
+  // The first change to a layer remembers what was there before. Only a copy is made on the graphics card right
+  // away, so the pen starts at once; the bytes are fetched in the next quiet moment (or when something needs them)
+  const recLater = (L) => {
+    const r = L.bounds ? U.rectClip(L.bounds, E.doc.w, E.doc.h) : null;
+    if (!r || r.empty) return E.newRec(null);
+    const t = G.createTarget(r.w, r.h, r.x, r.y), rec = E.newRec(null), guess = r.w * r.h * 4;
+    G.copy(L.tex, t, r);
+    rec.bytes = guess;
+    let open = true;
+    const settle = (v) => { if (!open) return v; open = false; G.destroy(t); rec.bytes += (v ? v.px.byteLength : 0) - guess; Object.defineProperty(rec, 'base', { value: v, writable: true, enumerable: true, configurable: true }); return v; };
+    Object.defineProperty(rec, 'base', { enumerable: true, configurable: true, get: () => settle(cropAlpha(G.read(t, r), r)), set: (v) => { const had = rec.bytes; settle(v); rec.bytes = had; } });
+    E.calm(700, 20000).then(async () => { if (!open) return; const v = await readTiles(t, r, null, () => !open); if (open) settle(v); }).catch(() => { });
+    return rec;
+  };
+  // cropAlpha(G.read(t, r), r) in small steps between strokes, same result
+  const readTiles = async (t, r, hurry, gone = () => false) => {
+    const parts = []; let b = null;
+    for (let y = r.y; y < r.y + r.h; y += TILE) for (let x = r.x; x < r.x + r.w; x += TILE) {
+      await E.calm(160, 4000, hurry);
+      if (gone()) return null;
+      const tr = { x, y, w: Math.min(TILE, r.x + r.w - x), h: Math.min(TILE, r.y + r.h - y) };
+      const c = cropAlpha(await G.readLater(t, tr).done(), tr);
+      if (c) { parts.push(c); b = b ? U.rectUnion(b, c.rect) : c.rect; }
+    }
+    if (!b) return null;
+    if (parts.length === 1) return parts[0];
+    const rect = { x: b.x, y: b.y, w: b.w, h: b.h }, px = new Uint8Array(rect.w * rect.h * 4);
+    for (const p of parts) for (let y = 0; y < p.rect.h; y++) px.set(p.px.subarray(y * p.rect.w * 4, (y + 1) * p.rect.w * 4), ((p.rect.y - rect.y + y) * rect.w + p.rect.x - rect.x) * 4);
+    return { rect, px };
+  };
+  // a layer's pixels in r, cropped to what is there, without disturbing anyone who is drawing. hurry() = finish quickly
+  E.grab = async (L, r, hurry) => {
+    const f = E.floating;
+    if (f && f.items.some((i) => i.layer === L)) return cropAlpha(E.readTex(L, r), r);
+    const t = G.createTarget(r.w, r.h, r.x, r.y);
+    G.copy(L.tex, t, r);
+    try { return await readTiles(t, r, hurry); } finally { G.destroy(t); }
+  };
+
+  /* ---------- drawing comes first ---------- */
+  E.lastInk = 0;                 // when the pen last touched or left the canvas
+  E.inking = () => !!(E.strokeState || E.smudgeState);
+  G.hold = E.inking;
+  // resolves when nobody has drawn for `idle` ms. After `max` ms it makes do with any gap between two strokes
+  E.calm = (idle = 300, max = 5000, hurry = null) => new Promise((ok) => {
+    const t0 = performance.now();
+    const look = () => {
+      const now = performance.now(), quiet = now - E.lastInk;
+      if ((hurry && hurry()) || (!E.inking() && (quiet >= idle || now - t0 > max))) ok();
+      else setTimeout(look, E.inking() ? 50 : U.clamp(idle - quiet, 10, 200));
+    };
+    look();
+  });
   E.recHost = (L) => (L.anim ? L.animLoaded : L);
   // crop a layer's current pixels into a base raster
   const baseFromTex = (L) => {
@@ -3005,23 +3092,36 @@ void main(){
     const c = cropAlpha(px, r);
     return c ? { rect: c.rect, px: c.px } : null;
   };
+  // the smallest rectangle around everything that is not fully transparent (px: premultiplied RGBA, w × h)
+  const inkBox = (px, w, h) => {
+    if (px.byteOffset & 3) px = px.slice();
+    const u = new Uint32Array(px.buffer, px.byteOffset, w * h);          // alpha sits in the top byte
+    let y0 = 0, y1 = h - 1, i = 0;
+    const n = w * h; while (i < n && u[i] <= 0xffffff) i++;
+    if (i === n) return null;
+    y0 = (i / w) | 0; i = n - 1; while (u[i] <= 0xffffff) i--; y1 = (i / w) | 0;
+    let x0 = w, x1 = -1;
+    for (let y = y0; y <= y1; y++) {
+      const o = y * w;
+      for (let x = 0; x < x0; x++) if (u[o + x] > 0xffffff) { x0 = x; break; }
+      for (let x = w - 1; x > x1; x--) if (u[o + x] > 0xffffff) { x1 = x; break; }
+    }
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  };
   const cropAlpha = (px, r) => {
-    let x0 = r.w, y0 = r.h, x1 = -1, y1 = -1;
-    for (let y = 0; y < r.h; y++) { const row = y * r.w * 4; for (let x = 0; x < r.w; x++) if (px[row + x * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
-    if (x1 < 0) return null;
-    const cr = { x: r.x + x0, y: r.y + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-    const out = new Uint8Array(cr.w * cr.h * 4);
-    for (let y = 0; y < cr.h; y++) out.set(px.subarray(((y0 + y) * r.w + x0) * 4, ((y0 + y) * r.w + x0 + cr.w) * 4), y * cr.w * 4);
-    return { rect: cr, px: out };
+    const b = inkBox(px, r.w, r.h); if (!b) return null;
+    const out = new Uint8Array(b.w * b.h * 4);
+    for (let y = 0; y < b.h; y++) out.set(px.subarray(((b.y + y) * r.w + b.x) * 4, ((b.y + y) * r.w + b.x + b.w) * 4), y * b.w * 4);
+    return { rect: { x: r.x + b.x, y: r.y + b.y, w: b.w, h: b.h }, px: out };
   };
   E.cropAlpha = cropAlpha;
   E.prepRec = (L) => {
     const h = E.recHost(L);
     if (!h) return null;
-    if (!h.rec) h.rec = E.newRec(baseFromTex(L));
+    if (!h.rec) h.rec = recLater(L);
     return h.rec;
   };
-  const opBytes = (op) => (op.d ? op.d.byteLength : 0) + (op.m ? op.m.byteLength : 0) + (op.px ? op.px.byteLength : 0) + (op.pts ? op.pts.byteLength : 0) + 64;
+  const opBytes = (op) => (op.d ? op.d.byteLength : 0) + (op.m ? op.m.byteLength : 0) + (op.size || (op.px ? op.px.byteLength : 0)) + (op.pts ? op.pts.byteLength : 0) + 64;
   // add an op to L's log; returns the link stored on the undo record
   E.logOp = (L, op) => {
     if (E.isLive(L)) return null;
@@ -3038,7 +3138,7 @@ void main(){
   };
   E.patchOp = (L, r) => {
     const rr = U.rectClip(r, E.doc.w, E.doc.h);
-    return rr.empty ? null : { t: 'patch', rect: rr, px: G.read(L.tex, rr) };
+    return rr.empty ? null : later({ t: 'patch', rect: rr }, 'px', G.readLater(L.tex, rr));
   };
   E.cloneRec = (rec) => (rec ? { base: rec.base, ops: rec.ops.slice(), ver: 1, gen: 1, bytes: rec.bytes } : null);
   // selection snapshot shared by every op made while it is active
@@ -3538,6 +3638,7 @@ void main(){
       G.clear(o.target, tr, o.paper);
       composeList(E.doc.layers, o.target, tr, o, 0);
     });
+    return r;
   };
 
   /* ================= render loop ================= */
@@ -3545,24 +3646,24 @@ void main(){
     if (!E.doc) return;
     if (!r) E.dirty = { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
     else E.dirty = U.rectUnion(E.dirty, r);
-    E.requestRender();
+    wake();
   };
-  let rafPending = false;
-  E.requestRender = () => {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(E.frame);
-  };
+  let rafPending = false, allNew = true;
+  const wake = () => { if (rafPending) return; rafPending = true; requestAnimationFrame(E.frame); };
+  // the whole view may have changed (moved, zoomed, another setting). Painting only calls markDirty
+  E.requestRender = () => { allNew = true; wake(); };
   E.frameHooks = [];
   E.frame = () => {
     rafPending = false;
     if (!E.doc || !gl || gl.isContextLost()) return;
     for (const h of E.frameHooks) h();
+    let part = null;
     if (!E.dirty.empty && E.dirty.w > 0) {
-      E.composeRect(E.dirty, { onion: true });
+      part = E.composeRect(E.dirty, { onion: true });
       E.dirty = U.rectEmpty();
     }
-    E.drawDisplay();
+    E.drawDisplay(allNew || E.sel.has || E.animating ? null : part || U.rectEmpty());
+    allNew = false;
     E.emit('frame');
     if (E.sel.has || E.animating) {
       // marching ants: keep ticking at a gentle rate
@@ -3580,9 +3681,11 @@ void main(){
   };
 
   // doc -> screen (CSS px) matrix
+  let vw = 0, vh = 0;
   E.viewMatrix = () => {
     const v = E.view, d = E.doc, c = E.canvas;
-    const cx = c.clientWidth / 2 + v.px, cy = c.clientHeight / 2 + v.py;
+    if (!vw || !E.inking()) { vw = c.clientWidth; vh = c.clientHeight; }     // asking makes the browser lay out the page: not for every pen point
+    const cx = vw / 2 + v.px, cy = vh / 2 + v.py;
     let m = U.mat.translate(cx, cy);
     m = U.mat.mul(m, U.mat.rotate(v.rot));
     m = U.mat.mul(m, U.mat.scale(v.zoom * (v.flip ? -1 : 1), v.zoom));
@@ -3625,15 +3728,36 @@ void main(){
     const w = b.w * sc, h = b.h * sc;
     return { u_bgOn: 1, u_bgImg: b.tex, u_bgRect: [(c.width - w) / 2, (c.height - h) / 2, w, h], u_bgDim: b.dim };
   };
-  E.drawDisplay = () => {
+  // The view is kept as a picture of its own, so painting only has to redraw the spot that changed.
+  // part: the rectangle of the page that is new; null = everything
+  let shown = null;
+  E.drawDisplay = (part = null) => {
     const c = E.canvas, d = E.doc;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, c.width, c.height);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.disable(gl.BLEND);
     const m = E.viewMatrix();
     // screen device px -> doc: inverse of (dpr scale * m)
     const sm = U.mat.mul(U.mat.scale(E.dpr), m);
+    if (!shown || shown.w !== c.width || shown.h !== c.height) { if (shown) G.destroy(shown); shown = G.createTarget(c.width, c.height); part = null; }
+    let box = null;
+    if (part) {
+      if (part.empty || !(part.w > 0)) box = { w: 0 };
+      else {
+        const q = [[part.x, part.y], [part.x + part.w, part.y], [part.x, part.y + part.h], [part.x + part.w, part.y + part.h]].map(([x, y]) => U.mat.apply(sm, x, y));
+        const x0 = U.clamp(Math.floor(Math.min(...q.map((p) => p.x))) - 3, 0, c.width), x1 = U.clamp(Math.ceil(Math.max(...q.map((p) => p.x))) + 3, 0, c.width);
+        const y0 = U.clamp(Math.floor(Math.min(...q.map((p) => p.y))) - 3, 0, c.height), y1 = U.clamp(Math.ceil(Math.max(...q.map((p) => p.y))) + 3, 0, c.height);
+        box = { x: x0, y: c.height - y1, w: x1 - x0, h: y1 - y0 };
+      }
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shown.fbo);
+    gl.viewport(0, 0, c.width, c.height);
+    gl.disable(gl.BLEND);
+    if (box && box.w > 0 && box.h > 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(box.x, box.y, box.w, box.h); } else gl.disable(gl.SCISSOR_TEST);
+    if (!box || (box.w > 0 && box.h > 0)) paintView(c, d, sm);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, shown.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, c.width, c.height, 0, 0, c.width, c.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  const paintView = (c, d, sm) => {
     const inv = U.mat.invert(sm);
     // column-major mat3 for GLSL
     const m3 = [inv[0], inv[1], 0, inv[2], inv[3], 0, inv[4], inv[5], 1];
@@ -3659,7 +3783,8 @@ void main(){
     if (!E.beforeEdit(L)) return null;
     const target = opts.layer ? 'tex' : (d.editMask && L.mask ? 'mask' : 'tex');
     let applyMode = opts.mode === 'erase' ? 'erase' : (L.alphaLock && target === 'tex' ? 'atop' : 'paint');
-    E.strokeState = { layer: L, target, applyMode, opacity: opts.opacity ?? 1, rect: U.rectEmpty(), ignoreSel: !!opts.ignoreSel, op: null, snap: {}, edge: opts.edge || 0 };
+    E.strokeState = { layer: L, target, applyMode, opacity: opts.opacity ?? 1, rect: U.rectEmpty(), ignoreSel: !!opts.ignoreSel, op: null, snap: {}, edge: opts.edge || 0, cells: new Set() };
+    E.lastInk = performance.now();
     G.clear(E.stroke);
     return E.strokeState;
   };
@@ -3731,7 +3856,7 @@ void main(){
     for (let i = 0; i < n; i++) { c[i * 4] = dabs[i * 6]; c[i * 4 + 1] = dabs[i * 6 + 1]; c[i * 4 + 2] = dabs[i * 6 + 2]; c[i * 4 + 3] = dabs[i * 6 + 3]; }
     st.op.chunks.push(c);
     if (rect.empty) return;
-    st.rect = U.rectUnion(st.rect, rect);
+    st.rect = U.rectUnion(st.rect, rect); touch(st, rect);
     E.markDirty(rect);
   };
 
@@ -3764,7 +3889,26 @@ void main(){
     st.op = { t: 'unknown' };                 // kept as pixels in the stroke log
     if (rect.empty) return;
     E.renderTDabs(E.stroke, buf, n, p, st.target === 'tex' ? E.effAA(st.layer, p.aa) : !!p.aa);
-    st.rect = U.rectUnion(st.rect, rect); E.markDirty(rect);
+    st.rect = U.rectUnion(st.rect, rect); touch(st, rect); E.markDirty(rect);
+  };
+  // which squares of the page a stroke has touched, so that only those are kept for undo. A long thin line across
+  // the page would otherwise cost as much as a full-page painting
+  const CELL = 256;
+  const touch = (st, r) => { if (st.cells) for (let y = (r.y / CELL) | 0; y * CELL < r.y + r.h; y++) for (let x = (r.x / CELL) | 0; x * CELL < r.x + r.w; x++) st.cells.add(y * 1024 + x); };
+  const touched = (st, r) => {
+    if (!st.cells || r.w * r.h < CELL * CELL * 6) return [r];
+    const rows = new Map(), out = []; let area = 0;
+    for (const k of st.cells) { const y = (k / 1024) | 0; if (!rows.has(y)) rows.set(y, []); rows.get(y).push(k % 1024); }
+    for (const [y, xs] of [...rows].sort((a, b) => a[0] - b[0])) {
+      xs.sort((a, b) => a - b);
+      for (let i = 0; i < xs.length;) {
+        let j = i; while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
+        const q = cross({ x: xs[i] * CELL, y: y * CELL, w: (xs[j] - xs[i] + 1) * CELL, h: CELL }, r), up = out.find((p) => q && p.x === q.x && p.w === q.w && p.y + p.h === q.y);
+        if (q) { area += q.w * q.h; if (up) up.h += q.h; else out.push(q); }
+        i = j + 1;
+      }
+    }
+    return !out.length || area > r.w * r.h * 0.7 ? [r] : out;
   };
   // start the running stroke over (used to thin its end once the pen lifts)
   E.restartStroke = () => { const st = E.strokeState; if (!st) return; if (!st.rect.empty) { G.clear(E.stroke, st.rect); E.markDirty(st.rect); } st.op = null; st.snap = {}; };
@@ -3805,7 +3949,7 @@ void main(){
   E.strokeFill = (prog, uniforms, rect, meta = null) => {
     const st = E.strokeState;
     if (!st) return;
-    st.op = meta || { t: 'unknown' };
+    st.op = meta || { t: 'unknown' }; st.cells = null;
     if (!st.rect.empty) { G.clear(E.stroke, st.rect); E.markDirty(st.rect); }
     rect = U.rectClip(rect, E.doc.w, E.doc.h);
     if (rect.empty) { st.rect = U.rectEmpty(); return; }
@@ -3838,10 +3982,10 @@ void main(){
     if (!r.empty) {
       const L = st.layer;
       const tgt = st.target === 'mask' ? L.mask : L.tex;
-      const hist = E.pxRec(L, st.target, r, G.read(tgt, r), label);
+      const parts = touched(st, r), px = parts.map((q) => E.pxRec(L, st.target, q, G.readLater(tgt, q), label)), hist = px[0];
       const mode = st.target === 'mask' ? (st.applyMode === 'erase' ? 4 : 3) : modeId[st.applyMode];
       const hasSel = E.sel.has && !st.ignoreSel ? 1 : 0;
-      E.applyBuffer(tgt, r, mode, st.opacity, hasSel ? E.sel.tex : null, st.edge);
+      for (const q of parts) E.applyBuffer(tgt, q, mode, st.opacity, hasSel ? E.sel.tex : null, st.edge);
       G.clear(E.stroke, r);
       if (st.target === 'tex') {
         E.growBounds(L, r);
@@ -3855,7 +3999,7 @@ void main(){
         else { op.mode = st.applyMode; op.opacity = st.opacity; op.sel = hasSel ? E.selRef() : null; op.rect = r; }
         if (op) hist.log = E.logOp(L, op);
       }
-      E.push(hist);
+      E.push(px.length > 1 ? { kind: 'multi', items: px, label } : hist);
       L.thumbV++;
       E.doc.dirtySave = true;
     }
@@ -3867,7 +4011,7 @@ void main(){
     const st = E.strokeState;
     if (!st) return;
     if (!st.rect.empty) G.clear(E.stroke, st.rect);
-    E.strokeState = null;
+    E.strokeState = null; E.lastInk = performance.now();
     E.markDirty(st.rect.empty ? null : st.rect);
   };
 
@@ -3935,14 +4079,14 @@ void main(){
     dropSides();
     const r = U.rectClip(s.rect, E.doc.w, E.doc.h);
     if (!r.empty) {
-      const hist = E.pxRec(s.layer, 'tex', r, G.read(E.backup, r), label);
+      const hist = E.pxRec(s.layer, 'tex', r, G.readLater(E.backup, r), label);
       const op = E.patchOp(s.layer, r);
       if (op) hist.log = E.logOp(s.layer, op);
       E.push(hist);
       E.growBounds(s.layer, r);
       s.layer.thumbV++;
     }
-    E.smudgeState = null;
+    E.smudgeState = null; E.lastInk = performance.now();
     E.emit('stroke-end');
   };
 
@@ -4048,13 +4192,8 @@ void main(){
     // only scan the area that can hold pixels
     const r = L.bounds === undefined ? { x: 0, y: 0, w: d.w, h: d.h } : L.bounds ? U.rectClip(L.bounds, d.w, d.h) : null;
     if (!r || r.empty) return null;
-    const px = G.read(L.tex, r);
-    let x0 = r.w, y0 = r.h, x1 = -1, y1 = -1;
-    for (let y = 0; y < r.h; y++) {
-      const row = y * r.w * 4;
-      for (let x = 0; x < r.w; x++) if (px[row + x * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
-    }
-    return x1 < 0 ? null : { x: r.x + x0, y: r.y + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    const b = inkBox(G.read(L.tex, r), r.w, r.h);
+    return b ? { x: r.x + b.x, y: r.y + b.y, w: b.w, h: b.h } : null;
   };
 
   /* ================= art outside the canvas =================
@@ -4330,17 +4469,20 @@ void main(){
 
   /* ================= thumbnails ================= */
   // Render a texture (or the composite) downscaled; returns {w,h,data(straight RGBA)}
-  E.thumbPixels = (src, maxSide, paper = [0, 0, 0, 0]) => {
+  const shrink = (src, maxSide, paper, read) => {
     const d = E.doc;
     const s = Math.max(d.w, d.h) / maxSide;
     const scale = Math.max(1, s);
     const w = Math.max(1, Math.round(d.w / scale)), h = Math.max(1, Math.round(d.h / scale));
     const t = G.createTarget(w, h);
     G.pass('down', { u_src: src, u_scale: scale, u_paper: paper, u_unpremul: 1 }, t, { x: 0, y: 0, w, h });
-    const data = G.read(t, { x: 0, y: 0, w, h });
+    const data = read(t, { x: 0, y: 0, w, h });
     G.destroy(t);
     return { w, h, data };
   };
+  E.thumbPixels = (src, maxSide, paper = [0, 0, 0, 0]) => shrink(src, maxSide, paper, G.read);
+  // the same as a promise; nothing waits for it
+  E.thumbLater = (src, maxSide, paper = [0, 0, 0, 0]) => { const t = shrink(src, maxSide, paper, G.readLater); return t.data.done().then((data) => ({ w: t.w, h: t.h, data })); };
 
   HZ.E = E;
 })(window.HZ);
@@ -4479,6 +4621,21 @@ void main(){
     c.v++; c.z = null;
     if (res) { c.rect = res.rect; c.raw = res.px; touchRaw(c); compress(c); } else c.rect = null;
     makeThumb(c);
+  };
+  // the same ahead of time, a little at a time between strokes, so that an autosave never holds up the pen
+  A.storeGently = async (hurry) => {
+    for (const T of A.tracks()) {
+      const c = T.animLoaded; if (!c) continue;
+      const list = E.isFolder(T) ? (c.node && !c.node.cold ? CT().leavesOf(c.node) : []) : [T];
+      for (const L of list) {
+        const cel = L === T ? c : L.cel, v = L.thumbV, at = L === T ? 'animV' : 'celV';
+        if (!L.tex || !cel || L[at] === v || (L !== T && L.mask)) continue;
+        const r = L.bounds ? U.rectClip(L.bounds, E.doc.w, E.doc.h) : null;
+        const got = r && !r.empty ? await E.grab(L, r, hurry) : null;
+        // drawn on, or another frame, since then: the next save takes it
+        if (L.tex && L.thumbV === v && (L === T ? T.animLoaded : L.cel) === cel) { A.setCelPixels(cel, got); L[at] = v; }
+      }
+    }
   };
   A.storeAll = () => A.tracks().forEach(A.store);
   const upload = (L, c, raw) => {
@@ -7244,7 +7401,7 @@ void main(){
     move(pt) { this.pick(pt); },
     up() { if (this.last) S.pushRecent(this.last); this.last = null; ED().hideLoupe(); },
     pick(pt) {
-      if (E.dirty && !E.dirty.empty) { E.composeRect(E.dirty); E.dirty = U.rectEmpty(); }
+      if (E.dirty && !E.dirty.empty) { E.composeRect(E.dirty); E.dirty = U.rectEmpty(); E.requestRender(); }
       const c = E.pickColor(pt.x, pt.y, S.picker.sample);
       if (c) { if (c !== S.color) ED().setColor(c, false); this.last = c; }
       ED().showLoupe(pt, c);
@@ -9806,12 +9963,17 @@ void main(){
   };
 
   // Snapshot the open document: {manifest, files:[{name,data}]}. Unchanged layers reuse earlier packs.
-  ST.snapshot = async (progress = () => { }) => {
+  // gentle: an autosave while someone is at work. It reads in small steps and only in the gaps between strokes.
+  // ST.hurry = true makes a gentle save in progress finish as fast as it can
+  ST.hurry = false;
+  ST.snapshot = async (progress = () => { }, gentle = false) => {
+    const hurry = () => ST.hurry, breathe = (ms) => (gentle && !ST.hurry ? HZ.E.calm(ms, 5000, hurry) : U.sleep(0));
     const { E, G, A } = HZ;
     const d = E.doc;
     const full = { x: 0, y: 0, w: d.w, h: d.h };
     const files = [];
     const cels = new Map();
+    if (gentle && A && E.doc.anim) { await A.storeGently(hurry); await breathe(250); }
     if (A && E.doc.anim) for (const c of await A.prepareSave()) cels.set(c.id, c);
     const CT = HZ.CT, cuts = CT.all();
     const total = Math.max(1, E.leaves().length + cuts.reduce((s, F) => s + F.children.length * 7, 0));
@@ -9836,10 +9998,11 @@ void main(){
         if (!L.anim && !L.video) {
           // only read the area that can hold pixels
           const br = L.bounds ? U.rectClip(L.bounds, d.w, d.h) : null;
-          const c = br && !br.empty ? E.cropAlpha(E.readTex(L, br), br) : null;
+          const c = !br || br.empty ? null : gentle ? await E.grab(L, br, hurry) : E.cropAlpha(E.readTex(L, br), br);
           if (c) { const z = await ST.deflate(c.px); pack.px = z ? { rect: c.rect, enc: 'deflate', bytes: z } : { rect: c.rect, enc: 'raw', bytes: c.px }; }
         }
         if (L.mask) {
+          await breathe(200);
           const m = await packPx(G.read(L.mask, full), d.w, d.h, 1);
           pack.mask = m.rect ? { rect: m.rect, enc: m.enc, bytes: m.bytes } : { empty: true };
         }
@@ -9861,6 +10024,7 @@ void main(){
       if (L.refOnly) entry.refOnly = true;
       // stroke log (lets the edges be switched after reopening)
       if (!L.anim && !L.video && HZ.R) {
+        if (gentle && L.rec && !(L._recPack && L._recPack.ver === L.rec.ver && L._recPack.gen === L.rec.gen)) await breathe(200);
         const rp = await HZ.R.saveBytes(L);
         if (rp) { entry.rec = { file: `recs/${L.id}.bin`, enc: rp.enc }; files.push({ name: entry.rec.file, data: rp.bytes }); }
       }
@@ -9872,7 +10036,7 @@ void main(){
       if (inF && L.cel && L.cel.rect) entry.cel = L.cel.id;
       if (L.anim) entry.anim = { keys: L.anim.keys.map((k) => ({ f: k.f, cel: k.cel ? k.cel.id : null })) };
       progress(Math.min(1, ++done / total));
-      if (!inF || done % 24 === 0) await U.sleep(0);
+      if (!inF || done % 24 === 0) await breathe(120);
       return entry;
     };
     const layers = [];
@@ -9903,13 +10067,13 @@ void main(){
     progress(1);
     return { manifest, files };
   };
-  ST.thumbBlob = async () => {
+  ST.thumbBlob = async (gentle = false) => {
     const { E, A } = HZ;
     // the on-screen composite is reusable unless it is stale or shows onion skins
     const onion = A && A.onionList().length;
     const stale = !E.dirty.empty && E.dirty.w > 0;
     if (onion || stale) E.composeRect(null);
-    const t = E.thumbPixels(E.comp, 480, [0, 0, 0, 0]);
+    const t = gentle ? await E.thumbLater(E.comp, 480, [0, 0, 0, 0]) : E.thumbPixels(E.comp, 480, [0, 0, 0, 0]);
     if (onion) E.markDirty(null);
     const c = document.createElement('canvas');
     c.width = t.w; c.height = t.h;
@@ -10025,11 +10189,12 @@ void main(){
   // art: {id, name, w, h, created, modified, stackId, layers, thumb(Blob), tw, th, bg, anim}
   // data: {id, manifest, names:[file names]} ; files store: {id:`${docId}/${name}`, data}
   const savedFiles = new Map(); // `${docId}/${name}` -> bytes object last written
-  ST.saveOpenDoc = async (progress) => {
+  ST.saveOpenDoc = async (progress, gentle = false) => {
     const { E } = HZ;
     const d = E.doc;
-    const snap = await ST.snapshot(progress);
-    const th = await ST.thumbBlob();
+    const snap = await ST.snapshot(progress, gentle);
+    if (gentle) await E.calm(300, 6000, () => ST.hurry);
+    const th = await ST.thumbBlob(gentle);
     const prev = await ST.get('art', d.id);
     const old = await ST.get('data', d.id);
     const names = snap.files.map((f) => f.name);
@@ -13544,16 +13709,25 @@ void main(){
     if (!c) { c = { canvas: el('canvas'), v: -1 }; ED.thumbCache.set(key, c); }
     const src = which === 'mask' ? L.mask : L.tex;
     if (src && (c.v !== L.thumbV || c.tint !== tint)) {
-      const t = which === 'tex' ? E.withWhole(L, (x) => E.thumbPixels(x, 100)) : E.thumbPixels(src, 100);
-      if (which === 'mask') for (let i = 0; i < t.data.length; i += 4) { t.data[i + 1] = t.data[i + 2] = t.data[i]; t.data[i + 3] = 255; }
-      else if (L.lockColor) { const c3 = U.hexToRgb(L.lockColor); for (let i = 0; i < t.data.length; i += 4) { t.data[i] = c3.r; t.data[i + 1] = c3.g; t.data[i + 2] = c3.b; } }
-      c.canvas.width = t.w; c.canvas.height = t.h;
-      c.canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.data.buffer), t.w, t.h), 0, 0);
       c.v = L.thumbV; c.tint = tint;
+      const now = (c.turn = (c.turn || 0) + 1), put = (t) => { if (c.turn === now) paintThumb(c.canvas, t, which, tint); };
+      if (which === 'tex') E.withWhole(L, (x) => E.thumbLater(x, 100)).then(put); else E.thumbLater(src, 100).then(put);
     }
     return c.canvas;
   };
-  ED.scheduleThumbs = U.debounce(() => { if (E.doc && !$('#ed-layers').classList.contains('closed')) ED.renderLayers(); }, 220);
+  const paintThumb = (cv, t, which, tint) => {
+      if (which === 'mask') for (let i = 0; i < t.data.length; i += 4) { t.data[i + 1] = t.data[i + 2] = t.data[i]; t.data[i + 3] = 255; }
+      else if (tint) { const c3 = U.hexToRgb(tint); for (let i = 0; i < t.data.length; i += 4) { t.data[i] = c3.r; t.data[i + 1] = c3.g; t.data[i + 2] = c3.b; } }
+      cv.width = t.w; cv.height = t.h;
+      cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(t.data.buffer), t.w, t.h), 0, 0);
+  };
+  // the little pictures follow once the pen rests, at the latest in a gap after 3 s
+  let thumbsDue = false;
+  ED.scheduleThumbs = () => {
+    if (thumbsDue) return;
+    thumbsDue = true;
+    E.calm(260, 3000).then(() => { thumbsDue = false; if (E.doc && !$('#ed-layers').classList.contains('closed')) ED.renderLayers(); });
+  };
 
   // the rows as shown: top of the stack first, folder contents under their folder
   const visualRows = () => {
@@ -14062,9 +14236,16 @@ void main(){
     ED.setSaveState('unsaved');
     clearTimeout(ED._saveT);
     const overdue = Date.now() - ED.lastSave > 30000;
-    ED._saveT = setTimeout(() => ED.saveNow(), overdue ? 400 : 2500);
+    ED._saveT = setTimeout(() => ED.autosave(), overdue ? 400 : 2500);
   };
-  setInterval(() => { if (E.doc && E.doc.dirtySave && !saving && !$('#editor').hidden) ED.saveNow(); }, 5000);
+  // while you draw it waits for a real pause; after 45 s without one it makes do with the gaps between strokes
+  ED.autosave = () => {
+    if (!E.doc || !E.doc.dirtySave || saving || $('#editor').hidden) return;
+    const quiet = performance.now() - E.lastInk;
+    if (E.inking() || (quiet < 2200 && Date.now() - ED.lastSave < 45000)) { clearTimeout(ED._saveT); ED._saveT = setTimeout(ED.autosave, E.inking() ? 900 : 2300 - quiet); return; }
+    ED.saveNow(false, true);
+  };
+  setInterval(ED.autosave, 5000);
   let saving = null;
   // saves and makes sure of it (waits out a stroke in progress); throws when the canvas could not be saved
   ED.saveSure = async () => {
@@ -14072,10 +14253,10 @@ void main(){
     for (let i = 0; i < 24 && E.doc && (E.doc.dirtySave || saving); i++) { await ED.saveNow(); if (E.doc && E.doc.dirtySave) await new Promise((r) => setTimeout(r, 250)); }
     if (E.doc && E.doc.dirtySave) throw new Error('not saved');
   };
-  ED.saveNow = async (announce = false) => {
+  ED.saveNow = async (announce = false, gentle = false) => {
     if (!E.doc) return;
     if (announce) ED.settle();
-    if (saving) return saving;
+    if (saving) { if (!gentle) ST.hurry = true; return saving; }
     if (active || E.strokeState || E.smudgeState) { clearTimeout(ED._saveT); ED._saveT = setTimeout(() => ED.saveNow(announce), 2000); return; }
     clearTimeout(ED._saveT);
     ED.setSaveState('saving');
@@ -14083,7 +14264,7 @@ void main(){
       try {
         // a transform in progress goes on: what is stored is the drawing as it was before it, with nothing missing
         const rev = E.doc.rev;
-        await ST.saveOpenDoc();
+        await ST.saveOpenDoc(undefined, gentle);
         ED.lastSave = Date.now();
         if (E.doc && E.doc.rev !== rev) { E.doc.dirtySave = true; ED.markUnsaved(); } else ED.setSaveState('saved');
         if (announce) U.toast(ST.persistent ? 'Saved to this device' : 'Saved for this session — export to keep it');
@@ -14091,7 +14272,7 @@ void main(){
         console.error(err);
         ED.setSaveState('error');
         U.toast('Could not save: ' + (err.message || err), 'warn');
-      } finally { saving = null; }
+      } finally { saving = null; ST.hurry = false; }
     })();
     return saving;
   };
@@ -14232,10 +14413,10 @@ void main(){
     const size = t.sizeOf ? t.sizeOf() : 0;
     if (!size || S.tool === 'transform') { ring.style.display = 'none'; return; }
     const d = size * E.view.zoom;
-    ring.style.display = 'block';
+    if (ring.style.display !== 'block') ring.style.display = 'block';
     if (d < 6) { ring.classList.add('dot'); ring.style.width = ring.style.height = '10px'; ring.style.transform = `translate(${x - 5}px, ${y - 5}px)`; ring.style.border = '0'; ring.style.boxShadow = 'none'; return; }
     ring.classList.remove('dot'); ring.style.border = ''; ring.style.boxShadow = '';
-    ring.style.width = ring.style.height = d + 'px';
+    if (ring._d !== d || ring.style.width !== d + 'px') { ring._d = d; ring.style.width = ring.style.height = d + 'px'; }
     ring.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
   }
   ED.showLoupe = (pt, c) => {
@@ -14255,7 +14436,8 @@ void main(){
   let spaceDown = false;
   let tempTool = null;
 
-  const localXY = (e) => { const r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  let vbox = null;
+  const localXY = (e) => { const r = E.inking() && vbox ? vbox : (vbox = view.getBoundingClientRect()); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const mkPt = (e, base) => {
     const s = localXY(base || e);
     const d = E.screenToDoc(s.x, s.y);
@@ -15016,6 +15198,7 @@ void main(){
   function navLoop() {
     raf = 0;
     if (!nav || !E.doc || !WS.visible('navigator') || $('#editor').hidden) return;
+    if (E.inking()) { if (!pendingT) pendingT = setTimeout(() => { pendingT = 0; navKick(); }, 150); return; }     // drawing comes first
     const now = performance.now();
     const v = E.view, c = E.canvas;
     const sig = [v.zoom, v.rot, v.flip, v.px, v.py, c.clientWidth, c.clientHeight].map((x) => (typeof x === 'number' ? x.toFixed(3) : x)).join('|');
@@ -15023,7 +15206,7 @@ void main(){
     if (W > 0 && H > 0) {
       // thumbnail at most ~3 times a second while drawing
       // wait until the engine has composed the latest paint before reading it
-      if (nav.stamp !== contentStamp && now - nav.last > 330 && (!E.dirty || E.dirty.empty || !(E.dirty.w > 0))) { drawThumb(W, H); nav.stamp = contentStamp; nav.last = now; nav.sig = ''; }
+      if (nav.stamp !== contentStamp && now - nav.last > 330 && now - E.lastInk > 180 && (!E.dirty || E.dirty.empty || !(E.dirty.w > 0))) { drawThumb(W, H); nav.stamp = contentStamp; nav.last = now; nav.sig = ''; }
       if (sig !== nav.sig) { drawView(W, H); nav.sig = sig; syncNavControls(); }
     }
     // only wake again while a thumbnail update is still owed (idle canvas = no work)
@@ -15036,21 +15219,21 @@ void main(){
     const d = E.doc, dpr = Math.min(2, window.devicePixelRatio || 1);
     const sc = Math.min((W - 8) / d.w, (H - 8) / d.h);
     nav.scale = sc; nav.ox = (W - d.w * sc) / 2; nav.oy = (H - d.h * sc) / 2;
-    const t = nav.thumb;
+    const t = nav.thumb, turn = (nav.turn = (nav.turn || 0) + 1);
+    const bg = d.bg.transparent ? [0, 0, 0, 0] : [...U.hexToGL(d.bg.color || '#ffffff'), 1];
+    E.thumbLater(E.comp, Math.max(1, Math.round(Math.max(d.w * sc, d.h * sc) * dpr)), bg).then((px) => {
+    if (nav.turn !== turn || E.doc !== d) return;
     t.width = Math.round(W * dpr); t.height = Math.round(H * dpr);
     const ctx = t.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    try {
-      const bg = d.bg.transparent ? [0, 0, 0, 0] : [...U.hexToGL(d.bg.color || '#ffffff'), 1];
-      const px = E.thumbPixels(E.comp, Math.max(1, Math.round(Math.max(d.w * sc, d.h * sc) * dpr)), bg);
       const img = new ImageData(new Uint8ClampedArray(px.data.buffer, px.data.byteOffset, px.data.byteLength), px.w, px.h);
       const tmp = document.createElement('canvas'); tmp.width = px.w; tmp.height = px.h;
       tmp.getContext('2d').putImageData(img, 0, 0);
       if (d.bg.transparent) { ctx.fillStyle = '#ddd'; ctx.fillRect(nav.ox, nav.oy, d.w * sc, d.h * sc); }
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(tmp, nav.ox, nav.oy, d.w * sc, d.h * sc);
-    } catch (e) { /* thumbnail unavailable */ }
+    }).catch(() => { /* thumbnail unavailable */ });
   }
   function drawView(W, H) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), o = nav.over;
@@ -21167,11 +21350,12 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12.4 (pre-release)';
+  HM.VERSION = '0.12.5 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-31', tag: 'New', title: 'Smoother drawing', body: 'The pen no longer has to wait for autosave, the Navigator or the layer pictures, and only the part of the screen you paint is redrawn. You notice it most on large canvases and animations.' },
     { date: '2026-12-31', tag: 'New', title: 'Right click picks a color', body: 'Hold right click, or the button on your pen, and move over the color you want. Let go and you are back in the tool you were using.' },
     { date: '2026-12-31', tag: 'New', title: 'Transform that never loses a line', body: 'Transform now works like the one in Clip Studio Paint and stays on when you pick another layer. Art you move past the edge of the canvas is kept, and a new History panel lets you step back to any point.' },
     { date: '2026-12-31', tag: 'Fix', title: 'Marks for each frame', body: 'Key, Breakdown and In-between now mark a single frame instead of the whole animation. Right-click it in the timeline or the Layers panel.' },
@@ -21611,9 +21795,10 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-31e';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-31f';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
+    'Smoother brushes: saving, the Navigator and the layer pictures now wait for the pen, most noticeable on large canvases',
     'Hold right click or the pen button to pick a color, in any tool. Let go and you are back where you were',
     'Transform stays on when you pick another layer: the first one is set down and the box moves to the new one',
     'Art you move past the edge of the canvas is no longer cut off. Move it back, even after reopening, and it is all there',
