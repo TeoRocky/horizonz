@@ -1295,6 +1295,23 @@ body.color-drag .modal-wrap, body.color-drag .pop { opacity: 0; pointer-events: 
 @media (hover: hover) { .hi-row:not(.on):hover { background: var(--raise); opacity: 1; } }
 @media (pointer: coarse) { .tf-num { font-size: 16px !important; } .hi-row { min-height: 40px; } .tf-ref { grid-template-columns: repeat(3, 34px); } .tf-ref button { width: 34px; height: 34px; } }
 
+/* ---------- several layers, and files dropped in ---------- */
+.lpick { width: 24px; height: 40px; flex: none; display: none; place-items: center; margin-left: -4px; }
+#lp-list.many .lpick { display: grid; }
+@media (pointer: coarse) { .lpick { display: grid; width: 30px; height: 44px; } }
+.lpick svg { width: 18px; height: 18px; padding: 2px; border-radius: 50%; border: 1.5px solid var(--line2); color: transparent; stroke-width: 3; box-sizing: border-box; }
+.lpick.on svg { background: var(--sun); border-color: var(--sun); color: #fff; }
+.layer.picked { border-color: color-mix(in srgb, var(--sun) 55%, transparent); background: linear-gradient(0deg, var(--sun-soft), var(--sun-soft)), var(--raise); }
+.layer.picked.on { border-color: var(--sun); }
+.layer.along { opacity: .45; }
+.layer[data-count]::after { content: attr(data-count); position: absolute; right: -4px; top: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--sun); color: #fff; font: 800 12px/22px var(--ui); text-align: center; }
+.lp-many { display: flex; align-items: center; gap: 6px; }
+.lp-many b { flex: 1; font: 700 13px var(--ui); color: var(--ink); white-space: nowrap; }
+.file-over { outline: 2px solid var(--wave); outline-offset: -2px; }
+.tl-dropline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--wave); z-index: 6; pointer-events: none; }
+.tl-dropline b { position: absolute; top: 2px; left: 4px; padding: 2px 8px; border-radius: 6px; background: var(--wave); color: #06222a; font: 700 12px var(--ui); white-space: nowrap; }
+.tl-dropline.left b { left: auto; right: 4px; }
+
 </style>
 </head>
 <body>
@@ -4200,7 +4217,12 @@ void main(){
      A layer's picture is as big as the canvas. What a transform pushes over the edge is kept beside it, as
      [{rect, px}] pieces that are never changed in place, and the next transform picks it up again. */
   E.overHost = (L) => (L && L.anim ? L.animLoaded : L);
-  E.overOf = (L) => { const h = E.isLive(L) ? null : E.overHost(L); return (h && h.over) || null; };
+  const sound = (p) => { const q = p && p.rect; return !!q && [q.x, q.y, q.w, q.h].every(Number.isInteger) && q.w > 0 && q.h > 0 && !!p.px && p.px.length === q.w * q.h * 4; };
+  E.overOf = (L) => {
+    const h = E.isLive(L) ? null : E.overHost(L); if (!h || !h.over) return null;
+    if (!h.over.every(sound)) { const ok = h.over.filter(sound); h.over = ok.length ? ok : null; }
+    return h.over;
+  };
   const overBytes = (o) => (o ? o.reduce((s, p) => s + p.px.byteLength, 0) : 0);
   // change it as part of an undo step; returns the record (or null when nothing changes)
   E.setOver = (L, next) => {
@@ -4220,7 +4242,9 @@ void main(){
   const holds = (a, b) => b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
   // what the warped piece shows outside the canvas
   const spill = (tex, f, nearest) => {
-    const d = E.doc, page = { x: 0, y: 0, w: d.w, h: d.h }, r = cross(E.quadBounds(f.quad), reach());
+    const d = E.doc, page = { x: 0, y: 0, w: d.w, h: d.h }, qb = E.quadBounds(f.quad), x0 = Math.floor(qb.x), y0 = Math.floor(qb.y);
+    // whole pixels: a turned or resized piece has corners in between them, and a picture can't be 12.4 pixels wide
+    const r = cross({ x: x0, y: y0, w: Math.ceil(qb.x + qb.w) - x0, h: Math.ceil(qb.y + qb.h) - y0 }, reach());
     if (!r || holds(page, r)) return [];
     const out = [], t = G.createTarget(TILE, TILE);
     for (let y = r.y; y < r.y + r.h; y += TILE) for (let x = r.x; x < r.x + r.w; x += TILE) {
@@ -4241,6 +4265,7 @@ void main(){
   // all=true moves every visible, unlocked layer together; a folder moves with everything in it
   E.transformLayers = (all) => {
     if (!all) {
+      if (HZ.PK.many()) return HZ.PK.leaves().filter((x) => x.tex && !x.locked && (!x.anim || A_hasDrawing(x)) && !x.video);
       const L = E.active(), F = E.activeNode(); if (L) return [L];
       return F && E.isFolder(F) ? E.leaves(F.children).filter((x) => x.tex && !x.locked && (!x.anim || A_hasDrawing(x)) && !x.video) : [];
     }
@@ -4258,10 +4283,10 @@ void main(){
     if (E.floating || !E.doc) return false;
     const no = (t) => { E.transformWhy = t; if (!quiet) U.toast(t); return false; };
     E.transformWhy = '';
-    const node = E.activeNode(), layers = E.transformLayers(all), top = !all && node && E.isFolder(node) ? [node] : all ? E.doc.layers : [], panels = [];
+    const node = E.activeNode(), layers = E.transformLayers(all), top = !all && HZ.PK.many() ? HZ.PK.nodes() : !all && node && E.isFolder(node) ? [node] : all ? E.doc.layers : [], panels = [];
     if (!E.sel.has) E.walk((n) => { if (n.panel && (!all || E.effectivelyVisible(n))) panels.push({ F: n, before: n.panel }); }, top);
-    if (!layers.length && !panels.length) return no(all ? 'No visible, unlocked layers to move' : node && E.isFolder(node) ? 'Nothing in this folder can be moved' : 'Select a layer first');
-    if (!all && layers.length === 1 && layers[0] === node) {
+    if (!layers.length && !panels.length) return no(all ? 'No visible, unlocked layers to move' : HZ.PK.many() ? 'Nothing on these layers can be moved' : node && E.isFolder(node) ? 'Nothing in this folder can be moved' : 'Select a layer first');
+    if (!all && !HZ.PK.many() && layers.length === 1 && layers[0] === node) {
       const L = node;
       if (L.locked) return no('Layer is locked');
       if (L.anim && !L.animLoaded) return no('Nothing drawn on this frame');
@@ -4298,7 +4323,7 @@ void main(){
     const quad = [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }];
     E.floating = {
       items, panels, layer: items.length ? items[0].layer : null, tex: items.length ? items[0].tex : null, selTex, src: b, inside, nearest: false, sref, all,
-      quad, start: quad.map((p) => ({ ...p })), ref: { u: 0.5, v: 0.5 }, keep: false, steps: [], ahead: [], activeId: E.doc.activeId,
+      quad, start: quad.map((p) => ({ ...p })), ref: { u: 0.5, v: 0.5 }, keep: false, steps: [], ahead: [], activeId: E.doc.activeId, picks: HZ.PK.key(),
       inv: null, invMask: null, lastBounds: b, selBefore: E.sel.data ? E.sel.data.slice() : null,
     };
     E.hideAnts = true;
@@ -4359,19 +4384,41 @@ void main(){
   E.commitTransform = () => {
     const f = E.floating; if (!f) return false;
     if (!E.transformChanged()) { E.cancelTransform(true); return false; }
-    const d = E.doc;
-    const qb = U.rectClip(E.quadBounds(f.quad), d.w, d.h);
+    const qb = U.rectClip(E.quadBounds(f.quad), E.doc.w, E.doc.h);
     const all = f.inside ? (qb.empty ? f.inside : U.rectUnion(f.inside, qb)) : qb.empty ? null : qb;
-    const items = [];
+    const items = [], done = new Set();
+    try { setDown(f, qb, all, items, done); } catch (e) { console.error('transform', e); putBack(f, items, done); return false; }
+    for (const it of f.items) G.destroy(it.tex);
+    E.floating = null; E.hideAnts = false;
+    E.push({ kind: 'multi', items, label: 'Transform' });
+    E.markDirty(f.invMask ? null : all || f.lastBounds);
+    E.emit('transform');
+    E.emit('layers');
+    return true;
+  };
+  // something went wrong halfway: everything that was changed so far is taken back, so the drawing is as it was before
+  const putBack = (f, items, done) => {
+    for (let i = items.length - 1; i >= 0; i--) try { undoRec(items[i]); } catch (e) { console.error(e); }
+    for (const it of f.items) {
+      try { if (f.inside && !done.has(it) && !f.keep) G.write(it.layer.tex, f.inside, it.before); it.layer.thumbV++; G.destroy(it.tex); } catch (e) { console.error(e); }
+    }
+    if (f.selTex) G.destroy(f.selTex);
+    for (const p of f.panels) p.F.panel = p.before;
+    E.floating = null; E.hideAnts = false;
+    E.markDirty(null); E.emit('transform'); E.emit('layers');
+    U.toast('That transform did not work, so your drawing is back as it was', 'warn');
+  };
+  const setDown = (f, qb, all, items, done) => {
+    const d = E.doc;
     for (const it of f.items) {
       const L = it.layer, old = E.overOf(L);
       const nearest = !E.effAA(L, !f.nearest);
       G.setFilter(it.tex, nearest ? 'nearest' : 'linear');
       if (all) {
         const hist = E.pxRec(L, 'tex', all, E.readTex(L, all), 'Transform');
+        items.push(hist); done.add(it);
         if (!qb.empty) G.pass('warp', { u_src: it.tex, u_inv: f.inv, u_srcSize: [it.tex.w, it.tex.h], u_nearest: nearest ? 1 : 0 }, L.tex, qb, 'over');
         if (!E.isLive(L)) hist.log = E.logOp(L, old || f.keep ? E.patchOp(L, all) : { t: 'xform', src: { ...f.src }, quad: f.quad.map((p) => ({ ...p })), nearest, sel: f.sref });
-        items.push(hist);
       }
       if (!E.isLive(L)) { const sp = spill(it.tex, f, nearest), o = E.setOver(L, (f.selTex || f.keep) && old ? old.concat(sp) : sp); if (o) items.push(o); }
       if (it.mask && f.invMask && !f.keep) {
@@ -4401,7 +4448,6 @@ void main(){
       }
       if (!qb.empty) E.growBounds(L, qb);
       L.thumbV++;
-      G.destroy(it.tex);
     }
     for (const p of f.panels) { const a = p.F.panel; items.push({ kind: 'fn', bytes: 600, undo: () => { p.F.panel = p.before; }, redo: () => { p.F.panel = a; } }); }
     if (f.selTex) {
@@ -4411,14 +4457,8 @@ void main(){
       const data = G.read(E.sel.tex, { x: 0, y: 0, w: d.w, h: d.h });
       E.floating = null;
       E.applySel(data);
-      G.destroy(f.selTex);
+      G.destroy(f.selTex); f.selTex = null;
     }
-    E.floating = null; E.hideAnts = false;
-    E.push({ kind: 'multi', items, label: 'Transform' });
-    E.markDirty(f.invMask ? null : all || f.lastBounds);
-    E.emit('transform');
-    E.emit('layers');
-    return true;
   };
   // put everything back as it was
   E.cancelTransform = () => {
@@ -4440,9 +4480,9 @@ void main(){
   // rgba: straight-alpha Uint8ClampedArray (ImageData), placed at x,y
   // reference layers (a video, or an image imported as Reference) help you draw but never end up in exports
   E.isRef = (L) => !!(L && (L.video || L.refOnly));
-  E.layerFromImage = (img, w, h, name = 'Pasted', at = null) => {
+  E.layerFromImage = (img, w, h, name = 'Pasted', at = null, where = null) => {
     const d = E.doc;
-    const L = E.addLayer({ name });
+    const L = E.addLayer({ name }, where);
     if (!L) return null;
     const pm = new Uint8Array(w * h * 4);
     for (let i = 0; i < pm.length; i += 4) {
@@ -7432,6 +7472,276 @@ void main(){
 
 </script>
 <script>
+// HorizonZ – working on several layers at once. Ctrl + click adds or removes a layer, Shift + click takes
+// everything up to it, and the round box on a row does the same with a finger or a pen.
+// One of them stays the layer you draw on. What you do to one picked layer is done to all of them.
+(function (HZ) {
+  'use strict';
+  const { E, U, G } = HZ, ED = () => HZ.ED, PK = (HZ.PK = {});
+  const ids = new Set();
+  PK.has = (id) => ids.has(id);
+  PK.many = () => ids.size > 1;
+  // the picked layers from the bottom of the stack to the top. What sits inside a picked folder comes along with it
+  PK.nodes = () => {
+    if (!E.doc) return [];
+    if (!PK.many()) { const n = E.activeNode(); return n ? [n] : []; }
+    const out = [];
+    E.walk((n) => { if (ids.has(n.id) && !out.some((o) => E.isFolder(o) && E.isDescendant(n, o))) out.push(n); });
+    return out;
+  };
+  PK.leaves = () => { const s = new Set(); for (const n of PK.nodes()) for (const L of E.isFolder(n) ? E.leaves(n.children) : [n]) s.add(L); return [...s]; };
+  PK.key = () => (PK.many() ? [...ids].sort().join() : '');
+  const told = () => { E.emit('picks'); ED().renderLayers(); ED().refreshOptions(); };
+  PK.clear = () => { if (!ids.size) return; ids.clear(); told(); };
+  PK.set = (list) => { ids.clear(); for (const n of list) ids.add(n.id); if (ids.size < 2) ids.clear(); told(); };
+  // called before the list is drawn: forget what is gone. Another layer became the active one: start over
+  PK.sync = () => {
+    if (!ids.size) return;
+    for (const id of [...ids]) if (!E.layer(id)) ids.delete(id);
+    if (ids.size < 2 || !ids.has(E.doc.activeId)) { ids.clear(); E.emit('picks'); }
+  };
+  const frameRow = (n) => { if (!n.frame) return false; U.toast('Pick frames in the timeline'); return true; };
+  PK.toggle = (n) => {
+    const a = E.activeNode(); if (!a || frameRow(n)) return;
+    if (!ids.size) { if (n === a || frameRow(a)) return; ids.add(a.id); }
+    if (!ids.has(n.id)) ids.add(n.id);
+    else {
+      ids.delete(n.id);
+      const rest = [...ids]; if (ids.size < 2) ids.clear();
+      if (n === a && rest.length) { E.setActive(rest[rest.length - 1], false); }
+    }
+    told();
+  };
+  PK.range = (n, rows) => {
+    const at = (x) => rows.findIndex((r) => r.node === x), a = at(E.activeNode()), b = at(n); if (a < 0 || b < 0) { E.setActive(n.id, false); return; }
+    PK.set(rows.slice(Math.min(a, b), Math.max(a, b) + 1).map((r) => r.node).filter((x) => !x.frame));
+  };
+  PK.click = (n, e, rows) => {
+    if (e.ctrlKey || e.metaKey) return PK.toggle(n);
+    if (e.shiftKey) return PK.range(n, rows);
+    const had = ids.size; ids.clear();
+    E.setActive(n.id, false);
+    if (had) told();
+  };
+
+  /* ================= doing things to all of them ================= */
+  const each = (label, list, fn) => E.batch(label, () => list.forEach(fn));
+  PK.setProps = (props, label = 'Layer settings') => each(label, PK.nodes(), (n) => E.setLayerProps(n, typeof props === 'function' ? props(n) : props));
+  // move a group of layers to one place and keep their order
+  PK.move = (list, toList, toIndex) => {
+    // they go in right below the first layer up there that stays
+    let above = null; for (let i = toIndex; i < toList.length && !above; i++) if (!list.includes(toList[i])) above = toList[i];
+    each('Move layers', list, (n) => { const f = above && E.find(above.id); E.moveNode(n, f ? f.list : toList, f ? f.index : toList.length); });
+  };
+  PK.group = (list = PK.nodes()) => {
+    const top = list[list.length - 1], f = top && E.find(top.id); if (!f) return null;
+    let F = null;
+    E.batch('Group into folder', () => {
+      F = E.addFolder({ name: 'Folder' }, { list: f.list, index: f.index + 1 });
+      for (const n of list) E.moveNode(n, F.children, F.children.length);
+      E.doc.activeId = F.id;
+    });
+    ids.clear(); E.layersChanged(); E.emit('active');
+    return F;
+  };
+  // one layer that looks the way the picked ones look together
+  PK.merge = (list = PK.nodes()) => {
+    const all = list.flatMap((n) => (E.isFolder(n) ? E.leaves(n.children) : [n]));
+    if (all.some((L) => L.anim || L.video) || list.some((n) => n.anim || n.frame)) { U.toast('Animation and video layers can’t be merged'); return null; }
+    if (list.some((n) => n.locked) || all.some((L) => L.locked)) { U.toast('One of these layers is locked'); return null; }
+    const seen = list.filter((n) => E.effectivelyVisible(n));
+    if (seen.length < 1 || (seen.length < 2 && !E.isFolder(seen[0]))) { U.toast('Merging takes at least two visible layers'); return null; }
+    const art = new Set(seen), loose = [];
+    for (const n of seen) if (E.isFolder(n)) { art.add(n); E.walk((x) => { art.add(x); }, n.children); }
+    // a layer clipped to something that is not picked would vanish: show it whole
+    for (const n of seen) if (n.clip) { const f = E.find(n.id), g = E.clipGroups(f.list).find((q) => q.clips.includes(n)); if (g && !art.has(g.base)) { n.clip = false; loose.push(n); } }
+    const d = E.doc, full = { x: 0, y: 0, w: d.w, h: d.h };
+    let got = null;
+    try { got = E.cropAlpha(E.readComposite((n) => art.has(n), false), full); } finally { for (const n of loose) n.clip = true; }
+    const top = seen[seen.length - 1], f = E.find(top.id);
+    let L = null;
+    E.batch('Merge layers', () => {
+      L = E.addLayer({ name: top.name, tag: top.tag }, { list: f.list, index: f.index + 1 });
+      if (got) { G.write(L.tex, got.rect, got.px); L.bounds = { ...got.rect }; L.rec = E.newRec({ rect: got.rect, px: got.px }); }
+      L.thumbV++;
+      for (const n of seen) E.deleteNode(n);
+      E.doc.activeId = L.id;
+    });
+    ids.clear(); E.layersChanged(); E.emit('active');
+    return L;
+  };
+  // returns false when only one layer is picked, so that the usual command runs instead
+  PK.act = (what) => {
+    if (!PK.many() || E.strokeState) return false;
+    if (E.floating) E.commitTransform();
+    const list = PK.nodes(), a = E.activeNode(), leaves = list.filter((n) => !E.isFolder(n));
+    const flip = (key, name) => { const v = !a[key]; each(name, leaves, (n) => E.setLayerProps(n, { [key]: v })); };
+    switch (what) {
+      case 'dup': { const made = []; each('Duplicate layers', list, (n) => { const N = E.duplicateNode(n); if (N) made.push(N); }); PK.set(made); break; }
+      case 'del': each('Delete layers', list, (n) => E.deleteNode(n)); ids.clear(); told(); break;
+      case 'merge': PK.merge(list); break;
+      case 'group': PK.group(list); break;
+      case 'clip': flip('clip', 'Clip to layer below'); break;
+      case 'alpha': flip('alphaLock', 'Lock transparency'); break;
+      case 'ref': flip('reference', 'Reference layers'); break;
+      case 'lock': flip('locked', 'Lock layers'); break;
+      case 'hide': { const v = !a.visible; for (const n of list) n.visible = v; E.layersChanged(); break; }
+      case 'mask': U.toast('Masks are added one layer at a time'); break;
+      case 'up': case 'top': case 'down': case 'bottom': {
+        const up = what === 'up' || what === 'top', order = what === 'up' || what === 'bottom' ? list.slice().reverse() : list;
+        E.batch('Move layers', () => { for (const n of order) {
+          const f = E.find(n.id); if (!f) continue;
+          if (what === 'top') E.moveNode(n, f.list, f.list.length); else if (what === 'bottom') E.moveNode(n, f.list, 0);
+          else { const next = f.list[f.index + (up ? 1 : -1)]; if (next && !list.includes(next)) E.moveNode(n, f.list, up ? f.index + 2 : f.index - 1); }
+        } });
+        break;
+      }
+      default: return false;
+    }
+    return true;
+  };
+  PK.menu = () => {
+    const n = PK.nodes().length, item = (label, icon, act, more = {}) => ({ label, icon, run: () => PK.act(act), ...more });
+    return [
+      item('Put in a folder', 'i-folder', 'group', { key: 'Ctrl+G' }), item('Merge into one layer', 'i-merge', 'merge', { key: 'Ctrl+E' }), item('Duplicate', 'i-dup', 'dup', { key: 'Ctrl+J' }),
+      { label: 'Transform', icon: 'i-transform', key: 'Ctrl+T', run: () => ED().setTool('transform') }, '-',
+      item('Show or hide', 'i-eye', 'hide'), item('Lock or unlock', 'i-lock', 'lock'),
+      item('Move to top', 'i-up', 'top'), item('Move to bottom', 'i-down', 'bottom'), '-',
+      { label: 'Pick only one again', icon: 'i-x', run: PK.clear }, item(`Delete ${n} layers`, 'i-trash', 'del', { danger: true }),
+    ];
+  };
+})(window.HZ);
+
+</script>
+<script>
+// HorizonZ – dragging files in from the computer: pictures between layers, videos and sounds onto the timeline.
+(function (HZ) {
+  'use strict';
+  const { E, U } = HZ, { el } = U, $ = U.$, ED = () => HZ.ED, DR = (HZ.DR = {});
+  const IMG = (f) => (/^image\//.test(f.type) && !/\.(psd|psb)$/i.test(f.name)) || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name);
+  const types = (e) => (e.dataTransfer ? [...e.dataTransfer.types] : []);
+  const inside = (e) => types(e).includes('HZ');
+  DR.carries = (e) => !inside(e) && (types(e).includes('Files') || types(e).includes('text/uri-list'));
+  // the files themselves; a picture pulled straight off a web page may come as its address only
+  const filesOf = async (e) => {
+    const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    if (fs.length) return fs;
+    const html = e.dataTransfer.getData('text/html') || '', url = (/<img[^>]+src="([^"]+)"/i.exec(html) || [])[1] || (e.dataTransfer.getData('text/uri-list') || '').split('\n').find((l) => l && l[0] !== '#');
+    if (!url) return [];
+    try {
+      const r = await fetch(url.replace(/&amp;/g, '&')), b = await r.blob(); if (!/^image\//.test(b.type)) throw 0;
+      const name = decodeURIComponent((url.split(/[?#]/)[0].split('/').pop() || 'Image')).slice(0, 40);
+      return [new File([b], /\./.test(name) ? name : name + '.' + b.type.split('/')[1], { type: b.type })];
+    } catch (er) { U.toast('That website keeps its pictures to itself. Save the picture first, then drag the file in', 'warn'); return []; }
+  };
+  const open = () => E.doc && !$('#editor').hidden;
+
+  /* ================= onto the Layers panel ================= */
+  // t: {list, index} where it was let go, or null for above the active layer
+  DR.toLayers = async (files, t) => {
+    files = files.slice();
+    ED().settle();
+    const pics = files.filter(IMG), docs = files.filter((f) => !pics.includes(f) && HZ.IO.canOpen(f)), vids = files.filter((f) => HZ.MD.isVideo(f)), rest = files.filter((f) => !pics.includes(f) && !docs.includes(f) && !vids.includes(f));
+    const place = () => { if (!t) return null; const at = HZ.CT.checkMove({ children: null }, t.list, t.index); return at ? { list: at.list, index: Math.min(at.index, at.list.length) } : undefined; };
+    if (pics.length) {
+      const where = place(); if (where === undefined) return;
+      const got = [];
+      for (const f of pics) { const p = await ED().readImage(f); if (p) got.push(p); }
+      if (!got.length) return;
+      const made = [];
+      E.batch(got.length > 1 ? 'Add images' : 'Add image', () => {
+        // the first file ends up on top, like the order in the folder
+        for (const p of got) { const L = E.layerFromImage(p.data, p.w, p.h, p.name, null, where || (made.length ? { list: E.find(made[made.length - 1].id).list, index: E.find(made[made.length - 1].id).index } : null)); if (L) made.push(L); }
+      });
+      if (!made.length) return;
+      E.setActive(made[0].id, false);
+      E.layersChanged();
+      if (made.length > 1) { HZ.PK.set(made); U.toast(`${made.length} images added, one layer each`); }
+      else if (got[0].small) U.toast('Image was scaled down to fit the canvas');
+      ED().setTool('transform');       // ready to be put in place
+    }
+    for (const f of docs) { const F = await HZ.IO.importIntoCanvas(f), w = F && F.id && place(); if (w) E.moveNode(F, w.list, w.index); }
+    for (const f of vids) { const L = await HZ.MD.importVideo(f); if (L && t && E.find(L.id)) E.moveNode(L, t.list, Math.min(t.index, t.list.length)); }
+    if (rest.length) await HZ.MD.importFiles(rest);
+  };
+  const marks = () => U.$$('#lp-list .layer').forEach((r) => r.classList.remove('drop-above', 'drop-below', 'drop-into'));
+  const bindLayers = () => {
+    const p = $('#ed-layers'), list = $('#lp-list'); let over = 0;
+    const off = () => { clearTimeout(over); marks(); p.classList.remove('file-over'); };
+    p.addEventListener('dragover', (e) => {
+      if (!open() || !DR.carries(e)) return;
+      e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy';
+      p.classList.add('file-over');
+      const r = list.getBoundingClientRect(), edge = 30;
+      if (e.clientY < r.top + edge) list.scrollTop -= 10; else if (e.clientY > r.bottom - edge) list.scrollTop += 10;
+      marks(); const t = ED().dropTarget(e.clientY, []); if (t) t.el.classList.add('drop-' + t.mode);
+      clearTimeout(over); over = setTimeout(off, 900);          // leaving the window sends no event of its own
+    });
+    p.addEventListener('dragleave', (e) => { if (!p.contains(e.relatedTarget)) off(); });
+    p.addEventListener('drop', async (e) => {
+      if (!open() || !DR.carries(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      const t = ED().dropTarget(e.clientY, []); off();
+      await DR.toLayers(await filesOf(e), t);
+    });
+  };
+
+  /* ================= onto the timeline ================= */
+  DR.toTimeline = async (files, frame) => {
+    ED().settle();
+    const pics = files.filter(IMG), vids = files.filter((f) => HZ.MD.isVideo(f)), auds = files.filter((f) => !vids.includes(f) && HZ.MD.isAudio(f)), rest = files.filter((f) => !pics.includes(f) && !vids.includes(f) && !auds.includes(f));
+    for (const f of vids) await HZ.MD.importVideo(f, { start: frame });
+    for (const f of auds) await HZ.MD.importAudio(f, { start: frame });
+    if (pics.length) await HZ.MD.importImageSequence(pics, { start: frame });
+    if (rest.length) await HZ.MD.importFiles(rest);
+  };
+  const bindTimeline = () => {
+    const box = $('#tl-body').parentElement; let line = null, over = 0;
+    const off = () => { clearTimeout(over); if (line) { line.remove(); line = null; } box.classList.remove('file-over'); };
+    box.addEventListener('dragover', (e) => {
+      if (!open() || !DR.carries(e)) return;
+      e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy';
+      const f = HZ.TL.frameAt(e.clientX, e.clientY), kind = ([...(e.dataTransfer.items || [])].find((i) => i.kind === 'file') || {}).type || '';
+      box.classList.add('file-over');
+      if (!line) { line = el('div', { class: 'tl-dropline' }, el('b')); HZ.TL.wrap().append(line); }
+      line.style.left = HZ.TL.xOf(f) + 'px';
+      line.firstChild.textContent = (/^video/.test(kind) ? 'Video' : /^audio/.test(kind) ? 'Sound' : /^image/.test(kind) ? 'Picture' : 'Starts') + (kind ? ' starts at ' : ' at ') + (f + 1);
+      line.classList.toggle('left', HZ.TL.xOf(f) > HZ.TL.wrap().clientWidth - 150);
+      clearTimeout(over); over = setTimeout(off, 900);
+    });
+    box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) off(); });
+    box.addEventListener('drop', async (e) => {
+      if (!open() || !DR.carries(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      const f = HZ.TL.frameAt(e.clientX, e.clientY); off();
+      await DR.toTimeline(await filesOf(e), f);
+    });
+  };
+
+  DR.init = () => {
+    bindLayers(); bindTimeline();
+    const stage = $('#ed-stage');
+    stage.addEventListener('dragover', (e) => { if (open() && DR.carries(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    stage.addEventListener('drop', async (e) => {
+      if (!open() || !DR.carries(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      const fs = await filesOf(e); if (!fs.length) return;
+      ED().settle();
+      if (fs.length === 1 && IMG(fs[0])) { if (await ED().importImage(fs[0])) ED().setTool('transform'); } else await HZ.MD.importFiles(fs);
+    });
+    // anywhere else: never let the browser leave HorizonZ to show the file
+    window.addEventListener('dragover', (e) => { if (!e.defaultPrevented && DR.carries(e)) { e.preventDefault(); e.dataTransfer.dropEffect = open() ? 'copy' : 'none'; } });
+    window.addEventListener('drop', async (e) => {
+      if (e.defaultPrevented || !DR.carries(e)) return;
+      e.preventDefault();
+      if (!open() || e.target.closest('.modal-wrap')) return;
+      const fs = await filesOf(e); if (fs.length) { ED().settle(); await HZ.MD.importFiles(fs); }
+    });
+  };
+})(window.HZ);
+
+</script>
+<script>
 // HorizonZ – Transform tool. Works like the one in Clip Studio Paint: a box around the layer, the folder or the
 // selection; Scale/Rotate, Free transform, Distort, Skew and Perspective; a reference point to turn and flip around.
 // The tool stays on when you pick another layer: the piece is set down and the box moves to the new one.
@@ -7486,7 +7796,7 @@ void main(){
         if (S.tool !== 'transform' || !E.doc || document.getElementById('editor').hidden) return;
         if (E.strokeState || (HZ.A && (HZ.A.playing || HZ.A.busy)) || (HZ.FL && HZ.FL.session) || (HZ.FX && HZ.FX.isOpen())) return;
         const f = E.floating;
-        if (f) { if (f.all || f.activeId === E.doc.activeId || this.drag) return; E.commitTransform(); }
+        if (f) { if (f.all || (f.activeId === E.doc.activeId && f.picks === HZ.PK.key()) || this.drag) return; E.commitTransform(); }
         this.start(false);
       }, 30);
     },
@@ -7666,7 +7976,7 @@ void main(){
       ];
     },
   };
-  T.transform.init = () => ['transform', 'active', 'layers', 'frame-change', 'history', 'selection'].forEach((ev) => E.on(ev, () => { if (S.tool === 'transform') T.transform.resume(); }));
+  T.transform.init = () => ['transform', 'active', 'layers', 'frame-change', 'history', 'selection', 'picks'].forEach((ev) => E.on(ev, () => { if (S.tool === 'transform') T.transform.resume(); }));
 })(window.HZ);
 
 </script>
@@ -9429,10 +9739,10 @@ void main(){
     ]],
     ['Layers', [
       ['layer.new', 'New layer', ['Ctrl+Shift+N'], () => E.addLayer()], ['folder.new', 'New folder', [], () => E.addFolder()],
-      ['layer.dup', 'Duplicate layer', ['Ctrl+J'], () => L() && E.duplicateLayer(L())], ['layer.merge', 'Merge down', ['Ctrl+E'], () => L() && E.mergeDown(L())],
-      ['layer.del', 'Delete layer', [], () => { const x = N(); if (x) E.deleteNode(x); }], ['layer.group', 'Group', ['Ctrl+G'], () => { const x = N(); if (x) E.groupNode(x); }],
-      ['layer.clip', 'Clip to layer below', ['Ctrl+Alt+G'], () => ED().layerAction('clip')], ['layer.alpha', 'Lock transparency', [], () => { const x = L(); if (x) E.setLayerProps(x, { alphaLock: !x.alphaLock }); }],
-      ['layer.lock', 'Lock layer', [], prop('locked')], ['layer.hide', 'Hide layer', [], prop('visible')],
+      ['layer.dup', 'Duplicate layer', ['Ctrl+J'], () => { if (!HZ.PK.act('dup') && L()) E.duplicateLayer(L()); }], ['layer.merge', 'Merge down', ['Ctrl+E'], () => { if (!HZ.PK.act('merge') && L()) E.mergeDown(L()); }],
+      ['layer.del', 'Delete layer', [], () => { const x = N(); if (x && !HZ.PK.act('del')) E.deleteNode(x); }], ['layer.group', 'Group', ['Ctrl+G'], () => { const x = N(); if (x && !HZ.PK.act('group')) E.groupNode(x); }],
+      ['layer.clip', 'Clip to layer below', ['Ctrl+Alt+G'], () => ED().layerAction('clip')], ['layer.alpha', 'Lock transparency', [], () => { const x = L(); if (!HZ.PK.act('alpha') && x) E.setLayerProps(x, { alphaLock: !x.alphaLock }); }],
+      ['layer.lock', 'Lock layer', [], () => HZ.PK.act('lock') || prop('locked')()], ['layer.hide', 'Hide layer', [], () => HZ.PK.act('hide') || prop('visible')()],
       ['layer.up', 'Layer up', ['Ctrl+]'], () => ED().moveLayer(N(), 'up'), { rep: 1 }], ['layer.down', 'Layer down', ['Ctrl+['], () => ED().moveLayer(N(), 'down'), { rep: 1 }],
       ['layer.top', 'Layer to top', ['Ctrl+Shift+]'], () => ED().moveLayer(N(), 'top')], ['layer.bottom', 'Layer to bottom', ['Ctrl+Shift+['], () => ED().moveLayer(N(), 'bottom')],
       ['layer.edges', 'Switch edges', ['Shift+A'], () => { const n = N(); if (!n) return; const order = ['drawn', 'on', 'off'], l0 = E.isFolder(n) ? E.leaves(n.children)[0] : n; HZ.R.setMode([n], order[(order.indexOf(E.aaMode(l0)) + 1) % 3]); }],
@@ -9535,7 +9845,7 @@ void main(){
 
   /* ================= Settings ▸ Shortcuts ================= */
   const GESTURES = [['Two-finger tap', 'Undo'], ['Three-finger tap', 'Redo'], ['Pinch, twist or drag with two fingers', 'Zoom, rotate, move the canvas'],
-    ['Hold Space', 'Move the canvas'], ['Hold right click, or the pen button', 'Eyedropper. Let go to go on with your tool'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Transform: Shift', 'Keep proportions, or turn in steps'], ['Transform: Ctrl + drag a corner', 'Bend that corner'], ['Transform: Alt', 'Scale from the cross, or click to move it'], ['Ctrl+V', 'Paste as new layer'], ['Mouse wheel', 'Zoom'],
+    ['Hold Space', 'Move the canvas'], ['Hold right click, or the pen button', 'Eyedropper. Let go to go on with your tool'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Transform: Shift', 'Keep proportions, or turn in steps'], ['Transform: Ctrl + drag a corner', 'Bend that corner'], ['Transform: Alt', 'Scale from the cross, or click to move it'], ['Ctrl+V', 'Paste as new layer'], ['Ctrl + click a layer', 'Pick several layers'], ['Shift + click a layer', 'Pick everything up to it'], ['Drop files on the Layers panel', 'One layer for each picture'], ['Drop a video on the timeline', 'It starts on that frame'], ['Mouse wheel', 'Zoom'],
     ['Shift while drawing a line', 'Snap to 15° angles'], ['Shift / Alt with selection tools', 'Add / subtract'], ['Drag the end of a drawing', 'Extend or shorten its exposure in the timeline']];
   K.ui = (b) => {
     b.append(el('h2', { text: 'Shortcuts' }));
@@ -12962,14 +13272,7 @@ void main(){
       const fs = Array.from(e.target.files); e.target.value = '';
       if (fs.length) HZ.MD.importFiles(fs);
     });
-    // drop images, videos or sounds onto the canvas (several images become an image sequence)
-    stage.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
-    stage.addEventListener('drop', (e) => {
-      const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
-      if (!fs.length || !E.doc) return;
-      e.preventDefault();
-      HZ.MD.importFiles(fs);
-    });
+    HZ.DR.init();      // files dropped on the canvas, the layers or the timeline
 
     const ro = new ResizeObserver(() => { if (!E.doc) return; resizeOverlay(); E.resize(); });
     ro.observe(stage);
@@ -13670,7 +13973,7 @@ void main(){
   };
   // move a layer or folder one step up/down in the stack, or to the top/bottom of its folder
   ED.moveLayer = (n, how) => {
-    if (!n) return;
+    if (!n || HZ.PK.act(how)) return;
     const f = E.find(n.id); if (!f) return;
     const { list, index, parent } = f;
     const out = parent && !parent.frame ? E.find(parent.id) : null;
@@ -13749,22 +14052,30 @@ void main(){
     const d = E.doc; if (!d) return;
     const list = $('#lp-list');
     if (ED.layerDrag) return;
+    HZ.PK.sync();
+    const many = HZ.PK.many(), rowsNow = visualRows();
+    list.classList.toggle('many', many);
     const keepScroll = list.scrollTop, paper = ED._paper || (ED._paper = $('#lp-paper'));   // the paper is the last row of the list
     list.textContent = '';
     const nLeaves = E.leaves().length;
     $('#lp-count').textContent = nLeaves; $('#lp-count').title = `${nLeaves} layer${nLeaves === 1 ? '' : 's'}`;
-    for (const r of visualRows()) {
+    for (const r of rowsNow) {
       const n = r.node, folder = E.isFolder(n);
-      const on = n.id === d.activeId;
-      const row = el('div', { class: 'layer' + (on ? ' on' : '') + (r.clipped ? ' clipped' : '') + (n.visible ? '' : ' hidden-l') + (folder ? ' folder' : '') + (n.frame ? ' frame' + (n.cold ? ' cold' : '') : r.inF ? ' inframe' : ''), 'data-id': n.id });
+      const on = n.id === d.activeId, picked = many && HZ.PK.has(n.id);
+      const row = el('div', { class: 'layer' + (on ? ' on' : '') + (picked ? ' picked' : '') + (r.clipped ? ' clipped' : '') + (n.visible ? '' : ' hidden-l') + (folder ? ' folder' : '') + (n.frame ? ' frame' + (n.cold ? ' cold' : '') : r.inF ? ' inframe' : ''), 'data-id': n.id });
       row.style.marginLeft = (r.depth * 16 + (r.clipped ? 18 : 0)) + 'px';
       if (n.tag !== null && n.tag !== undefined) row.style.setProperty('--tag', ED.TAGS[n.tag]);
       const roleCol = HZ.TL.roleColor(n);
       if (roleCol) { row.classList.add('role'); row.style.setProperty('--role', roleCol); }
       if (n.tag !== null && n.tag !== undefined) row.classList.add('tagged');
       const vis = el('button', { type: 'button', class: 'vis', 'aria-label': n.visible ? 'Hide' : 'Show', html: svg(n.visible ? 'i-eye' : 'i-eyeoff') });
-      vis.addEventListener('click', (e) => { e.stopPropagation(); n.visible = !n.visible; d.dirtySave = true; E.layersChanged(); });
+      vis.addEventListener('click', (e) => { e.stopPropagation(); const v = !n.visible; for (const x of picked ? HZ.PK.nodes() : [n]) x.visible = v; d.dirtySave = true; E.layersChanged(); });
       row.append(vis);
+      if (!n.frame) {
+        const pick = el('button', { type: 'button', class: 'lpick' + (picked ? ' on' : ''), title: 'Pick several layers', 'aria-label': 'Pick ' + n.name, 'aria-pressed': String(picked), html: svg('i-check') });
+        pick.addEventListener('click', (e) => { e.stopPropagation(); HZ.PK.toggle(n); });
+        row.append(pick);
+      }
       if (folder) {
         const tw = el('button', { type: 'button', class: 'twisty' + (n.collapsed || E.isCold(n) ? '' : ' open'), 'aria-label': n.collapsed || E.isCold(n) ? 'Open folder' : 'Close folder', html: svg('i-down') });
         tw.addEventListener('click', (e) => { e.stopPropagation(); if (E.isCold(n)) { n.collapsed = false; E.setActive(n.id); return; } n.collapsed = !n.collapsed; d.dirtySave = true; ED.renderLayers(); });
@@ -13815,9 +14126,9 @@ void main(){
       row.append(flags);
       // drag handle: works the same for pen, finger and mouse (no press-and-hold)
       row.append(el('div', { class: 'lgrip', title: 'Drag to move the layer', 'aria-hidden': 'true', html: svg('i-grip') }));
-      row.addEventListener('click', () => E.setActive(n.id, false));
-      row.addEventListener('dblclick', (e) => { e.preventDefault(); if (n.text && !n.locked) ED.editText(n); else if (n.balloon && !n.locked) ED.editBalloon(n); else if (!E.isCold(n)) ED.renameLayer(n); });
-      row.addEventListener('contextmenu', (e) => { e.preventDefault(); E.setActive(n.id, false); ED.layerMenu(n, e.clientX, e.clientY); });
+      row.addEventListener('click', (e) => HZ.PK.click(n, e, rowsNow));
+      row.addEventListener('dblclick', (e) => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('.lpick')) return; if (n.text && !n.locked) ED.editText(n); else if (n.balloon && !n.locked) ED.editBalloon(n); else if (!E.isCold(n)) ED.renameLayer(n); });
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); if (HZ.PK.many() && HZ.PK.has(n.id)) { HZ.TL.menu({ left: e.clientX, top: e.clientY, bottom: e.clientY + 4 }, HZ.PK.menu()); return; } HZ.PK.click(n, {}, rowsNow); ED.layerMenu(n, e.clientX, e.clientY); });
       setupLayerDrag(row, r);
       list.append(row);
     }
@@ -13838,6 +14149,29 @@ void main(){
     paper.append(pv, el('b', { text: d.bg.transparent ? 'Paper (transparent)' : 'Paper' }), sw);
   };
 
+  // opacity, blend mode and color tag of all the picked layers at once
+  const renderManyProps = (props, foot, n) => {
+    const list = HZ.PK.nodes();
+    ED.optSyncers = ED.optSyncers || [];
+    let was = null;
+    const op = ED.slider({
+      label: 'Opacity', min: 0, max: 1, step: 0.01, pct: true, get: () => n.opacity,
+      set: (v) => { if (!was) was = list.map((x) => x.opacity); for (const x of list) x.opacity = v; E.markDirty(null); },
+      commit: () => { if (!was) return; const v = n.opacity; list.forEach((x, i) => { x.opacity = was[i]; }); was = null; HZ.PK.setProps({ opacity: v }); },
+    });
+    const sel = el('select', { id: 'lp-blend', 'aria-label': 'Blend mode' });
+    E.BLENDS.forEach((b, i) => sel.append(el('option', { value: i, text: b, selected: i === n.blend })));
+    sel.addEventListener('change', () => HZ.PK.setProps({ blend: +sel.value }));
+    const tags = el('div', { class: 'tags' }, el('button', { type: 'button', class: 'tag none', title: 'No color tag', html: svg('i-x'), onclick: () => HZ.PK.setProps({ tag: null }) }));
+    ED.TAGS.forEach((c, i) => tags.append(el('button', { type: 'button', class: 'tag', style: `background:${c}`, title: 'Color tag', onclick: () => HZ.PK.setProps({ tag: i }) })));
+    props.append(el('div', { class: 'row' }, el('span', { text: 'Opacity' }), op), el('div', { class: 'row' }, el('span', { text: 'Blend' }), sel),
+      el('div', { class: 'lp-many' }, el('b', { text: `${list.length} layers` }),
+        el('button', { type: 'button', class: 'btn ghost sm', text: 'Folder', title: 'Put them in a folder (Ctrl+G)', onclick: () => HZ.PK.act('group') }),
+        el('button', { type: 'button', class: 'btn ghost sm', text: 'Merge', title: 'Make them one layer (Ctrl+E)', onclick: () => HZ.PK.act('merge') }),
+        el('button', { type: 'button', class: 'btn ghost sm', text: 'Done', title: 'Pick only one again', onclick: () => HZ.PK.clear() })), ...(S.settings.layerMore ? [el('div', { class: 'row' }, el('span', { text: 'Tag' }), tags)] : []));
+    const on = { clip: 'clip', alpha: 'alphaLock', ref: 'reference', lock: 'locked' };
+    for (const b of foot) { const k = b.dataset.l; b.disabled = k === 'mask'; b.classList.toggle('on', !!(on[k] && n[on[k]])); }
+  };
   // properties of the selected layer or folder
   ED.renderLayerProps = () => {
     const n = E.activeNode();
@@ -13845,6 +14179,7 @@ void main(){
     props.textContent = '';
     const foot = U.$$('.lp-foot [data-l]');
     if (!n) return;
+    if (HZ.PK.many()) { renderManyProps(props, foot, n); return; }
     const folder = E.isFolder(n);
     ED.optSyncers = ED.optSyncers || [];
     let startOp = null;
@@ -13939,12 +14274,30 @@ void main(){
     $('.lp-foot [data-l="mask"]').title = !folder && n.mask ? 'Layer mask options' : 'Add layer mask';
   };
 
+  // where something let go at height y would land: the row under the pointer, or the nearest one (gaps between rows
+  // and anywhere past the first / last row count too). moving: the layers on their way, which can't be the target
+  ED.dropTarget = (y, moving) => {
+    const rows = visualRows();
+    let best = null;
+    U.$$('#lp-list .layer').forEach((e, i) => {
+      const v = rows[i];
+      if (!v || moving.some((n) => v.node === n || (E.isFolder(n) && E.isDescendant(v.node, n)))) return;
+      const r = e.getBoundingClientRect(), d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      if (!best || d < best.d) best = { e, v, r, d };
+    });
+    if (!best) return null;
+    const { e, v } = best, t = U.clamp((y - best.r.top) / best.r.height, 0, 1), isF = E.isFolder(v.node);
+    if (isF && t > 0.3 && t < 0.7) return { el: e, mode: 'into', list: v.node.children, index: v.node.children.length };
+    if (t <= 0.5) return { el: e, mode: 'above', list: v.list, index: v.index + 1 };
+    if (isF && !v.node.collapsed) return { el: e, mode: 'into', list: v.node.children, index: v.node.children.length };
+    return { el: e, mode: 'below', list: v.list, index: v.index };
+  };
   function setupLayerDrag(row, info) {
     const n = info.node;
     let st = null;
     row.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.vis') || e.target.closest('.lmask') || e.target.closest('.twisty')) return;
-      if (e.button > 0) return;
+      if (e.target.closest('.vis') || e.target.closest('.lmask') || e.target.closest('.twisty') || e.target.closest('.lpick')) return;
+      if (e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const grip = !!e.target.closest('.lgrip');
       const list = $('#lp-list');
       // fingers press-and-hold (so the list can still scroll); a pen moves like a mouse
@@ -13971,30 +14324,15 @@ void main(){
     const startDrag = () => {
       if (!st) return;
       st.on = true; ED.layerDrag = true;
+      load = HZ.PK.many() && HZ.PK.has(n.id) ? HZ.PK.nodes() : [n];
+      if (load.length > 1) { row.dataset.count = load.length; for (const r of U.$$('#lp-list .layer.picked')) if (r !== row) r.classList.add('along'); }
       try { row.setPointerCapture(st.id); } catch (e) { }
       row.classList.add('dragging');
       if (navigator.vibrate) navigator.vibrate(10);
     };
     const clearMarks = () => U.$$('#lp-list .layer').forEach((r) => r.classList.remove('drop-above', 'drop-below', 'drop-into'));
-    // work out where a drop at clientY would land
-    // where the layer would land: the row under the pointer, or the nearest one (gaps between rows and
-    // anywhere past the first / last row count too)
-    const target = (y) => {
-      const rows = visualRows();
-      let best = null;
-      U.$$('#lp-list .layer').forEach((e, i) => {
-        const v = rows[i];
-        if (!v || v.node === n || (E.isFolder(n) && E.isDescendant(v.node, n))) return;
-        const r = e.getBoundingClientRect(), d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
-        if (!best || d < best.d) best = { e, v, r, d };
-      });
-      if (!best) return null;
-      const { e, v } = best, t = U.clamp((y - best.r.top) / best.r.height, 0, 1), isF = E.isFolder(v.node);
-      if (isF && t > 0.3 && t < 0.7) return { el: e, mode: 'into', list: v.node.children, index: v.node.children.length };
-      if (t <= 0.5) return { el: e, mode: 'above', list: v.list, index: v.index + 1 };
-      if (isF && !v.node.collapsed) return { el: e, mode: 'into', list: v.node.children, index: v.node.children.length };
-      return { el: e, mode: 'below', list: v.list, index: v.index };
-    };
+    let load = [n];
+    const target = (y) => ED.dropTarget(y, load);
     row.addEventListener('pointermove', (e) => {
       if (!st) return;
       if (!st.on) {
@@ -14012,11 +14350,11 @@ void main(){
       if (st.on) {
         cancelAnimationFrame(scrollRaf); scrollRaf = 0;
         row.style.transform = '';
-        row.classList.remove('dragging');
+        row.classList.remove('dragging'); delete row.dataset.count; U.$$('#lp-list .layer.along').forEach((r) => r.classList.remove('along'));
         clearMarks();
         ED.layerDrag = false;
         const t = e.type === 'pointerup' ? target(e.clientY) : null;
-        if (t) { E.moveNode(n, t.list, t.index); if (t.mode === 'into') { const f = E.find(n.id); if (f && f.parent) f.parent.collapsed = false; } } else ED.renderLayers();
+        if (t) { if (load.length > 1) HZ.PK.move(load, t.list, t.index); else E.moveNode(n, t.list, t.index); if (t.mode === 'into') { const f = E.find(n.id); if (f && f.parent) f.parent.collapsed = false; } } else ED.renderLayers();
         row.addEventListener('click', (ev) => ev.stopImmediatePropagation(), { once: true, capture: true });
       }
       st = null;
@@ -14036,6 +14374,7 @@ void main(){
 
   ED.layerAction = (a) => {
     const n = E.activeNode(); if (!n || E.strokeState) return;
+    if (HZ.PK.act(a)) return;
     if (E.floating) E.commitTransform();
     if (a === 'dup') { E.duplicateNode(n); return; }
     if (a === 'del') { E.deleteNode(n); return; }
@@ -14115,7 +14454,7 @@ void main(){
     const b = $('#selbar [data-sel="all"]');
     if (b) { b.classList.toggle('on', !!S.select.allLayers); b.querySelector('span').textContent = S.select.allLayers ? 'All layers' : 'This layer'; }
   };
-  ED.editLayers = () => (S.select.allLayers ? E.leaves().filter((L) => L.tex && !L.locked && E.effectivelyVisible(L)) : [E.active()].filter((L) => L && !L.locked));
+  ED.editLayers = () => (S.select.allLayers ? E.leaves().filter((L) => L.tex && !L.locked && E.effectivelyVisible(L)) : HZ.PK.many() ? HZ.PK.leaves().filter((L) => L.tex && !L.locked && !L.video) : [E.active()].filter((L) => L && !L.locked));
   ED.clipboard = null;
   ED.selAction = (a) => {
     const L = E.active();
@@ -14139,13 +14478,13 @@ void main(){
   };
   ED.copy = () => {
     if (E.floating) E.commitTransform();
-    const L = E.active(); if (!L && !S.select.allLayers) return false;
+    const many = HZ.PK.many(), L = E.active(); if (!L && !S.select.allLayers && !many) return false;
     const r = E.sel.has ? E.selBounds() : { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
     if (!r) return false;
     let px;
-    if (S.select.allLayers) {
-      // copy merged: everything visible, without the paper
-      const all = E.readComposite((n) => E.effectivelyVisible(n), false);
+    if (S.select.allLayers || many) {
+      // copy merged: everything visible (or the picked layers), without the paper
+      const some = S.select.allLayers ? null : new Set(HZ.PK.leaves()), all = E.readComposite((n) => (!some || some.has(n)) && E.effectivelyVisible(n), false);
       px = new Uint8Array(r.w * r.h * 4);
       for (let y = 0; y < r.h; y++) px.set(all.subarray(((r.y + y) * E.doc.w + r.x) * 4, ((r.y + y) * E.doc.w + r.x + r.w) * 4), y * r.w * 4);
     } else px = G.read(L.tex, r);
@@ -14179,33 +14518,37 @@ void main(){
     if (ED.clipboard) { e.preventDefault(); ED.paste(); }
   }
   // opts.ref: the image is a reference (locked, under the drawings, never exported)
-  ED.importImage = async (file, opts = {}) => {
+  // a picture file, scaled to fit the page: {data, w, h, name, small}
+  ED.readImage = async (file) => {
     try {
-      const bmp = await createImageBitmap(file);
-      const d = E.doc;
+      const bmp = await createImageBitmap(file), d = E.doc;
       let w = bmp.width, h = bmp.height;
       const s = Math.min(1, d.w / w, d.h / h);
       w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
       const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(bmp, 0, 0, w, h);
+      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
       const data = ctx.getImageData(0, 0, w, h).data;
       c.width = 0;
-      const nm = (file.name || 'Image').replace(/\.[^.]+$/, '').slice(0, 40) || 'Image';
-      if (opts.ref) {
-        let L = null;
-        E.batch('Add reference image', () => {
-          L = E.layerFromImage(data, w, h, '🖼 ' + nm);
-          if (!L) return;
-          L.refOnly = true; L.locked = true;
-          E.moveNode(L, E.doc.layers, 0);
-        });
-        if (L) { E.setActive(L.id); E.layersChanged(); U.toast('Reference added under your drawings · it stays out of exports'); }
-        return L;
-      }
-      E.layerFromImage(data, w, h, nm);
-      if (s < 1) U.toast('Image was scaled down to fit the canvas');
-    } catch (err) { U.toast('Could not read that image', 'warn'); }
+      return { data, w, h, small: s < 1, name: (file.name || 'Image').replace(/\.[^.]+$/, '').slice(0, 40) || 'Image' };
+    } catch (err) { U.toast(`Could not read ${file.name || 'that image'}`, 'warn'); return null; }
+  };
+  ED.importImage = async (file, opts = {}) => {
+    const p = await ED.readImage(file); if (!p) return null;
+    let L = null;
+    if (opts.ref) {
+      E.batch('Add reference image', () => {
+        L = E.layerFromImage(p.data, p.w, p.h, '🖼 ' + p.name);
+        if (!L) return;
+        L.refOnly = true; L.locked = true;
+        E.moveNode(L, E.doc.layers, 0);
+      });
+      if (L) { E.setActive(L.id); E.layersChanged(); U.toast('Reference added under your drawings · it stays out of exports'); }
+      return L;
+    }
+    L = E.layerFromImage(p.data, p.w, p.h, p.name);
+    if (p.small) U.toast('Image was scaled down to fit the canvas');
+    return L;
   };
 
   /* ================= undo / save state ================= */
@@ -17778,7 +18121,7 @@ window.Mp4Muxer = Mp4Muxer;
     E.push({ kind: 'fn', label: 'Import ' + file.name, bytes: 64, undo: undoIt, redo: doIt });
     E.markDirty(null);
     U.toast(`Added the layers of ${file.name} in a folder`);
-    return true;
+    return F;
   };
   // read any supported file into a description
   IO.read = async (file) => {
@@ -20002,6 +20345,10 @@ window.Mp4Muxer = Mp4Muxer;
     const ri = y < RULER ? -1 : Math.floor((y - RULER + sy) / RH);
     return { f, row: rows[ri] || null, ri, inRuler: y < RULER };
   };
+  // for dropping files: the frame under the pointer (beside the cells: the current one), and where a frame starts
+  TL.frameAt = (x, y) => { const r = wrap.getBoundingClientRect(); return x < r.left || x > r.right ? E.doc.anim.frame : Math.max(0, cellAt(x, y).f); };
+  TL.xOf = (f) => f * CW - sx;
+  TL.wrap = () => wrap;
   function bindInput() {
     // scrub on the ruler
     let scrub = false;
@@ -21350,11 +21697,13 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12.5 (pre-release)';
+  HM.VERSION = '0.12.7 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2027-01-01', tag: 'Fix', title: 'Transform gets stuck no more', body: 'Turning or resizing a picture that reached past the edge of the canvas could leave you with an OK button that did nothing and a second copy after Cancel. Both are fixed.' },
+    { date: '2026-12-31', tag: 'New', title: 'Several layers at once, and files dropped in', body: 'Ctrl + click or Shift + click layers to move, transform, merge or group them together. Drag pictures from your computer between your layers, and videos or sounds onto any frame of the timeline.' },
     { date: '2026-12-31', tag: 'New', title: 'Smoother drawing', body: 'The pen no longer has to wait for autosave, the Navigator or the layer pictures, and only the part of the screen you paint is redrawn. You notice it most on large canvases and animations.' },
     { date: '2026-12-31', tag: 'New', title: 'Right click picks a color', body: 'Hold right click, or the button on your pen, and move over the color you want. Let go and you are back in the tool you were using.' },
     { date: '2026-12-31', tag: 'New', title: 'Transform that never loses a line', body: 'Transform now works like the one in Clip Studio Paint and stays on when you pick another layer. Art you move past the edge of the canvas is kept, and a new History panel lets you step back to any point.' },
@@ -21376,6 +21725,8 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
+    ['i-layers', 'Work on several layers', 'Ctrl + click adds a layer, Shift + click takes everything up to it. On a tablet, tap the round box on each row. Opacity, lock, Transform and the bin then work on all of them.'],
+    ['i-video', 'Drop a video on a frame', 'Drag a video from your computer onto the timeline. A line shows the frame it will start on, and its sound comes with it.'],
     ['i-picker', 'Pick a color without changing tools', 'Hold right click or your pen button over the canvas and let go on the color you want. It works in every tool, even halfway through a transform.'],
     ['i-transform', 'Transform layer after layer', 'With the Transform tool on, click another layer in the Layers panel. The first one is set down and the box moves to the new one.'],
     ['i-history', 'Go back to any step', 'Window › History lists everything you did since you opened the canvas. Click a step to go back to it, or forward again.'],
@@ -21795,9 +22146,13 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-31f';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2027-01-01a';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
+    'Fixed: OK in Transform could do nothing when a turned or resized picture reached past the edge of the canvas, and Cancel then left a second copy',
+    'Pick several layers with Ctrl + click or Shift + click, then move, transform, merge, group, lock or delete them together',
+    'Drag pictures from your computer between your layers, and videos or sounds onto any frame of the timeline',
+    'Fixed: a file dropped outside the canvas no longer makes the browser leave HorizonZ',
     'Smoother brushes: saving, the Navigator and the layer pictures now wait for the pen, most noticeable on large canvases',
     'Hold right click or the pen button to pick a color, in any tool. Let go and you are back where you were',
     'Transform stays on when you pick another layer: the first one is set down and the box moves to the new one',
