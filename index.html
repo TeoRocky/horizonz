@@ -1218,7 +1218,7 @@ body.rs-h, body.rs-h * { cursor: ns-resize !important; } body.rs-v, body.rs-v * 
 .op-body .row { width: 100%; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .op-body .row > span { width: 122px; flex: none; font-size: 13px; font-weight: 700; color: var(--mute); }
 .op-body .row > .slider, .op-body .row > select { flex: 1; min-width: 0; }
-.op-body select, .ed-opts .opt > select { min-height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line2); background: var(--raise); color: var(--ink); font: 600 13px var(--ui); max-width: 100%; }
+.op-body select, .ws-opts .opt > select, .ed-opts .opt > select { min-height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line2); background: var(--raise); color: var(--ink); font: 600 13px var(--ui); max-width: 100%; }
 .op-body .toggle, .op-body > .btn { justify-self: start; }
 .op-body > .btn { min-height: 34px; font-size: 13px; }
 .op-body .opt-sep { width: 100%; height: 1px; }
@@ -1272,6 +1272,30 @@ body.color-drag .modal-wrap, body.color-drag .pop { opacity: 0; pointer-events: 
 .lflags .tl-role { margin-left: 0; }
 .layer.frame.role { background: color-mix(in srgb, var(--role) 13%, var(--panel2, transparent)); }
 
+/* ---------- transform options and the history panel ---------- */
+.tf-nums { display: flex; gap: 8px; flex: none; }
+.tf-field { display: flex; align-items: center; gap: 5px; font: 700 13px var(--ui); color: var(--mute); }
+.tf-field em { font-style: normal; color: var(--dim); font-weight: 600; margin-left: -2px; }
+.tf-btns { display: flex; gap: 8px; flex: none; }
+.tf-btns .btn { white-space: nowrap; flex: none; }
+.ws-opts .tf-btns { flex-wrap: wrap; }
+.tf-num { width: 58px !important; min-height: 34px !important; padding: 0 7px !important; border-radius: 9px; border: 1px solid var(--line2); background: var(--raise); color: var(--ink); font: 600 13px var(--ui) !important; text-align: right; }
+.tf-num:focus { outline: 2px solid var(--sun); outline-offset: -1px; }
+.ws-opts .tf-nums { flex-wrap: wrap; }
+.tf-ref { display: grid; grid-template-columns: repeat(3, 26px); gap: 3px; }
+.tf-ref button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line2); background: var(--raise); padding: 0; position: relative; }
+.tf-ref button::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--dim); }
+.tf-ref button.on { border-color: var(--sun); } .tf-ref button.on::after { background: var(--sun); inset: 7px; }
+.ws-history { display: flex; min-height: 0; padding: 0 !important; }
+.hi-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px; outline: none; }
+.hi-row { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 9px; border-radius: 8px; font: 600 13px var(--ui); color: var(--ink); cursor: pointer; }
+.hi-row svg { width: 16px; height: 16px; flex: none; color: var(--mute); }
+.hi-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hi-row.later { opacity: .42; }
+.hi-row.on { background: color-mix(in srgb, var(--red, #ff4b3e) 24%, transparent); box-shadow: inset 0 0 0 1px var(--red, #ff4b3e); }
+@media (hover: hover) { .hi-row:not(.on):hover { background: var(--raise); opacity: 1; } }
+@media (pointer: coarse) { .tf-num { font-size: 16px !important; } .hi-row { min-height: 40px; } .tf-ref { grid-template-columns: repeat(3, 34px); } .tf-ref button { width: 34px; height: 34px; } }
+
 </style>
 </head>
 <body>
@@ -1322,6 +1346,7 @@ body.color-drag .modal-wrap, body.color-drag .pop { opacity: 0; pointer-events: 
   <symbol id="i-transform" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 5.6 3-2.6 3 2.6M9 18.4l3 2.6 3-2.6M5.6 9 3 12l2.6 3M18.4 9 21 12l-2.6 3"/></symbol>
   <symbol id="i-picker" viewBox="0 0 24 24"><path d="m13.6 6.4 4 4"/><path d="M16.8 3.6a2.3 2.3 0 0 1 3.3 3.3l-2.3 2.3-3.3-3.3z"/><path d="m14.6 8.4-8.8 8.8-1.3 3.3 3.3-1.3 8.8-8.8"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6.2a1.6 1.6 0 0 1 3.2 0V11M11.2 11V4.6a1.6 1.6 0 0 1 3.2 0V11M14.4 11V6.4a1.6 1.6 0 0 1 3.2 0V14c0 4.2-2.6 7-6.2 7-2.4 0-4-1-5.6-3.2l-2.4-3.4a1.6 1.6 0 0 1 2.5-2L8 14"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.2 12a7.8 7.8 0 1 1 2.4 5.6"/><path d="M3.2 8.6 4.3 12.2l3.5-1"/><path d="M12 7.6V12l3 2"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14.5 4 9.5l5-5"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14.5 5-5-5-5"/><path d="M20 9.5H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 9 4.6-9 4.6-9-4.6z"/><path d="m3 12.6 9 4.6 9-4.6"/><path d="m3 16.8 9 4.6 9-4.6" opacity=".55"/></symbol>
@@ -2818,7 +2843,8 @@ void main(){
   });
 
   E.setActive = (id, editMask = false) => {
-    if (E.strokeState || E.floating) return;
+    if (E.strokeState) return;
+    if (E.floating) { if (id === E.doc.activeId && !!editMask === !!E.doc.editMask) return; E.commitTransform(); }   // another layer: set the piece down first
     if (HZ.CT && HZ.CT.goTo(id, editMask)) return;            // a layer of another frame: go to that frame first
     E.doc.activeId = id;
     const L = E.layer(id);
@@ -2869,7 +2895,7 @@ void main(){
     H.redo = [];
     H.undo.push(rec);
     H.bytes += recBytes(rec);
-    while ((H.bytes > E.UNDO_BYTES || H.undo.length > E.UNDO_STEPS) && H.undo.length > 1) H.bytes -= recBytes(H.undo.shift());
+    while ((H.bytes > E.UNDO_BYTES || H.undo.length > E.UNDO_STEPS) && H.undo.length > 1) { H.bytes -= recBytes(H.undo.shift()); H.dropped = true; }
     E.doc.dirtySave = true; E.doc.modified = Date.now();
     E.emit('history');
   };
@@ -3151,6 +3177,7 @@ void main(){
     G.copy(n.tex, N.tex, full);
     N.bounds = n.bounds ? { ...n.bounds } : null;
     N.rec = E.cloneRec(n.rec);
+    if (!n.anim && n.over) N.over = n.over;
     if (n.text) { N.text = JSON.parse(JSON.stringify(n.text)); N.textAutoName = false; }
     if (n.balloon) { N.balloon = JSON.parse(JSON.stringify(n.balloon)); N.textAutoName = false; }
     if (n.fx) N.fx = JSON.parse(JSON.stringify(n.fx));
@@ -3228,6 +3255,7 @@ void main(){
         u_opacity: L.visible ? L.opacity : 0, u_blend: L.blend, u_atop: L.clip ? 1 : 0, u_tint: fc ? [0, 0, 0, 0] : tintOf(L),
       }, below.tex, tr);
     });
+    const outside = E.overOf(L) && L.visible && L.opacity === 1 && !L.blend && !L.clip ? E.setOver(below, (E.overOf(below) || []).concat(E.overOf(L))) : null;
     const mergedRect = fx ? U.rectUnion(fx.region, L.bounds || fx.region) : L.bounds;
     // keep the merged strokes redrawable: plain merges just append the upper layer's log
     const lrec = E.prepRec(L);
@@ -3253,6 +3281,7 @@ void main(){
       kind: 'multi', label: 'Merge down', items: [
         { kind: 'fn', bytes: 64, undo: () => { brec.ops = beforeOps.slice(); brec.base = beforeBase; brec.gen = beforeGen; brec.ver++; }, redo: () => { brec.ops = afterOps.slice(); brec.ver++; } },
         { kind: 'px', layerId: below.id, which: 'tex', rect: full, data: beforeBelow },
+        ...(outside ? [outside] : []),
         {
           kind: 'fn', bytes: L._px.byteLength,
           undo: () => { unstash(L); list.splice(i, 0, L); d.activeId = L.id; },
@@ -3281,7 +3310,8 @@ void main(){
     if (!E.beforeEdit(L)) return;
     const rec = E.pxRec(L, 'tex', full, G.read(L.tex, full), 'Clear');
     rec.log = E.logOp(L, { t: 'clear' });
-    E.push(rec);
+    const gone = E.setOver(L, null);
+    E.push(gone ? { kind: 'multi', items: [rec, gone], label: 'Clear' } : rec);
     G.clear(L.tex);
     L.bounds = null;
     L.thumbV++;
@@ -3386,6 +3416,8 @@ void main(){
       }, E.scr.M, tr);
       return E.scr.M;
     }
+    const fl = E.floating;
+    if (fl && fl.invMask && !fl.keep && fl.items.some((i) => i.layer === L && i.mask)) { warpMask(L.mask, E.scr.M, tr); return E.scr.M; }
     return L.mask;
   };
   const NOTINT = [0, 0, 0, 0];
@@ -4026,96 +4058,190 @@ void main(){
     return x1 < 0 ? null : { x: r.x + x0, y: r.y + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
   };
 
+  /* ================= art outside the canvas =================
+     A layer's picture is as big as the canvas. What a transform pushes over the edge is kept beside it, as
+     [{rect, px}] pieces that are never changed in place, and the next transform picks it up again. */
+  E.overHost = (L) => (L && L.anim ? L.animLoaded : L);
+  E.overOf = (L) => { const h = E.isLive(L) ? null : E.overHost(L); return (h && h.over) || null; };
+  const overBytes = (o) => (o ? o.reduce((s, p) => s + p.px.byteLength, 0) : 0);
+  // change it as part of an undo step; returns the record (or null when nothing changes)
+  E.setOver = (L, next) => {
+    const h = E.overHost(L); if (!h) return null;
+    const before = h.over || null, after = next && next.length ? next : null;
+    if (before === after) return null;
+    h.over = after;
+    return { kind: 'fn', bytes: overBytes(before), undo: () => { h.over = before; }, redo: () => { h.over = after; } };
+  };
+  // how far out it is kept: one canvas on every side, as long as the graphics card can hold the lifted piece
+  const reach = () => {
+    const d = E.doc, top = Math.min(G.maxTex || 4096, navigator.maxTouchPoints > 1 ? 8192 : 16384);
+    const mx = Math.max(0, Math.min(d.w, Math.floor((top - d.w) / 2))), my = Math.max(0, Math.min(d.h, Math.floor((top - d.h) / 2)));
+    return { x: -mx, y: -my, w: d.w + mx * 2, h: d.h + my * 2 };
+  };
+  const cross = (a, b) => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y; return w > 0 && h > 0 ? { x, y, w, h } : null; };
+  const holds = (a, b) => b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
+  // what the warped piece shows outside the canvas
+  const spill = (tex, f, nearest) => {
+    const d = E.doc, page = { x: 0, y: 0, w: d.w, h: d.h }, r = cross(E.quadBounds(f.quad), reach());
+    if (!r || holds(page, r)) return [];
+    const out = [], t = G.createTarget(TILE, TILE);
+    for (let y = r.y; y < r.y + r.h; y += TILE) for (let x = r.x; x < r.x + r.w; x += TILE) {
+      const tr = { x, y, w: Math.min(TILE, r.x + r.w - x), h: Math.min(TILE, r.y + r.h - y) };
+      if (holds(page, tr)) continue;
+      t.ox = x; t.oy = y; G.clear(t);
+      G.pass('warp', { u_src: tex, u_inv: f.inv, u_srcSize: [tex.w, tex.h], u_nearest: nearest ? 1 : 0 }, t, tr);
+      const px = G.read(t, tr), c = cross(page, tr);
+      if (c) for (let k = 0; k < c.h; k++) { const o = ((c.y - y + k) * tr.w + c.x - x) * 4; px.fill(0, o, o + c.w * 4); }
+      const part = cropAlpha(px, tr);
+      if (part) out.push(part);
+    }
+    G.destroy(t);
+    return out;
+  };
+
   /* ================= transform (floating) ================= */
-  // all=true moves every visible, unlocked layer together
+  // all=true moves every visible, unlocked layer together; a folder moves with everything in it
   E.transformLayers = (all) => {
     if (!all) {
       const L = E.active(), F = E.activeNode(); if (L) return [L];
-      // a panel moves with everything in it
-      return F && F.panel ? E.leaves(F.children).filter((x) => x.tex && !x.locked && (!x.anim || A_hasDrawing(x)) && !x.video) : [];
+      return F && E.isFolder(F) ? E.leaves(F.children).filter((x) => x.tex && !x.locked && (!x.anim || A_hasDrawing(x)) && !x.video) : [];
     }
     return E.leaves().filter((L) => L.tex && !L.locked && E.effectivelyVisible(L) && (!L.anim || A_hasDrawing(L)));
   };
   const A_hasDrawing = (L) => !!(HZ.A && HZ.A.celAt(L, E.doc.anim.frame));
-  E.beginTransform = (all = false) => {
-    if (E.floating) return false;
-    const layers = E.transformLayers(all), top = !all && E.activeNode() && E.activeNode().panel ? [E.activeNode()] : all ? E.doc.layers : [], panels = [];
+  // take the pixels off the layer (they live in the floating piece until it is set down)
+  const lift = (L, r) => E.forTiles(r, (tr) => {
+    setScratchOrigin(tr);
+    if (E.sel.has) { G.copy(L.tex, E.scr.B, tr); G.pass('maskMul', { u_src: E.scr.B, u_mask: E.sel.tex, u_hasMask: 1, u_invert: 1 }, L.tex, tr); }
+    else G.clear(L.tex, tr);
+  });
+  // quiet: no messages, the reason goes to E.transformWhy instead
+  E.beginTransform = (all = false, quiet = false) => {
+    if (E.floating || !E.doc) return false;
+    const no = (t) => { E.transformWhy = t; if (!quiet) U.toast(t); return false; };
+    E.transformWhy = '';
+    const node = E.activeNode(), layers = E.transformLayers(all), top = !all && node && E.isFolder(node) ? [node] : all ? E.doc.layers : [], panels = [];
     if (!E.sel.has) E.walk((n) => { if (n.panel && (!all || E.effectivelyVisible(n))) panels.push({ F: n, before: n.panel }); }, top);
-    if (!layers.length && !panels.length) { U.toast(all ? 'No visible, unlocked layers to move' : 'Select a layer first'); return false; }
-    if (!all && !panels.length) {
-      const L = layers[0];
-      if (L.locked) { U.toast('Layer is locked'); return false; }
-      if (L.anim && !L.animLoaded) { U.toast('Nothing drawn on this frame'); return false; }
+    if (!layers.length && !panels.length) return no(all ? 'No visible, unlocked layers to move' : node && E.isFolder(node) ? 'Nothing in this folder can be moved' : 'Select a layer first');
+    if (!all && layers.length === 1 && layers[0] === node) {
+      const L = node;
+      if (L.locked) return no('Layer is locked');
+      if (L.anim && !L.animLoaded) return no('Nothing drawn on this frame');
+      if (quiet && !E.effectivelyVisible(L)) return no('This layer is hidden');
     }
-    for (const L of layers) if (!E.beforeEdit(L, { text: true })) return false;
+    const page = { x: 0, y: 0, w: E.doc.w, h: E.doc.h }, far = reach();
     let b = null;
+    const grow = (r) => { b = b ? U.rectUnion(b, r) : { x: r.x, y: r.y, w: r.w, h: r.h }; };
     if (E.sel.has) b = E.selBounds();
-    else for (const L of layers) { const cb = L.bounds ? E.contentBounds(L) : null; if (cb) b = b ? U.rectUnion(b, cb) : cb; }
-    for (const { F } of panels) { const r = HZ.PN.parts(F).region; if (r && !r.empty && r.w > 0) b = b ? U.rectUnion(b, r) : { ...r }; }
-    if (!b) { U.toast('Nothing to transform'); return false; }
-    const sref = E.selRef();
-    const items = layers.map((L) => {
-      const before = G.read(L.tex, b);
+    else for (const L of layers) {
+      if (!L.tex) continue;
+      const cb = L.bounds ? E.contentBounds(L) : null; if (cb) grow(cb);
+      for (const p of E.overOf(L) || []) if (holds(far, p.rect)) grow(p.rect);
+    }
+    for (const { F } of panels) { const r = HZ.PN.parts(F).region; if (r && !r.empty && r.w > 0) grow(r); }
+    if (!b) return no(layers.length === 1 ? 'This layer is empty' : 'Nothing to transform');
+    for (const L of layers) if (!E.beforeEdit(L, { text: true })) { E.transformWhy = 'This layer can’t be changed here'; return false; }
+    const sref = E.selRef(), inside = cross(b, page);
+    const items = layers.filter((L) => L.tex).map((L) => {
+      const before = inside ? G.read(L.tex, inside) : null;
       const tex = G.createTarget(b.w, b.h, b.x, b.y, 'rgba', 'linear');
-      G.pass('maskMul', { u_src: L.tex, u_mask: E.sel.tex, u_hasMask: E.sel.has ? 1 : 0, u_invert: 0 }, tex, b);
-      E.forTiles(b, (tr) => {
-        setScratchOrigin(tr);
-        if (E.sel.has) { G.copy(L.tex, E.scr.B, tr); G.pass('maskMul', { u_src: E.scr.B, u_mask: E.sel.tex, u_hasMask: 1, u_invert: 1 }, L.tex, tr); }
-        else G.clear(L.tex, tr);
-      });
-      return { layer: L, tex, before };
+      if (inside) { G.pass('maskMul', { u_src: L.tex, u_mask: E.sel.tex, u_hasMask: E.sel.has ? 1 : 0, u_invert: 0 }, tex, inside); lift(L, inside); }
+      if (!E.sel.has) for (const p of E.overOf(L) || []) if (holds(b, p.rect)) {
+        const t = G.createTarget(p.rect.w, p.rect.h, p.rect.x, p.rect.y);
+        G.write(t, p.rect, p.px); G.pass('maskMul', { u_src: t, u_mask: E.sel.tex, u_hasMask: 0, u_invert: 0 }, tex, p.rect, 'over'); G.destroy(t);
+      }
+      return { layer: L, tex, before, mask: !!(L.mask && !E.sel.has) };
     });
     let selTex = null;
     if (E.sel.has) {
       selTex = G.createTarget(b.w, b.h, b.x, b.y, 'rgba', 'linear');
       G.pass('maskMul', { u_src: E.sel.tex, u_hasMask: 0, u_mask: E.sel.tex, u_invert: 0 }, selTex, b);
     }
+    const quad = [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }];
     E.floating = {
-      items, panels, layer: items.length ? items[0].layer : null, tex: items.length ? items[0].tex : null, selTex, src: b, nearest: false, sref, all,
-      quad: [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y }, { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h }],
-      inv: null, lastBounds: b, selBefore: E.sel.data ? E.sel.data.slice() : null,
+      items, panels, layer: items.length ? items[0].layer : null, tex: items.length ? items[0].tex : null, selTex, src: b, inside, nearest: false, sref, all,
+      quad, start: quad.map((p) => ({ ...p })), ref: { u: 0.5, v: 0.5 }, keep: false, steps: [], ahead: [], activeId: E.doc.activeId,
+      inv: null, invMask: null, lastBounds: b, selBefore: E.sel.data ? E.sel.data.slice() : null,
     };
     E.hideAnts = true;
-    E.setQuad(E.floating.quad);
+    E.setQuad(quad);
     E.emit('transform');
     return true;
   };
   E.quadBounds = (q) => U.rectFromPoints(q, 2);
+  const colMajor = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+  E.transformChanged = () => { const f = E.floating; return !!f && (f.keep || f.quad.some((p, i) => Math.abs(p.x - f.start[i].x) > 1e-3 || Math.abs(p.y - f.start[i].y) > 1e-3)); };
   E.setQuad = (q) => {
     const f = E.floating; if (!f) return;
     f.quad = q.map((p) => ({ x: p.x, y: p.y }));
     const H = U.squareToQuad(f.quad);
     const inv = U.mat3Invert(H);
-    if (inv) f.inv = [inv[0], inv[3], inv[6], inv[1], inv[4], inv[7], inv[2], inv[5], inv[8]]; // column-major
+    if (inv) f.inv = colMajor(inv);
+    // where a point of the page ends up
+    const at = (x, y) => { const u = (x - f.src.x) / f.src.w, v = (y - f.src.y) / f.src.h, k = H[6] * u + H[7] * v + H[8]; return k > 1e-4 ? { x: (H[0] * u + H[1] * v + H[2]) / k, y: (H[3] * u + H[4] * v + H[5]) / k } : null; };
+    // a layer's mask goes along with its picture
+    if (f.items.some((i) => i.mask)) {
+      const { w, h } = E.doc, c = [at(0, 0), at(w, 0), at(w, h), at(0, h)], m = c.every(Boolean) ? U.mat3Invert(U.squareToQuad(c)) : null;
+      f.invMask = m ? colMajor(m) : null;
+    }
     const nb = E.quadBounds(f.quad);
     for (const p of f.panels) p.F.panel = { ...p.before, nodes: HZ.SH.map(p.before.nodes, (x, y) => { const u = (x - f.src.x) / f.src.w, v = (y - f.src.y) / f.src.h, k = H[6] * u + H[7] * v + H[8]; return { x: (H[0] * u + H[1] * v + H[2]) / k, y: (H[3] * u + H[4] * v + H[5]) / k }; }) };
-    E.markDirty(U.rectUnion(f.lastBounds, nb));
+    E.markDirty(f.invMask ? null : U.rectUnion(f.lastBounds, nb));
     f.lastBounds = nb;
   };
-  // pixels of rect `all` as they were before lifting (current pixels + the saved source area)
-  const beforeOf = (item, all, b) => {
-    const cur = G.read(item.layer.tex, all);
-    for (let y = 0; y < b.h; y++) {
-      const dy = b.y - all.y + y, dx = b.x - all.x;
-      if (dy < 0 || dy >= all.h) continue;
-      cur.set(item.before.subarray(y * b.w * 4, (y + 1) * b.w * 4), (dy * all.w + dx) * 4);
+  // draw a layer's mask the way the transform in progress moves it
+  const warpMask = (src, out, r) => {
+    const d = E.doc; G.clear(out, r, [1, 1, 1, 1]);
+    G.pass('warp', { u_src: src, u_inv: E.floating.invMask, u_srcSize: [d.w, d.h], u_nearest: 0 }, out, r, 'over');
+  };
+  // a layer's own pixels in rect r, also while they are lifted. Anything that stores a layer must read it with this
+  E.readTex = (L, r) => {
+    const px = G.read(L.tex, r), f = E.floating, it = f && f.inside && f.items.find((i) => i.layer === L);
+    const c = it && cross(r, f.inside);
+    if (c) for (let y = 0; y < c.h; y++) {
+      const s = ((c.y - f.inside.y + y) * f.inside.w + c.x - f.inside.x) * 4;
+      px.set(it.before.subarray(s, s + c.w * 4), ((c.y - r.y + y) * r.w + c.x - r.x) * 4);
     }
-    return cur;
+    return px;
+  };
+  // fn gets a picture of the whole layer, also while part of it is lifted
+  E.withWhole = (L, fn) => {
+    const f = E.floating, it = f && f.inside && !f.keep && f.items.find((i) => i.layer === L);
+    if (!it) return fn(L.tex);
+    const d = E.doc, t = G.createTarget(d.w, d.h);
+    try { G.copy(L.tex, t, { x: 0, y: 0, w: d.w, h: d.h }); G.write(t, f.inside, it.before); return fn(t); } finally { G.destroy(t); }
+  };
+  // leave the original where it was and set down a copy
+  E.setKeep = (on) => {
+    const f = E.floating; if (!f || f.keep === !!on) return;
+    f.keep = !!on;
+    if (f.inside) for (const it of f.items) { if (on) G.write(it.layer.tex, f.inside, it.before); else lift(it.layer, f.inside); }
+    E.markDirty(null);
   };
   E.commitTransform = () => {
-    const f = E.floating; if (!f) return;
+    const f = E.floating; if (!f) return false;
+    if (!E.transformChanged()) { E.cancelTransform(true); return false; }
     const d = E.doc;
     const qb = U.rectClip(E.quadBounds(f.quad), d.w, d.h);
-    const all = U.rectClip(U.rectUnion(f.src, qb), d.w, d.h);
+    const all = f.inside ? (qb.empty ? f.inside : U.rectUnion(f.inside, qb)) : qb.empty ? null : qb;
     const items = [];
     for (const it of f.items) {
-      const L = it.layer;
+      const L = it.layer, old = E.overOf(L);
       const nearest = !E.effAA(L, !f.nearest);
-      const hist = E.pxRec(L, 'tex', all, beforeOf(it, all, f.src), 'Transform');
       G.setFilter(it.tex, nearest ? 'nearest' : 'linear');
-      if (!qb.empty) G.pass('warp', { u_src: it.tex, u_inv: f.inv, u_srcSize: [it.tex.w, it.tex.h], u_nearest: nearest ? 1 : 0 }, L.tex, qb, 'over');
-      if (!E.isLive(L)) hist.log = E.logOp(L, { t: 'xform', src: { ...f.src }, quad: f.quad.map((p) => ({ ...p })), nearest, sel: f.sref });
-      items.push(hist);
+      if (all) {
+        const hist = E.pxRec(L, 'tex', all, E.readTex(L, all), 'Transform');
+        if (!qb.empty) G.pass('warp', { u_src: it.tex, u_inv: f.inv, u_srcSize: [it.tex.w, it.tex.h], u_nearest: nearest ? 1 : 0 }, L.tex, qb, 'over');
+        if (!E.isLive(L)) hist.log = E.logOp(L, old || f.keep ? E.patchOp(L, all) : { t: 'xform', src: { ...f.src }, quad: f.quad.map((p) => ({ ...p })), nearest, sel: f.sref });
+        items.push(hist);
+      }
+      if (!E.isLive(L)) { const sp = spill(it.tex, f, nearest), o = E.setOver(L, (f.selTex || f.keep) && old ? old.concat(sp) : sp); if (o) items.push(o); }
+      if (it.mask && f.invMask && !f.keep) {
+        const full = { x: 0, y: 0, w: d.w, h: d.h };
+        items.push(E.pxRec(L, 'mask', full, G.read(L.mask, full), 'Transform'));
+        const was = G.createTarget(d.w, d.h, 0, 0, 'r8', 'linear');
+        G.copy(L.mask, was, full); warpMask(was, L.mask, full); G.destroy(was);
+      }
       if (L.text) {
         // moves, uniform scales and rotations keep the text editable; anything else turns it into pixels
         const tt = f.selTex ? null : HZ.T.textTransform(L, f.src, f.quad);
@@ -4135,7 +4261,7 @@ void main(){
         items.push({ kind: 'fn', bytes: 512, undo: () => put(before, true), redo: () => put(after, !!after) }); put(after, !!after);
         if (!after) U.toast('The balloon was distorted, so it is now pixels');
       }
-      E.growBounds(L, qb);
+      if (!qb.empty) E.growBounds(L, qb);
       L.thumbV++;
       G.destroy(it.tex);
     }
@@ -4151,18 +4277,24 @@ void main(){
     }
     E.floating = null; E.hideAnts = false;
     E.push({ kind: 'multi', items, label: 'Transform' });
-    E.markDirty(all);
+    E.markDirty(f.invMask ? null : all || f.lastBounds);
     E.emit('transform');
     E.emit('layers');
+    return true;
   };
+  // put everything back as it was
   E.cancelTransform = () => {
     const f = E.floating; if (!f) return;
-    const r = U.rectClip(U.rectUnion(f.src, E.quadBounds(f.quad)), E.doc.w, E.doc.h);
-    for (const it of f.items) { G.write(it.layer.tex, f.src, it.before); G.destroy(it.tex); }
+    const moved = E.transformChanged();
+    for (const it of f.items) {
+      if (f.inside && !f.keep) G.write(it.layer.tex, f.inside, it.before);
+      if (moved) it.layer.thumbV++;
+      G.destroy(it.tex);
+    }
     if (f.selTex) G.destroy(f.selTex);
     for (const p of f.panels) p.F.panel = p.before;
     E.floating = null; E.hideAnts = false;
-    E.markDirty(r);
+    E.markDirty(f.invMask ? null : U.rectUnion(f.src, E.quadBounds(f.quad)));
     E.emit('transform');
   };
 
@@ -4339,7 +4471,7 @@ void main(){
     if (!c || L.animV === L.thumbV) return;
     // only read back the area that can hold pixels (much faster frame switching)
     const r = L.bounds ? U.rectClip(L.bounds, E.doc.w, E.doc.h) : null;
-    A.setCelPixels(c, r && !r.empty ? E.cropAlpha(G.read(L.tex, r), r) : null);
+    A.setCelPixels(c, r && !r.empty ? E.cropAlpha(E.readTex(L, r), r) : null);
     L.animV = L.thumbV;
   };
   // replace a drawing's pixels with a cropped {rect, px} (or null for empty)
@@ -4360,7 +4492,7 @@ void main(){
   };
   // bring every animation layer to the current frame
   let last = Promise.resolve();
-  A.sync = () => { const p = syncNow(); last = p.catch(() => { }); return p; };
+  A.sync = () => { if (E.floating) E.commitTransform(); const p = syncNow(); last = p.catch(() => { }); return p; };
   A.settled = async () => { let p; do { p = last; await p; } while (p !== last); };
   const syncNow = async () => {
     if (!E.doc) return;
@@ -4389,7 +4521,8 @@ void main(){
     E.emit('frame-change');
   };
   A.goto = async (f) => {
-    if (!E.doc || E.strokeState || E.floating || E.smudgeState) return;
+    if (!E.doc || E.strokeState || E.smudgeState) return;
+    if (E.floating) E.commitTransform();
     const s = st();
     f = U.clamp(Math.round(f), 0, Math.max(0, s.length - 1));
     if (f === s.frame && !A.dirtyFrame) { E.emit('frame-change'); return; }
@@ -4504,7 +4637,7 @@ void main(){
   A.copyCel = (src) => {
     const c = A.newCel();
     c.rect = src.rect ? { ...src.rect } : null;
-    c.z = src.z; c.raw = src.raw ? src.raw.slice() : null; c.thumb = src.thumb; c.rec = E.cloneRec(src.rec);
+    c.z = src.z; c.raw = src.raw ? src.raw.slice() : null; c.thumb = src.thumb; c.rec = E.cloneRec(src.rec); if (src.over) c.over = src.over;
     if (c.raw) { touchRaw(c); if (!c.z) compress(c); }
     return c;
   };
@@ -4690,7 +4823,7 @@ void main(){
       if (!k.cel) return { f: k.f, cel: null };
       if (!map.has(k.cel)) {
         const c = A.newCel();
-        c.rect = k.cel.rect ? { ...k.cel.rect } : null; c.z = k.cel.z; c.raw = k.cel.raw ? k.cel.raw.slice() : null; c.thumb = k.cel.thumb; c.rec = E.cloneRec(k.cel.rec);
+        c.rect = k.cel.rect ? { ...k.cel.rect } : null; c.z = k.cel.z; c.raw = k.cel.raw ? k.cel.raw.slice() : null; c.thumb = k.cel.thumb; c.rec = E.cloneRec(k.cel.rec); if (k.cel.over) c.over = k.cel.over;
         if (c.raw) { touchRaw(c); if (!c.z) compress(c); }
         map.set(k.cel, c);
       }
@@ -4750,7 +4883,8 @@ void main(){
   A.play = () => {
     if (!E.doc) return;
     if (A.playing) { A.stop(); return; }
-    if (E.strokeState || E.floating) return;
+    if (E.strokeState) return;
+    if (E.floating) E.commitTransform();
     const s = st();
     A.storeAll();
     A.playing = true;
@@ -5062,7 +5196,7 @@ void main(){
     if (!L.cel) { L.cel = A.newCel(); if (!L.bounds && !L.mask) L.celV = L.thumbV; }
     if (L.celV !== L.thumbV) {
       const r = L.bounds ? U.rectClip(L.bounds, E.doc.w, E.doc.h) : null;
-      A.setCelPixels(L.cel, r && !r.empty ? E.cropAlpha(G.read(L.tex, r), r) : null);
+      A.setCelPixels(L.cel, r && !r.empty ? E.cropAlpha(E.readTex(L, r), r) : null);
       if (L.mask) packMask(L);
       L.celV = L.thumbV;
     }
@@ -5247,7 +5381,7 @@ void main(){
     if (E.isFolder(n)) return E.makeFolder({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, tag: n.tag, collapsed: n.collapsed, free: n.free, panel: n.panel, children: copyList(n.children, marks) });
     const L = E.makeLayer({ name: n.name, visible: n.visible, opacity: n.opacity, blend: n.blend, clip: n.clip, alphaLock: n.alphaLock, locked: n.locked, reference: n.reference, tag: n.tag, lockColor: n.lockColor, aaMode: n.aaMode, free: n.free, cold: true });
     for (const k of ['text', 'balloon', 'fx']) if (n[k]) L[k] = JSON.parse(JSON.stringify(n[k]));
-    if (marks && n.role) L.role = n.role; if (n.refOnly) L.refOnly = true;
+    if (marks && n.role) L.role = n.role; if (n.refOnly) L.refOnly = true; if (n.over) L.over = n.over;
     L.rec = E.cloneRec(n.rec); L.maskOn = n.maskOn; L.cmask = n.cmask || null;
     if (n.cel) { L.cel = A.copyCel(n.cel); L.celV = L.thumbV; }
     return L;
@@ -7103,157 +7237,6 @@ void main(){
   };
 
   /* ================= Transform ================= */
-  const centroid = (q) => ({ x: (q[0].x + q[1].x + q[2].x + q[3].x) / 4, y: (q[0].y + q[1].y + q[2].y + q[3].y) / 4 });
-  T.transform = {
-    id: 'transform', name: 'Transform', key: 'v', cursor: 'move',
-    activate() {
-      if (!E.floating && !E.beginTransform(!!S.select.allLayers)) { setTimeout(() => ED().setTool(S.prevTool === 'transform' ? 'brush' : S.prevTool), 0); return; }
-      E.floating.nearest = S.transform.nearest;
-      ED().refreshOptions(); ED().overlayDirty();
-    },
-    deactivate() { if (E.floating) E.commitTransform(); },
-    handles() {
-      const q = E.floating.quad.map((p) => E.docToScreen(p.x, p.y));
-      const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      const c = centroid(q);
-      const top = mid(q[0], q[1]);
-      const dir = { x: top.x - c.x, y: top.y - c.y }, len = Math.hypot(dir.x, dir.y) || 1;
-      return {
-        q, corners: q, edges: [mid(q[0], q[1]), mid(q[1], q[2]), mid(q[2], q[3]), mid(q[3], q[0])],
-        rot: { x: top.x + dir.x / len * 34, y: top.y + dir.y / len * 34 }, c,
-      };
-    },
-    hit(pt) {
-      const h = this.handles();
-      const R = pt.e && pt.e.pointerType !== 'mouse' ? 26 : 14;
-      if (U.dist(h.rot.x, h.rot.y, pt.sx, pt.sy) < R) return { kind: 'rotate' };
-      for (let i = 0; i < 4; i++) if (U.dist(h.corners[i].x, h.corners[i].y, pt.sx, pt.sy) < R) return { kind: 'corner', i };
-      if (!S.transform.distort) for (let i = 0; i < 4; i++) if (U.dist(h.edges[i].x, h.edges[i].y, pt.sx, pt.sy) < R) return { kind: 'edge', i };
-      // inside quad?
-      const inside = pointInQuad(pt.sx, pt.sy, h.q);
-      return inside ? { kind: 'move' } : { kind: 'rotate' };
-    },
-    down(pt) {
-      if (!E.floating) return false;
-      this.drag = { hit: this.hit(pt), start: pt, quad: E.floating.quad.map((p) => ({ ...p })) };
-      return true;
-    },
-    move(pt) {
-      const dr = this.drag; if (!dr) return;
-      const q0 = dr.quad, s = dr.start;
-      let q;
-      const kind = dr.hit.kind;
-      if (kind === 'move') {
-        const dx = pt.x - s.x, dy = pt.y - s.y;
-        q = q0.map((p) => ({ x: p.x + dx, y: p.y + dy }));
-      } else if (kind === 'rotate') {
-        const c = centroid(q0);
-        let a = Math.atan2(pt.y - c.y, pt.x - c.x) - Math.atan2(s.y - c.y, s.x - c.x);
-        if (pt.shift) a = Math.round(a / (Math.PI / 12)) * (Math.PI / 12);
-        const co = Math.cos(a), si = Math.sin(a);
-        q = q0.map((p) => ({ x: c.x + (p.x - c.x) * co - (p.y - c.y) * si, y: c.y + (p.x - c.x) * si + (p.y - c.y) * co }));
-      } else if (kind === 'corner' && (S.transform.distort || pt.ctrl)) {
-        q = q0.map((p) => ({ ...p }));
-        q[dr.hit.i] = { x: pt.x, y: pt.y };
-      } else {
-        // scale in the quad's own frame, anchored at the opposite corner / edge
-        const u = { x: q0[1].x - q0[0].x, y: q0[1].y - q0[0].y }, v = { x: q0[3].x - q0[0].x, y: q0[3].y - q0[0].y };
-        const ul = Math.hypot(u.x, u.y) || 1, vl = Math.hypot(v.x, v.y) || 1;
-        const un = { x: u.x / ul, y: u.y / ul }, vn = { x: v.x / vl, y: v.y / vl };
-        const local = (p, o) => ({ x: (p.x - o.x) * un.x + (p.y - o.y) * un.y, y: (p.x - o.x) * vn.x + (p.y - o.y) * vn.y });
-        let anchor, sx = 1, sy = 1;
-        const alt = pt.alt;
-        if (kind === 'corner') {
-          const i = dr.hit.i;
-          anchor = alt ? centroid(q0) : q0[(i + 2) % 4];
-          const l0 = local(s, anchor), l1 = local(pt, anchor);
-          sx = Math.abs(l0.x) > 1e-3 ? l1.x / l0.x : 1; sy = Math.abs(l0.y) > 1e-3 ? l1.y / l0.y : 1;
-          if (S.transform.keepAspect !== !!pt.shift) { const m = (Math.abs(sx) + Math.abs(sy)) / 2; sx = Math.sign(sx || 1) * m; sy = Math.sign(sy || 1) * m; }
-        } else {
-          const i = dr.hit.i;
-          const opp = [[3, 2], [0, 3], [0, 1], [1, 2]][i];
-          anchor = alt ? centroid(q0) : { x: (q0[opp[0]].x + q0[opp[1]].x) / 2, y: (q0[opp[0]].y + q0[opp[1]].y) / 2 };
-          const l0 = local(s, anchor), l1 = local(pt, anchor);
-          if (i === 0 || i === 2) sy = Math.abs(l0.y) > 1e-3 ? l1.y / l0.y : 1; else sx = Math.abs(l0.x) > 1e-3 ? l1.x / l0.x : 1;
-        }
-        q = q0.map((p) => {
-          const l = local(p, anchor);
-          const nx = l.x * sx, ny = l.y * sy;
-          return { x: anchor.x + un.x * nx + vn.x * ny, y: anchor.y + un.y * nx + vn.y * ny };
-        });
-      }
-      E.setQuad(q);
-      ED().overlayDirty();
-    },
-    up() { this.drag = null; },
-    hover(pt) {
-      if (!E.floating) return;
-      const h = this.hit(pt);
-      ED().setCursor(h.kind === 'move' ? 'move' : h.kind === 'rotate' ? 'rotate' : 'resize');
-    },
-    cancel() { this.drag = null; },
-    key(e) {
-      if (!E.floating) return false;
-      if (e.key === 'Enter') { this.apply(); return true; }
-      if (e.key === 'Escape') { this.discard(); return true; }
-      const step = e.shiftKey ? 10 : 1;
-      const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-      if (mv) { E.setQuad(E.floating.quad.map((p) => ({ x: p.x + mv[0], y: p.y + mv[1] }))); ED().overlayDirty(); return true; }
-      return false;
-    },
-    apply() { E.commitTransform(); ED().setTool(S.prevTool && S.prevTool !== 'transform' ? S.prevTool : 'brush'); },
-    discard() { E.cancelTransform(); ED().setTool(S.prevTool && S.prevTool !== 'transform' ? S.prevTool : 'brush'); },
-    flip(h) {
-      const q = E.floating.quad;
-      E.setQuad(h ? [q[1], q[0], q[3], q[2]] : [q[3], q[2], q[1], q[0]]);
-      ED().overlayDirty();
-    },
-    rot90() {
-      const q = E.floating.quad, c = centroid(q);
-      E.setQuad(q.map((p) => ({ x: c.x - (p.y - c.y), y: c.y + (p.x - c.x) })));
-      ED().overlayDirty();
-    },
-    overlay(ctx) {
-      if (!E.floating) return;
-      const h = this.handles();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = U.tc('--sun');
-      ctx.beginPath(); h.q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(h.edges[0].x, h.edges[0].y); ctx.lineTo(h.rot.x, h.rot.y); ctx.stroke();
-      const dot = (p, r, fill) => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = U.tc('--sun'); ctx.lineWidth = 2; ctx.stroke(); };
-      h.corners.forEach((p) => dot(p, 7, '#fff'));
-      if (!S.transform.distort) h.edges.forEach((p) => dot(p, 5, '#fff'));
-      dot(h.rot, 8, U.tc('--sun'));
-    },
-    options() {
-      return [
-        { type: 'button', label: 'Apply', primary: true, run: () => this.apply() },
-        { type: 'button', label: 'Cancel', run: () => this.discard() },
-        { type: 'sep' },
-        { type: 'button', label: 'Flip ↔', run: () => this.flip(true) },
-        { type: 'button', label: 'Flip ↕', run: () => this.flip(false) },
-        { type: 'button', label: 'Rotate 90°', run: () => this.rot90() },
-        { type: 'toggle', label: 'All visible layers', get: () => !!S.select.allLayers, set: (v) => {
-          S.select.allLayers = v;
-          // restart the transform with the new set of layers
-          E.cancelTransform();
-          if (!E.beginTransform(v)) { ED().setTool('brush'); return; }
-          E.floating.nearest = S.transform.nearest; ED().overlayDirty(); ED().updateSelbar();
-        } },
-        { type: 'toggle', label: 'Keep proportions', get: () => S.transform.keepAspect, set: (v) => { S.transform.keepAspect = v; } },
-        { type: 'toggle', label: 'Distort corners', get: () => S.transform.distort, set: (v) => { S.transform.distort = v; ED().overlayDirty(); } },
-        { type: 'toggle', label: 'Anti-aliasing', aa: true, get: () => !S.transform.nearest, set: (v) => { S.transform.nearest = !v; if (E.floating) { E.floating.nearest = !v; E.setQuad(E.floating.quad); } } },
-      ];
-    },
-  };
-  function pointInQuad(x, y, q) {
-    let inside = false;
-    for (let i = 0, j = 3; i < 4; j = i++) {
-      const a = q[i], b = q[j];
-      if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-    }
-    return inside;
-  }
 
   /* ================= Eyedropper ================= */
   T.picker = {
@@ -7289,6 +7272,304 @@ void main(){
 
   T.order = ['brush', 'eraser', 'blend', 'fill', 'gradient', 'shape', 'ruler', 'select', 'wand', 'transform', 'liquify', 'picker', 'hand'];
   HZ.T = T;
+})(window.HZ);
+
+</script>
+<script>
+// HorizonZ – Transform tool. Works like the one in Clip Studio Paint: a box around the layer, the folder or the
+// selection; Scale/Rotate, Free transform, Distort, Skew and Perspective; a reference point to turn and flip around.
+// The tool stays on when you pick another layer: the piece is set down and the box moves to the new one.
+(function (HZ) {
+  'use strict';
+  const { E, T, S, U } = HZ, { el } = U, ED = () => HZ.ED;
+  const MODES = [['scale', 'Scale / Rotate'], ['free', 'Free transform'], ['distort', 'Distort'], ['skew', 'Skew'], ['persp', 'Perspective']];
+  const set = () => { const s = S.transform; if (!MODES.some((m) => m[0] === s.mode)) s.mode = s.distort ? 'free' : 'scale'; delete s.distort; return s; };
+  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), copy = (q) => q.map((p) => ({ x: p.x, y: p.y }));
+  const same = (a, b) => a.every((p, i) => Math.abs(p.x - b[i].x) < 1e-3 && Math.abs(p.y - b[i].y) < 1e-3);
+  const EDGE = [[0, 1], [1, 2], [2, 3], [3, 0]];
+  const pointInQuad = (x, y, q) => {
+    let inside = false;
+    for (let i = 0, j = 3; i < 4; j = i++) { const a = q[i], b = q[j]; if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside; }
+    return inside;
+  };
+  // u,v inside the lifted piece (0..1) <-> a point on the page
+  const toPage = (q, u, v) => { const H = U.squareToQuad(q), k = H[6] * u + H[7] * v + H[8]; return { x: (H[0] * u + H[1] * v + H[2]) / k, y: (H[3] * u + H[4] * v + H[5]) / k }; };
+  const toPiece = (q, x, y) => { const m = U.mat3Invert(U.squareToQuad(q)); if (!m) return null; const k = m[6] * x + m[7] * y + m[8]; return { u: (m[0] * x + m[1] * y + m[2]) / k, v: (m[3] * x + m[4] * y + m[5]) / k }; };
+  const refPt = (q = E.floating.quad) => toPage(q, E.floating.ref.u, E.floating.ref.v);
+  // the box's own directions: along the top edge and down the left one
+  const frame = (q) => {
+    const u = { x: q[1].x - q[0].x, y: q[1].y - q[0].y }, v = { x: q[3].x - q[0].x, y: q[3].y - q[0].y }, ul = Math.hypot(u.x, u.y) || 1e-6, vl = Math.hypot(v.x, v.y) || 1e-6;
+    const un = { x: u.x / ul, y: u.y / ul }, vn = { x: v.x / vl, y: v.y / vl }, det = un.x * vn.y - un.y * vn.x || 1e-6;
+    // split a move into the two directions (they need not be at right angles after a skew)
+    const local = (p, o) => { const x = p.x - o.x, y = p.y - o.y; return { x: (x * vn.y - y * vn.x) / det, y: (un.x * y - un.y * x) / det }; };
+    return { un, vn, ul, vl, det, local, at: (o, x, y) => ({ x: o.x + un.x * x + vn.x * y, y: o.y + un.y * x + vn.y * y }) };
+  };
+  const scaled = (q, o, sx, sy) => { const f = frame(q); return q.map((p) => { const l = f.local(p, o); return f.at(o, l.x * sx, l.y * sy); }); };
+  const turned = (q, o, a) => { const c = Math.cos(a), s = Math.sin(a); return q.map((p) => ({ x: o.x + (p.x - o.x) * c - (p.y - o.y) * s, y: o.y + (p.x - o.x) * s + (p.y - o.y) * c })); };
+  const moved = (q, ids, dx, dy) => q.map((p, i) => (ids.includes(i) ? { x: p.x + dx, y: p.y + dy } : { x: p.x, y: p.y }));
+
+  let waiting = 0;
+  T.transform = {
+    id: 'transform', name: 'Transform', key: 'v', cursor: 'move',
+    activate() { set(); if (!E.floating) this.start(true); else this.ready(); },
+    deactivate() { this.drag = null; if (E.floating) E.commitTransform(); },
+    // put the box around what is picked now. Nothing to move there: the tool stays on and says why
+    start(say) {
+      const ok = E.beginTransform(!!S.select.allLayers, !say);
+      this.why = ok ? '' : E.transformWhy || 'Nothing to transform';
+      if (ok) this.ready(); else { ED().refreshOptions(); ED().overlayDirty(); }
+      return ok;
+    },
+    ready() { this.why = ''; E.floating.nearest = S.transform.nearest; E.setQuad(E.floating.quad); ED().refreshOptions(); ED().overlayDirty(); ED().updateUndo(); },
+    // after anything that set the piece down while the tool is still on (another layer, another frame, a save, undo)
+    resume() {
+      if (S.tool !== 'transform' || waiting) return;
+      waiting = setTimeout(async () => {
+        try { if (HZ.A) await HZ.A.settled(); } catch (e) { /* the next change tries again */ }
+        waiting = 0;
+        if (S.tool !== 'transform' || !E.doc || document.getElementById('editor').hidden) return;
+        if (E.strokeState || (HZ.A && (HZ.A.playing || HZ.A.busy)) || (HZ.FL && HZ.FL.session) || (HZ.FX && HZ.FX.isOpen())) return;
+        const f = E.floating;
+        if (f) { if (f.all || f.activeId === E.doc.activeId || this.drag) return; E.commitTransform(); }
+        this.start(false);
+      }, 30);
+    },
+
+    /* ---------- steps inside one transform, for undo ---------- */
+    mark(before) { const f = E.floating; if (!f || same(before, f.quad)) return; f.steps.push(before); if (f.steps.length > 60) f.steps.shift(); f.ahead = []; this.changed(); },
+    put(q) { const was = copy(E.floating.quad); E.setQuad(q); this.mark(was); },
+    changed() { ED().overlayDirty(); this.sync(); ED().updateUndo(); },
+    undo() { const f = E.floating; if (!f || !f.steps.length) return false; f.ahead.push(copy(f.quad)); E.setQuad(f.steps.pop()); this.changed(); return true; },
+    redo() { const f = E.floating; if (!f || !f.ahead.length) return false; f.steps.push(copy(f.quad)); E.setQuad(f.ahead.pop()); this.changed(); return true; },
+
+    /* ---------- the box ---------- */
+    handles() {
+      const q = E.floating.quad.map((p) => E.docToScreen(p.x, p.y)), c = mid(mid(q[0], q[2]), mid(q[1], q[3])), top = mid(q[0], q[1]);
+      const dir = { x: top.x - c.x, y: top.y - c.y }, len = Math.hypot(dir.x, dir.y) || 1, r = refPt();
+      return { q, corners: q, edges: EDGE.map(([a, b]) => mid(q[a], q[b])), rot: { x: top.x + dir.x / len * 34, y: top.y + dir.y / len * 34 }, c, ref: E.docToScreen(r.x, r.y), small: Math.min(U.dist(q[0].x, q[0].y, q[1].x, q[1].y), U.dist(q[0].x, q[0].y, q[3].x, q[3].y)) < 90 };
+    },
+    hit(pt) {
+      const h = this.handles(), touch = pt.e && pt.e.pointerType === 'touch', R = touch ? 26 : pt.e && pt.e.pointerType === 'pen' ? 18 : 14, near = (p, r) => U.dist(p.x, p.y, pt.sx, pt.sy) < r;
+      if (near(h.rot, R)) return { kind: 'rotate' };
+      for (let i = 0; i < 4; i++) if (near(h.corners[i], R)) return { kind: 'corner', i };
+      for (let i = 0; i < 4; i++) if (near(h.edges[i], R)) return { kind: 'edge', i };
+      if (pt.alt || (!h.small && near(h.ref, touch ? 18 : 8))) return { kind: 'ref' };
+      return { kind: pointInQuad(pt.sx, pt.sy, h.q) ? 'move' : 'rotate' };
+    },
+    down(pt) {
+      if (!E.floating) { this.start(true); return false; }
+      this.drag = { hit: this.hit(pt), start: pt, quad: copy(E.floating.quad), ref: refPt() };
+      if (this.drag.hit.kind === 'ref') this.move(pt);
+      return true;
+    },
+    move(pt) {
+      const dr = this.drag, f = E.floating; if (!dr || !f) return;
+      const q0 = dr.quad, s = dr.start, { kind, i } = dr.hit, mode = set().mode, dx = pt.x - s.x, dy = pt.y - s.y;
+      let q = null;
+      if (kind === 'ref') { const r = toPiece(q0, pt.x, pt.y); if (r && isFinite(r.u) && isFinite(r.v)) f.ref = r; ED().overlayDirty(); return; }
+      if (kind === 'move') {
+        // whole pixels: moving a drawing must not soften its lines. Shift keeps it straight
+        let mx = Math.round(dx), my = Math.round(dy);
+        if (pt.shift) { if (Math.abs(mx) >= Math.abs(my)) my = 0; else mx = 0; }
+        q = moved(q0, [0, 1, 2, 3], mx, my);
+      } else if (kind === 'rotate') {
+        const o = dr.ref; let a = Math.atan2(pt.y - o.y, pt.x - o.x) - Math.atan2(s.y - o.y, s.x - o.x);
+        if (pt.shift) a = Math.round(a / (Math.PI / 12)) * (Math.PI / 12);
+        q = turned(q0, o, a);
+      } else if (kind === 'corner') q = this.corner(q0, i, dx, dy, pt, mode);
+      else q = this.edge(q0, i, dx, dy, pt, mode);
+      if (q && q.every((p) => isFinite(p.x) && isFinite(p.y))) { E.setQuad(q); ED().overlayDirty(); this.sync(); }
+    },
+    corner(q0, i, dx, dy, pt, mode) {
+      const fr = frame(q0), l = fr.local({ x: dx, y: dy }, { x: 0, y: 0 });
+      if (mode === 'scale' && !pt.ctrl) return this.scale(q0, i, null, pt);
+      if (mode === 'skew') { const along = Math.abs(l.x) >= Math.abs(l.y); return this.slide(q0, along ? (i < 2 ? 0 : 2) : (i === 1 || i === 2 ? 1 : 3), dx, dy); }
+      if (mode === 'persp') {
+        // the neighbour goes the other way by the same amount
+        const along = Math.abs(l.x) >= Math.abs(l.y), other = along ? [1, 0, 3, 2][i] : [3, 2, 1, 0][i], d = along ? { x: fr.un.x * l.x, y: fr.un.y * l.x } : { x: fr.vn.x * l.y, y: fr.vn.y * l.y };
+        return moved(moved(q0, [i], d.x, d.y), [other], -d.x, -d.y);
+      }
+      if (mode === 'distort' || (pt.ctrl && pt.shift)) {
+        // along one of the two sides that meet here
+        const sides = [q0[(i + 1) % 4], q0[(i + 3) % 4]].map((p) => { const x = p.x - q0[i].x, y = p.y - q0[i].y, n = Math.hypot(x, y) || 1, k = (dx * x + dy * y) / n; return { k, x: x / n, y: y / n }; });
+        const b = Math.abs(sides[0].k) >= Math.abs(sides[1].k) ? sides[0] : sides[1];
+        return moved(q0, [i], b.x * b.k, b.y * b.k);
+      }
+      return moved(q0, [i], dx, dy);
+    },
+    edge(q0, i, dx, dy, pt, mode) {
+      if (mode === 'scale') return pt.ctrl ? this.slide(q0, i, dx, dy) : this.scale(q0, null, i, pt);
+      if (mode === 'skew' || mode === 'persp') return this.slide(q0, i, dx, dy);
+      if (mode === 'distort') {
+        // both ends run along the sides they belong to
+        const [a, b] = EDGE[i], n = [(a + 3) % 4, (b + 1) % 4], go = (p, r) => { const x = p.x - r.x, y = p.y - r.y, m = Math.hypot(x, y) || 1, k = (dx * x + dy * y) / m; return [x / m * k, y / m * k]; };
+        return moved(moved(q0, [a], ...go(q0[a], q0[n[0]])), [b], ...go(q0[b], q0[n[1]]));
+      }
+      return moved(q0, EDGE[i], dx, dy);
+    },
+    slide(q0, i, dx, dy) { const [a, b] = EDGE[i], x = q0[b].x - q0[a].x, y = q0[b].y - q0[a].y, n = Math.hypot(x, y) || 1, k = (dx * x + dy * y) / n; return moved(q0, [a, b], x / n * k, y / n * k); },
+    // from the opposite corner or side; with Alt from the reference point
+    scale(q0, ci, ei, pt) {
+      const fr = frame(q0), s = this.drag.start, keep = S.transform.keepAspect || pt.shift, opp = ei === null ? null : EDGE[(ei + 2) % 4];
+      const o = pt.alt ? this.drag.ref : ei === null ? q0[(ci + 2) % 4] : mid(q0[opp[0]], q0[opp[1]]), l0 = fr.local(s, o), l1 = fr.local(pt, o);
+      let sx = Math.abs(l0.x) > 1e-3 ? l1.x / l0.x : 1, sy = Math.abs(l0.y) > 1e-3 ? l1.y / l0.y : 1;
+      if (ei === 0 || ei === 2) sx = keep ? sy : 1; else if (ei !== null) sy = keep ? sx : 1;
+      else if (keep) sx = sy = (l1.x * l0.x + l1.y * l0.y) / (l0.x * l0.x + l0.y * l0.y || 1);
+      const no0 = (v) => (Math.abs(v) < 1e-3 ? 1e-3 * (v < 0 ? -1 : 1) : v);
+      return scaled(q0, o, no0(sx), no0(sy));
+    },
+    up() { const d = this.drag; this.drag = null; if (d && E.floating) this.mark(d.quad); },
+    cancel() { const d = this.drag; this.drag = null; if (d && E.floating) { E.setQuad(d.quad); this.changed(); } },
+    hover(pt) {
+      if (!E.floating) return;
+      const k = this.hit(pt).kind;
+      ED().setCursor(k === 'move' ? 'move' : k === 'rotate' ? 'rotate' : k === 'ref' ? 'cross' : 'resize');
+    },
+    key(e) {
+      if (!E.floating) return false;
+      if (e.key === 'Enter') { this.apply(); return true; }
+      if (e.key === 'Escape') { this.discard(); return true; }
+      const step = e.shiftKey ? 10 : 1, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (mv) { this.put(moved(E.floating.quad, [0, 1, 2, 3], mv[0], mv[1])); return true; }
+      return false;
+    },
+    back() { ED().setTool(S.prevTool && S.prevTool !== 'transform' ? S.prevTool : 'brush'); },
+    apply() { this.drag = null; E.commitTransform(); this.back(); },
+    discard() { this.drag = null; E.cancelTransform(); this.back(); },
+
+    /* ---------- by number ---------- */
+    flip(h) { const f = E.floating; if (f) this.put(scaled(f.quad, refPt(), h ? -1 : 1, h ? 1 : -1)); },
+    rot90() { const f = E.floating; if (f) this.put(turned(f.quad, refPt(), Math.PI / 2)); },
+    reset() { const f = E.floating; if (f) this.put(f.start); },
+    // width %, height %, angle of the box. A mirrored box counts as mirrored sideways or upside down, whichever turns it less
+    syncs: [],
+    sync() { ED().syncOptions(); this.syncs.forEach((f) => f()); },
+    numbers() {
+      const f = E.floating; if (!f) return { w: 100, h: 100, a: 0 };
+      const fr = frame(f.quad); let a = Math.atan2(fr.un.y, fr.un.x);
+      if (fr.det < 0 && Math.abs(a) > Math.PI / 2) a = a > 0 ? a - Math.PI : a + Math.PI;
+      return { w: fr.ul / f.src.w * 100, h: fr.vl / f.src.h * 100, a: a * 180 / Math.PI };
+    },
+    setNumber(k, v) {
+      const f = E.floating; if (!f || !isFinite(v)) return;
+      const n = this.numbers(), o = refPt();
+      if (k === 'a') { this.put(turned(f.quad, o, (v - n.a) * Math.PI / 180)); return; }
+      const r = U.clamp(Math.abs(v), 0.1, 10000) / n[k]; if (!isFinite(r)) return;
+      this.put(scaled(f.quad, o, k === 'w' || S.transform.keepAspect ? r : 1, k === 'h' || S.transform.keepAspect ? r : 1));
+    },
+
+    overlay(ctx) {
+      if (!E.floating) return;
+      const h = this.handles(), sun = U.tc('--sun');
+      const box = () => { ctx.beginPath(); h.q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.stroke(); };
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.35)'; box(); ctx.lineWidth = 1.5; ctx.strokeStyle = sun; box();
+      ctx.beginPath(); ctx.moveTo(h.edges[0].x, h.edges[0].y); ctx.lineTo(h.rot.x, h.rot.y); ctx.stroke();
+      const dot = (p, r, fill) => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = sun; ctx.lineWidth = 2; ctx.stroke(); };
+      h.corners.forEach((p) => dot(p, 7, '#fff')); h.edges.forEach((p) => dot(p, 5, '#fff')); dot(h.rot, 8, sun);
+      // the reference point
+      const r = h.ref, cross = (w, c) => { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(r.x, r.y, 5, 0, Math.PI * 2); ctx.moveTo(r.x - 10, r.y); ctx.lineTo(r.x + 10, r.y); ctx.moveTo(r.x, r.y - 10); ctx.lineTo(r.x, r.y + 10); ctx.stroke(); };
+      cross(3.5, 'rgba(0,0,0,.45)'); cross(1.5, '#fff');
+    },
+
+    num(k, label, unit, title) {
+      const i = el('input', { type: 'text', inputmode: 'decimal', class: 'tf-num', 'aria-label': title }), sync = () => { if (document.activeElement !== i) i.value = String(Math.round(this.numbers()[k] * 10) / 10); };
+      i.addEventListener('change', () => { this.setNumber(k, parseFloat(i.value.replace(',', '.'))); i.blur(); sync(); });
+      i.addEventListener('focus', () => i.select());
+      i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); if (e.key === 'Escape') { i.value = ''; i.blur(); sync(); } });
+      this.syncs.push(sync); sync();
+      return el('label', { class: 'tf-field', title }, el('span', { text: label }), i, el('em', { text: unit }));
+    },
+    refGrid() {
+      const g = el('div', { class: 'tf-ref', role: 'group', 'aria-label': 'Reference point' });
+      const sync = () => { const f = E.floating; U.$$('button', g).forEach((b) => b.classList.toggle('on', !!f && Math.abs(f.ref.u - b.dataset.u) < 0.01 && Math.abs(f.ref.v - b.dataset.v) < 0.01)); };
+      for (const v of [0, 0.5, 1]) for (const u of [0, 0.5, 1]) { const b = el('button', { type: 'button', 'data-u': u, 'data-v': v, 'aria-label': ['Top', 'Middle', 'Bottom'][v * 2] + ' ' + ['left', 'center', 'right'][u * 2], onclick: () => { if (E.floating) { E.floating.ref = { u, v }; ED().overlayDirty(); sync(); } } }); g.append(b); }
+      this.syncs.push(sync); sync();
+      return el('div', { class: 'row' }, el('span', { text: 'Reference point' }), g);
+    },
+    options() {
+      this.syncs = [];
+      const st = set(), on = !!E.floating, sub = () => [
+        { type: 'node', node: on ? this.refGrid() : el('span') },
+        { type: 'note', text: 'The point it turns and flips around. Drag the cross on the canvas, or hold Alt and click.' },
+        { type: 'toggle', label: 'All visible layers', get: () => !!S.select.allLayers, set: (v) => { S.select.allLayers = v; this.drag = null; E.commitTransform(); this.start(true); ED().updateSelbar(); } },
+        { type: 'toggle', label: 'Anti-aliasing', aa: true, get: () => !st.nearest, set: (v) => { st.nearest = !v; if (E.floating) { E.floating.nearest = !v; E.setQuad(E.floating.quad); } } },
+        { type: 'button', label: 'Back to the start', run: () => this.reset() },
+      ], more = { type: 'pop', label: 'More', items: sub };
+      if (!on) return [{ type: 'note', text: (this.why || 'Nothing to transform') + '. Pick another layer, or another tool.' }, { type: 'toggle', label: 'All visible layers', get: () => !!S.select.allLayers, set: (v) => { S.select.allLayers = v; this.start(true); ED().updateSelbar(); } }];
+      const row = (...bs) => ({ type: 'node', node: el('div', { class: 'tf-btns' }, ...bs.map((b) => ED().control(b))) });
+      return [
+        row({ type: 'button', label: 'OK', primary: true, run: () => this.apply() }, { type: 'button', label: 'Cancel', run: () => this.discard() }),
+        { type: 'sep' },
+        { type: 'select', label: 'Mode', items: MODES, get: () => st.mode, set: (v) => { st.mode = v; ED().overlayDirty(); } },
+        { type: 'node', node: el('div', { class: 'tf-nums' }, this.num('w', 'W', '%', 'Width'), this.num('h', 'H', '%', 'Height'), this.num('a', 'Angle', '°', 'Angle')) },
+        { type: 'toggle', label: 'Keep proportions', get: () => st.keepAspect, set: (v) => { st.keepAspect = v; } },
+        { type: 'sep' },
+        row({ type: 'button', label: 'Flip ↔', run: () => this.flip(true) }, { type: 'button', label: 'Flip ↕', run: () => this.flip(false) }, { type: 'button', label: 'Rotate 90°', run: () => this.rot90() }),
+        { type: 'toggle', label: 'Keep original', get: () => E.floating && E.floating.keep, set: (v) => { E.setKeep(v); ED().updateUndo(); } },
+        more,
+      ];
+    },
+  };
+  T.transform.init = () => ['transform', 'active', 'layers', 'frame-change', 'history', 'selection'].forEach((ev) => E.on(ev, () => { if (S.tool === 'transform') T.transform.resume(); }));
+})(window.HZ);
+
+</script>
+<script>
+// HorizonZ – History panel: every step since the canvas was opened. Click one to go back to it, or forward again.
+(function (HZ) {
+  'use strict';
+  const { E, S, U, T } = HZ, { el } = U, ED = () => HZ.ED, HI = (HZ.HI = {});
+  // what a step is called, and its little picture
+  const NAMES = { Stroke: 'Brush', Edit: 'Change' };
+  const ICONS = [[/transform|move/i, 'i-transform'], [/eras|clear|delete|remove/i, 'i-eraser'], [/fill|gradient|color/i, 'i-fill'], [/select/i, 'i-select'], [/text|balloon/i, 'i-text'], [/mask/i, 'i-mask'], [/layer|folder|merge|group|duplicate|paste/i, 'i-layers'], [/frame|drawing|animation|key|hold|breakdown|between/i, 'i-film'], [/blur|levels|curves|hue|noise|sharpen|filter|balance|style|brightness/i, 'i-sliders'], [/brush|stroke|curve|line|shape|paint|pen/i, 'i-brush']];
+  const nameOf = (r) => { const t = r.label || (r.items && (r.items.find((i) => i.label) || {}).label) || (r.kind === 'sel' ? 'Selection' : 'Change'); return NAMES[t] || t; };
+  const iconOf = (t) => (ICONS.find(([re]) => re.test(t)) || [0, 'i-brush'])[1];
+  let list = null, busy = false, built = [];
+
+  HI.buildPanel = (b) => {
+    b.classList.add('ws-history');
+    list = el('div', { class: 'hi-list', role: 'listbox', 'aria-label': 'History', tabindex: '0' });
+    list.addEventListener('click', (e) => { const r = e.target.closest('.hi-row'); if (r) HI.goTo(+r.dataset.i); });
+    list.addEventListener('keydown', (e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d && E.history) { e.preventDefault(); e.stopPropagation(); HI.goTo(U.clamp(E.history.undo.length + d, 0, total())); } });
+    b.append(list);
+    HI.render(true);
+  };
+  const total = () => E.history.undo.length + E.history.redo.length;
+  // i = how many steps are in place: 0 is the canvas as it was opened
+  HI.goTo = async (i) => {
+    if (busy || !E.doc || !E.history || E.strokeState) return;
+    busy = true;
+    try {
+      if (E.floating) { if (E.transformChanged()) { if (i >= E.history.undo.length) return; } E.cancelTransform(); }
+      if (T.text && T.text.editing) T.text.commit();
+      HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop();
+      if (HZ.FL.session) HZ.FL.session.close(false);
+      let guard = 1000;
+      while (E.history.undo.length > i && guard--) if (!(await E.undo())) break;
+      while (E.history.undo.length < i && guard--) if (!(await E.redo())) break;
+    } finally { busy = false; HI.render(); ED().updateUndo(); }
+  };
+  HI.render = (force) => {
+    if (!list || !E.doc || !E.history) return;
+    if (!force && !list.isConnected) return;
+    const H = E.history, steps = H.undo.concat(H.redo.slice().reverse()), now = H.undo.length;
+    // rows that did not change stay, so a long list costs nothing while drawing
+    let keep = 0; while (keep < steps.length && built[keep] && built[keep].rec === steps[keep] && built[keep].lab === nameOf(steps[keep])) keep++;
+    if (!list.firstChild) list.append(row(0, H.dropped ? 'Earlier steps' : 'Canvas opened', 'i-image'));
+    list.firstChild.querySelector('span').textContent = H.dropped ? 'Older steps are gone' : 'Canvas opened';
+    while (list.children.length > keep + 1) list.lastChild.remove();
+    built.length = keep;
+    for (let i = keep; i < steps.length; i++) { const lab = nameOf(steps[i]); built.push({ rec: steps[i], lab }); list.append(row(i + 1, lab, iconOf(lab))); }
+    [...list.children].forEach((r, i) => { r.classList.toggle('on', i === now); r.classList.toggle('later', i > now); r.setAttribute('aria-selected', String(i === now)); });
+    const on = list.children[now];
+    if (on) { const a = on.offsetTop, z = a + on.offsetHeight; if (a < list.scrollTop) list.scrollTop = a; else if (z > list.scrollTop + list.clientHeight) list.scrollTop = z - list.clientHeight; }
+  };
+  const row = (i, label, icon) => el('div', { class: 'hi-row', role: 'option', 'data-i': i, html: `<svg><use href="#${icon}"/></svg><span>${U.esc(label)}</span>` });
+  HI.init = () => {
+    E.on('history', U.debounce(() => { if (!busy) HI.render(); }, 40));
+    // another canvas
+    E.on('active', () => { if (list && E.history && !E.history.undo.length && !E.history.redo.length) HI.render(); });
+  };
 })(window.HZ);
 
 </script>
@@ -9098,7 +9379,7 @@ void main(){
 
   /* ================= Settings ▸ Shortcuts ================= */
   const GESTURES = [['Two-finger tap', 'Undo'], ['Three-finger tap', 'Redo'], ['Pinch, twist or drag with two fingers', 'Zoom, rotate, move the canvas'],
-    ['Hold Space', 'Move the canvas'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Ctrl+V', 'Paste as new layer'], ['Mouse wheel', 'Zoom'],
+    ['Hold Space', 'Move the canvas'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Transform: Shift', 'Keep proportions, or turn in steps'], ['Transform: Ctrl + drag a corner', 'Bend that corner'], ['Transform: Alt', 'Scale from the cross, or click to move it'], ['Ctrl+V', 'Paste as new layer'], ['Mouse wheel', 'Zoom'],
     ['Shift while drawing a line', 'Snap to 15° angles'], ['Shift / Alt with selection tools', 'Add / subtract'], ['Drag the end of a drawing', 'Extend or shorten its exposure in the timeline']];
   K.ui = (b) => {
     b.append(el('h2', { text: 'Shortcuts' }));
@@ -9503,6 +9784,28 @@ void main(){
     return z ? { rect: r, enc: 'deflate', bytes: z } : { rect: r, enc: 'raw', bytes: raw };
   };
 
+  // art kept outside the canvas: all pieces of a layer in one file
+  const overPacks = new WeakMap();
+  const packOver = async (over, files, name) => {
+    let pk = overPacks.get(over);
+    if (!pk) {
+      const raw = new Uint8Array(over.reduce((s, p) => s + p.px.byteLength, 0)); let at = 0;
+      for (const p of over) { raw.set(p.px, at); at += p.px.byteLength; }
+      const z = await ST.deflate(raw);
+      pk = { rects: over.map((p) => p.rect), enc: z ? 'deflate' : 'raw', bytes: z || raw }; overPacks.set(over, pk);
+    }
+    files.push({ name, data: pk.bytes });
+    return { rects: pk.rects, enc: pk.enc };
+  };
+  const unpackOver = async (o, get) => {
+    try {
+      const file = await get(o.file), b = o.enc === 'deflate' ? await ST.inflate(file) : file, out = []; let at = 0;
+      for (const r of o.rects) { const n = r.w * r.h * 4; out.push({ rect: r, px: b.slice(at, at + n) }); at += n; }
+      overPacks.set(out, { rects: o.rects, enc: o.enc, bytes: file });
+      return out.length && at <= b.length ? out : null;
+    } catch (e) { return null; }
+  };
+
   // Snapshot the open document: {manifest, files:[{name,data}]}. Unchanged layers reuse earlier packs.
   ST.snapshot = async (progress = () => { }) => {
     const { E, G, A } = HZ;
@@ -9534,7 +9837,7 @@ void main(){
         if (!L.anim && !L.video) {
           // only read the area that can hold pixels
           const br = L.bounds ? U.rectClip(L.bounds, d.w, d.h) : null;
-          const c = br && !br.empty ? E.cropAlpha(G.read(L.tex, br), br) : null;
+          const c = br && !br.empty ? E.cropAlpha(E.readTex(L, br), br) : null;
           if (c) { const z = await ST.deflate(c.px); pack.px = z ? { rect: c.rect, enc: 'deflate', bytes: z } : { rect: c.rect, enc: 'raw', bytes: c.px }; }
         }
         if (L.mask) {
@@ -9549,6 +9852,7 @@ void main(){
         alphaLock: L.alphaLock, locked: L.locked, reference: L.reference, maskOn: L.maskOn, tag: L.tag, lockColor: L.lockColor, aa: L.aaMode || 'drawn', role: L.role || null,
         px: pk.px ? { file: `layers/${L.id}.bin`, rect: pk.px.rect, enc: pk.px.enc } : null, mask: null,
       };
+      if (L.over && !L.anim && !E.isLive(L)) { entry.over = { file: `over/${L.id}.bin`, ...(await packOver(L.over, files, `over/${L.id}.bin`)) }; }
       if (L.text) { entry.text = JSON.parse(JSON.stringify(L.text)); if (L.textAutoName) entry.textAutoName = true; }
       if (L.balloon) { entry.balloon = JSON.parse(JSON.stringify(L.balloon)); if (L.textAutoName) entry.textAutoName = true; }
       if (L.free) entry.free = true;
@@ -9580,6 +9884,7 @@ void main(){
         const ce = { id: c.id, rect: null, ...(c.role ? { role: c.role } : {}) };
         const rp = HZ.R ? await HZ.R.saveBytes(c) : null;
         if (rp) { ce.rec = { file: `recs/${c.id}.bin`, enc: rp.enc }; files.push({ name: ce.rec.file, data: rp.bytes }); }
+        if (c.over) ce.over = { file: `over/${c.id}.bin`, ...(await packOver(c.over, files, `over/${c.id}.bin`)) };
         celList.push(ce); continue;
       }
       const bytes = c.z || c.raw;
@@ -9587,6 +9892,7 @@ void main(){
       const ce = { id: c.id, rect: c.rect, file, enc: c.z ? 'deflate' : 'raw', ...(c.role ? { role: c.role } : {}) };
       const rp = HZ.R ? await HZ.R.saveBytes(c) : null;
       if (rp) { ce.rec = { file: `recs/${c.id}.bin`, enc: rp.enc }; files.push({ name: ce.rec.file, data: rp.bytes }); }
+      if (c.over) ce.over = { file: `over/${c.id}.bin`, ...(await packOver(c.over, files, `over/${c.id}.bin`)) };
       celList.push(ce);
       files.push({ name: file, data: bytes });
     }
@@ -9625,6 +9931,7 @@ void main(){
     for (const ce of manifest.cels || []) {
       const c = A.newCel();
       c.id = ce.id; c.rect = ce.rect || null; if (ce.role) c.role = ce.role;
+      if (ce.over) c.over = await unpackOver(ce.over, get);
       if (ce.rect) {
         const bytes = await get(ce.file);
         if (ce.enc === 'deflate') c.z = bytes; else c.raw = bytes;
@@ -9654,6 +9961,7 @@ void main(){
       }
       const L = E.makeLayer({ id: le.id, name: le.name, visible: le.visible, opacity: le.opacity, blend: Math.max(0, E.BLENDS.indexOf(le.blend)), clip: le.clip, alphaLock: le.alphaLock, locked: le.locked, reference: le.reference, tag: le.tag ?? null, lockColor: le.lockColor || null, aaMode: le.aa || 'drawn', cold: inF });
       if (le.role) L.role = le.role;
+      if (le.over) L.over = await unpackOver(le.over, get);
       if (le.refOnly) L.refOnly = true;
       if (le.video && le.video.asset) L.video = { asset: le.video.asset, name: le.video.name || 'Video', start: le.video.start || 0, x: 0, y: 0 };
       if (le.rec && HZ.R) {
@@ -12451,7 +12759,8 @@ void main(){
     E.on('stroke-end', () => ED.scheduleThumbs());
     E.on('selection', () => ED.updateSelbar());
     E.on('active', () => { if (HZ.A.on()) HZ.A.updateOnion(); ED.refreshOptions(); });
-    E.on('transform', () => ED.updateSelbar());
+    E.on('transform', () => { ED.updateSelbar(); ED.updateUndo(); });
+    T.transform.init(); HZ.HI.init();
     E.frameHooks.push(() => { if (overlayNeeded) drawOverlay(); ED.updateZoomLabel(); });
 
     // input
@@ -13041,6 +13350,11 @@ void main(){
       item('Settings', () => ED.showSettings(), { icon: 'i-gear' });
       item('Shortcuts & gestures', () => ED.showHelp(), { icon: 'i-keys' });
     }
+    // these work on the finished drawing, so a transform in progress is set down first
+    if (name === 'file' || name === 'filter') {
+      const wrap = (list) => list.forEach((i) => { if (i.sub) wrap(i.sub); else if (i.fn) { const fn = i.fn; i.fn = () => { ED.settle(); return fn(); }; } });
+      wrap(out);
+    }
     return out;
   };
   // one row of a menu (a command, a divider, a heading, or a submenu)
@@ -13129,6 +13443,7 @@ void main(){
     p.style.top = (r.bottom + 6) + 'px';
   };
   ED.fillAll = () => {
+    if (E.floating) E.commitTransform();
     const L = E.active();
     if (!L || L.locked) { U.toast(L ? 'This layer is locked' : 'Select a layer first'); return; }
     if (E.sel.has) T.fillWithMask(E.sel.data, E.selBounds(), 'Fill', 1, false);
@@ -13225,7 +13540,7 @@ void main(){
     if (!c) { c = { canvas: el('canvas'), v: -1 }; ED.thumbCache.set(key, c); }
     const src = which === 'mask' ? L.mask : L.tex;
     if (src && (c.v !== L.thumbV || c.tint !== tint)) {
-      const t = E.thumbPixels(src, 100);
+      const t = which === 'tex' ? E.withWhole(L, (x) => E.thumbPixels(x, 100)) : E.thumbPixels(src, 100);
       if (which === 'mask') for (let i = 0; i < t.data.length; i += 4) { t.data[i + 1] = t.data[i + 2] = t.data[i]; t.data[i + 3] = 255; }
       else if (L.lockColor) { const c3 = U.hexToRgb(L.lockColor); for (let i = 0; i < t.data.length; i += 4) { t.data[i] = c3.r; t.data[i + 1] = c3.g; t.data[i + 2] = c3.b; } }
       c.canvas.width = t.w; c.canvas.height = t.h;
@@ -13639,11 +13954,13 @@ void main(){
     }
   };
   ED.clearLayers = (label = 'Clear') => {
+    if (E.floating) E.commitTransform();
     const Ls = ED.editLayers();
     if (!Ls.length) return;
     E.batch(label, () => Ls.forEach((L) => E.clearLayer(L)));
   };
   ED.copy = () => {
+    if (E.floating) E.commitTransform();
     const L = E.active(); if (!L && !S.select.allLayers) return false;
     const r = E.sel.has ? E.selBounds() : { x: 0, y: 0, w: E.doc.w, h: E.doc.h };
     if (!r) return false;
@@ -13666,6 +13983,7 @@ void main(){
     return true;
   };
   ED.paste = () => {
+    if (E.floating) E.commitTransform();
     const c = ED.clipboard; if (!c) return;
     const N = E.addLayer({ name: 'Pasted' });
     if (!N) return;
@@ -13715,10 +14033,16 @@ void main(){
   /* ================= undo / save state ================= */
   ED.editBalloon = (L) => { if (L.locked) { U.toast('This layer is locked'); return; } E.setActive(L.id); ED.setTool('balloon'); HZ.BN.edit(L); };
   ED.editText = (L) => { if (L.locked) { U.toast('This layer is locked'); return; } ED.setTool('text'); T.text.startEdit(L, false); };
-  ED.undo = () => { if (busyInput()) return; if (HZ.FL.session) { HZ.FL.session.close(false); return; } if (HZ.FX.isOpen()) { HZ.FX.closeDialog(false); return; } if (T.text.editing) { T.text.cancelEdit(); return; } HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop(); if (E.floating) { T.transform.discard(); return; } if (T.shape.pending) { T.shape.cancel(); return; } E.undo().then((ok) => ok && U.toast('Undo')); };
-  ED.redo = () => { if (busyInput()) return; if (HZ.FX.isOpen()) HZ.FX.closeDialog(true); if (T.text.editing) T.text.commit(); HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop(); E.redo().then((ok) => ok && U.toast('Redo')); };
+  ED.undo = () => { if (busyInput()) return; if (HZ.FL.session) { HZ.FL.session.close(false); return; } if (HZ.FX.isOpen()) { HZ.FX.closeDialog(false); return; } if (T.text.editing) { T.text.cancelEdit(); return; } HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop(); if (E.floating) { if (S.tool === 'transform' && T.transform.undo()) { U.toast('Undo'); return; } E.cancelTransform(); } if (T.shape.pending) { T.shape.cancel(); return; } E.undo().then((ok) => ok && U.toast('Undo')); };
+  ED.redo = () => { if (busyInput()) return; if (HZ.FX.isOpen()) HZ.FX.closeDialog(true); if (T.text.editing) T.text.commit(); HZ.BN.commit(); if (HZ.A.playing) HZ.A.stop(); if (E.floating) { if (S.tool === 'transform' && T.transform.redo()) { U.toast('Redo'); return; } if (E.transformChanged()) return; E.cancelTransform(); } E.redo().then((ok) => ok && U.toast('Redo')); };
   const busyInput = () => !!active;
-  ED.updateUndo = () => { $('#ed-undo').disabled = !E.canUndo(); $('#ed-redo').disabled = !E.canRedo(); };
+  ED.updateUndo = () => { const f = E.floating; $('#ed-undo').disabled = !(E.canUndo() || (f && f.steps.length)); $('#ed-redo').disabled = !(E.canRedo() || (f && f.ahead.length)); };
+  // finish what is still in the air (a transform, text or a balloon being edited) so that it counts as part of the drawing
+  ED.settle = () => {
+    if (T.text.editing) T.text.commit();
+    HZ.BN.commit();
+    if (E.floating) { if (T.transform.drag) { T.transform.up(); active = null; } E.commitTransform(); }
+  };
   ED.setSaveState = (s) => {
     const n = $('#ed-save');
     const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -13740,18 +14064,20 @@ void main(){
   let saving = null;
   // saves and makes sure of it (waits out a stroke in progress); throws when the canvas could not be saved
   ED.saveSure = async () => {
+    ED.settle();
     for (let i = 0; i < 24 && E.doc && (E.doc.dirtySave || saving); i++) { await ED.saveNow(); if (E.doc && E.doc.dirtySave) await new Promise((r) => setTimeout(r, 250)); }
     if (E.doc && E.doc.dirtySave) throw new Error('not saved');
   };
   ED.saveNow = async (announce = false) => {
     if (!E.doc) return;
+    if (announce) ED.settle();
     if (saving) return saving;
     if (active || E.strokeState || E.smudgeState) { clearTimeout(ED._saveT); ED._saveT = setTimeout(() => ED.saveNow(announce), 2000); return; }
     clearTimeout(ED._saveT);
     ED.setSaveState('saving');
     saving = (async () => {
       try {
-        if (E.floating) E.commitTransform();
+        // a transform in progress goes on: what is stored is the drawing as it was before it, with nothing missing
         const rev = E.doc.rev;
         await ST.saveOpenDoc();
         ED.lastSave = Date.now();
@@ -13770,13 +14096,13 @@ void main(){
     const label = await U.dialog({ title: 'Save increment', body: 'Freezes a copy of this canvas exactly as it is now. Keep working — autosave carries on — and you can come back to this version any time from Versions.', input: 'Before ' + new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), ok: 'Save version' });
     if (label === null) return;
     ED.busy(true);
-    try { await ED.saveNow(); await ST.saveVersion(E.doc.id, label.trim() || undefined); U.toast('Version saved'); }
+    try { await ED.saveSure(); await ST.saveVersion(E.doc.id, label.trim() || undefined); U.toast('Version saved'); }
     catch (e) { U.toast('Could not save the version: ' + e.message, 'warn'); }
     finally { ED.busy(false); }
   };
   // works from the editor (open canvas) and from the gallery
   ED.showVersions = async (id) => {
-    if (E.doc && E.doc.id === id) await ED.saveNow();
+    if (E.doc && E.doc.id === id) { ED.settle(); await ED.saveNow(); }
     const list = await ST.versions(id);
     const art = await ST.get('art', id);
     ED.panel('Versions of “' + (art ? art.name : 'canvas') + '”', (c) => {
@@ -14201,6 +14527,7 @@ void main(){
     layers: { title: 'Layers', icon: 'i-layers', build: buildLayers },
     navigator: { title: 'Navigator', icon: 'i-nav', build: buildNavigator },
     materials: { title: 'Materials', icon: 'i-materials', build: (b) => HZ.MAT && HZ.MAT.buildPanel(b) },
+    history: { title: 'History', icon: 'i-history', build: (b) => HZ.HI && HZ.HI.buildPanel(b) },
     actions: { title: 'Auto actions', icon: 'i-actions', build: (b) => HZ.ACT && HZ.ACT.buildPanel(b) },
   };
   WS.PANELS = PANELS;
@@ -14376,7 +14703,11 @@ void main(){
     WS.state().preset = 'custom';
     save(); WS.apply();
   };
-  WS.togglePanel = (id) => (WS.visible(id) ? WS.hidePanel(id) : WS.showPanel(id));
+  WS.togglePanel = (id) => {
+    if (WS.visible(id)) { WS.hidePanel(id); return; }
+    WS.showPanel(id);
+    if (id === 'history' && window.innerHeight < 900) WS.makeRoom('history', 'navigator');   // leave the layers their room
+  };
   WS.moveTo = (id, side, index = null) => {
     const st = WS.state();
     const w = where(id);
@@ -20803,11 +21134,12 @@ window.Mp4Muxer = Mp4Muxer;
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12.2 (pre-release)';
+  HM.VERSION = '0.12.3 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-31', tag: 'New', title: 'Transform that never loses a line', body: 'Transform now works like the one in Clip Studio Paint and stays on when you pick another layer. Art you move past the edge of the canvas is kept, and a new History panel lets you step back to any point.' },
     { date: '2026-12-31', tag: 'Fix', title: 'Marks for each frame', body: 'Key, Breakdown and In-between now mark a single frame instead of the whole animation. Right-click it in the timeline or the Layers panel.' },
     { date: '2026-12-30', tag: 'New', title: 'A canvas ready for animating', body: 'Tick Animation canvas and start drawing: a large page around a 1920 × 1080 frame, layout paper with title, scene, cut and time, and the timeline open. Every new frame comes with its own line art, shadow and flats layers. And you can drag any color onto a layer to lock it to that color.' },
     { date: '2026-12-28', tag: 'New', title: 'Comic panels and speech balloons', body: 'Cut a page into panels with straight or freehand lines, or draw a panel in any shape. Your art stays inside, and any layer can break out. Balloons come in seven kinds with tails you can bend, and everything stays editable: shape, line, fill and words.' },
@@ -20826,6 +21158,8 @@ window.Mp4Muxer = Mp4Muxer;
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
+    ['i-transform', 'Transform layer after layer', 'With the Transform tool on, click another layer in the Layers panel. The first one is set down and the box moves to the new one.'],
+    ['i-history', 'Go back to any step', 'Window › History lists everything you did since you opened the canvas. Click a step to go back to it, or forward again.'],
     ['i-palette', 'Drop a color on a layer', 'Drag a color from the quick bar, your palette or the wheel onto a row in the Layers panel. Everything on that layer turns that color and stays locked to it.'],
     ['i-film', 'Set up a frame once', 'Add or rename layers in a frame, then press C. The next frame gets the same layers, empty and in the same order, and you stay on the layer you were using.'],
     ['i-panel', 'Lay out a page in seconds', 'Pick the Panel tool, choose Frame the page, then Cut: every line you draw across a panel splits it with an even gap. Slanted and freehand cuts work too.'],
@@ -21242,16 +21576,16 @@ window.Mp4Muxer = Mp4Muxer;
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-31b';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-31c';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
-    'Right-click a frame in the timeline to mark it as Key, Breakdown or In-between. Only that frame is marked, on its box and in the Layers panel',
-    'Fixed: on a single animation layer, New frame right after a stroke could replace that drawing',
-    'Animation canvas: a 3840 × 2160 page with a 1920 × 1080 frame, the timeline open, and layout paper with title, no., scene, cut and time',
-    'Every frame is a folder: Line art (black, red, blue, green), Shadow and Flats. New frame makes the whole set, with any layers you added',
-    'Drag any color onto a layer to lock the layer to it, or onto the canvas to fill a shape',
-    'Shorter names in the timeline and shortcuts. What each one does is written underneath',
-    'Animations export as just the camera frame, the whole canvas, or with the layout paper',
+    'Transform stays on when you pick another layer: the first one is set down and the box moves to the new one',
+    'Art you move past the edge of the canvas is no longer cut off. Move it back, even after reopening, and it is all there',
+    'Fixed: saving or leaving a canvas during a transform could store the layer with a piece missing',
+    'Transform modes: Scale / Rotate, Free transform, Distort, Skew and Perspective, plus size and angle in numbers',
+    'Drag the cross to choose the point it turns and flips around. Keep original leaves the old one and adds a copy',
+    'Folders and layer masks move with everything in them',
+    'New History panel in the Window menu: every step since you opened the canvas. Click one to go back or forward',
   ];
   const EVERY = 30 * 60 * 1000;
   UP.available = null;
@@ -21437,16 +21771,22 @@ window.Mp4Muxer = Mp4Muxer;
   APP.toGallery = async () => {
     if (!E.doc) { GA.show(); return; }
     loading(true, 'Saving…');
+    let leave = false;
     try {
       if (HZ.T.text.editing) HZ.T.text.commit();
       HZ.BN.commit();
       await HZ.T.flush();
-      if (E.doc.dirtySave) await ED.saveNow();
+      if (HZ.FX) HZ.FX.closeDialog(true);
+      ED.settle();                       // a transform in progress is part of the drawing
+      try { await ED.saveSure(); } catch (e) {
+        loading(false);
+        if (!(await U.dialog({ title: 'This canvas could not be saved', body: 'Your latest changes are not stored yet. Stay here and try again, or export a copy from the File menu.', ok: 'Leave anyway', cancel: 'Stay', danger: true }))) return;
+      }
+      leave = true;
     } finally {
-      ED.close();
-      E.closeDoc();
+      if (leave) { ED.close(); E.closeDoc(); }
       loading(false);
-      await GA.show();
+      if (leave) await GA.show();
     }
   };
 
