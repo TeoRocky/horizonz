@@ -236,7 +236,8 @@ input[type=text]:focus, input[type=number]:focus { border-color: var(--sun2); ou
 .ed-stage.cur-move #view { cursor: move; }
 .ed-stage.cur-rotate #view { cursor: alias; }
 .ed-stage.cur-resize #view { cursor: nwse-resize; }
-.ed-stage.cur-picker #view { cursor: copy; }
+.ed-stage.cur-picker #view { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23000' stroke-width='4.2' fill='%23000'%3E%3Cpath d='m13.6 6.4 4 4'/%3E%3Cpath d='M16.8 3.6a2.3 2.3 0 0 1 3.3 3.3l-2.3 2.3-3.3-3.3z'/%3E%3Cpath d='m14.6 8.4-8.8 8.8-1.3 3.3 3.3-1.3 8.8-8.8'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-width='1.7'%3E%3Cpath d='m13.6 6.4 4 4'/%3E%3Cpath d='M16.8 3.6a2.3 2.3 0 0 1 3.3 3.3l-2.3 2.3-3.3-3.3z'/%3E%3Cpath d='m14.6 8.4-8.8 8.8-1.3 3.3 3.3-1.3 8.8-8.8'/%3E%3C/g%3E%3C/svg%3E") 5 26, crosshair; }
+.loupe.below { transform: translate(-50%, 30%); }
 .cursor-ring { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; border: 1px solid rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.6); will-change: transform; display: none; }
 .cursor-ring.dot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #000; }
 .loupe { position: absolute; width: 74px; height: 74px; border-radius: 50%; pointer-events: none; border: 4px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 10px 26px rgba(0,0,0,.55); transform: translate(-50%, -130%); }
@@ -7245,7 +7246,7 @@ void main(){
     pick(pt) {
       if (E.dirty && !E.dirty.empty) { E.composeRect(E.dirty); E.dirty = U.rectEmpty(); }
       const c = E.pickColor(pt.x, pt.y, S.picker.sample);
-      if (c) { ED().setColor(c, false); this.last = c; }
+      if (c) { if (c !== S.color) ED().setColor(c, false); this.last = c; }
       ED().showLoupe(pt, c);
     },
     cancel() { this.up(); },
@@ -9377,7 +9378,7 @@ void main(){
 
   /* ================= Settings ▸ Shortcuts ================= */
   const GESTURES = [['Two-finger tap', 'Undo'], ['Three-finger tap', 'Redo'], ['Pinch, twist or drag with two fingers', 'Zoom, rotate, move the canvas'],
-    ['Hold Space', 'Move the canvas'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Transform: Shift', 'Keep proportions, or turn in steps'], ['Transform: Ctrl + drag a corner', 'Bend that corner'], ['Transform: Alt', 'Scale from the cross, or click to move it'], ['Ctrl+V', 'Paste as new layer'], ['Mouse wheel', 'Zoom'],
+    ['Hold Space', 'Move the canvas'], ['Hold right click, or the pen button', 'Eyedropper. Let go to go on with your tool'], ['Hold Alt', 'Eyedropper'], ['Enter / Esc', 'Apply / cancel a transform, curve or polygon'], ['Transform: Shift', 'Keep proportions, or turn in steps'], ['Transform: Ctrl + drag a corner', 'Bend that corner'], ['Transform: Alt', 'Scale from the cross, or click to move it'], ['Ctrl+V', 'Paste as new layer'], ['Mouse wheel', 'Zoom'],
     ['Shift while drawing a line', 'Snap to 15° angles'], ['Shift / Alt with selection tools', 'Add / subtract'], ['Drag the end of a drawing', 'Extend or shorten its exposure in the timeline']];
   K.ui = (b) => {
     b.append(el('h2', { text: 'Shortcuts' }));
@@ -12766,8 +12767,13 @@ void main(){
     view.addEventListener('pointermove', onMove);
     view.addEventListener('pointerup', onUp);
     view.addEventListener('pointercancel', onCancel);
-    view.addEventListener('pointerleave', () => { if (!active) ring.style.display = 'none'; });
-    view.addEventListener('lostpointercapture', (e) => { if (active && active.id === e.pointerId) onUp(e); });
+    view.addEventListener('pointerleave', (e) => { if (active && active.hold === 2 && active.id === e.pointerId && e.pointerType === 'pen') endHeld(e); if (!active) ring.style.display = 'none'; });
+    view.addEventListener('lostpointercapture', (e) => {
+      if (!active || active.id !== e.pointerId) return;
+      // letting go of one of two buttons drops the capture, but the other one is still held
+      if (active.hold && (e.buttons & active.hold)) { try { view.setPointerCapture(e.pointerId); return; } catch (err) { /* gone: finish */ } }
+      onUp(e);
+    });
     view.addEventListener('wheel', onWheel, { passive: false });
     view.addEventListener('contextmenu', (e) => e.preventDefault());
     view.addEventListener('dblclick', (e) => { const t = tool(); if (t.dblclick) t.dblclick(e); });
@@ -14235,7 +14241,7 @@ void main(){
   ED.showLoupe = (pt, c) => {
     const l = $('#loupe');
     l.hidden = false;
-    l.style.left = pt.sx + 'px'; l.style.top = pt.sy + 'px';
+    l.style.left = pt.sx + 'px'; l.style.top = pt.sy + 'px'; l.classList.toggle('below', pt.sy < 108);
     l.style.background = c || 'transparent';
     l.style.borderColor = c ? '#fff' : 'rgba(255,255,255,.4)';
   };
@@ -14280,10 +14286,9 @@ void main(){
     } else if (active && active.kind === 'gesture') {
       return;
     } else if (active) return;
-    if (e.pointerType === 'mouse' && (e.button === 1 || spaceDown || e.button === 2)) {
-      if (e.button === 2) return;
-      startPan(e, s); return;
-    }
+    if (e.pointerType === 'mouse' && (e.button === 1 || spaceDown)) { startPan(e, s); return; }
+    // right mouse button, or the button on a pen: eyedropper for as long as it is held, whatever tool is on
+    if (rightHeld(e) && e.pointerType !== 'touch') { startPick(e, s); return; }
     let tid = S.tool;
     if (e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32))) tid = 'eraser';
     if (e.altKey && ['brush', 'eraser', 'fill', 'shape', 'gradient', 'blend'].includes(tid) && !tempTool) tid = 'picker';
@@ -14294,13 +14299,37 @@ void main(){
     ring.style.display = e.pointerType === 'touch' ? 'none' : ring.style.display;
     const started = t.down(pt);
     if (started === false) return;
-    active = { id: e.pointerId, kind: 'tool', tool: t, type: e.pointerType, t0: e.timeStamp, sx: s.x, sy: s.y, dist: 0 };
+    active = { id: e.pointerId, kind: 'tool', tool: t, type: e.pointerType, t0: e.timeStamp, sx: s.x, sy: s.y, dist: 0, hold: e.pointerType === 'mouse' ? 1 : 0 };
     if (e.pointerType !== 'touch') placeRing(s.x, s.y);
+  }
+
+  /* Right click = eyedropper while held. The tool you are in is not changed at all, so a transform or a
+     selection in progress is left alone, and letting go puts you right back. */
+  const rightHeld = (e) => (e.buttons & 2) > 0;
+  function startPick(e, s) {
+    if (HZ.FL.session) return;
+    active = { id: e.pointerId, kind: 'tool', tool: T.picker, type: e.pointerType, t0: e.timeStamp, sx: s.x, sy: s.y, dist: 0, hold: 2 };
+    ring.style.display = 'none'; ED.setCursor('picker');
+    T.picker.down(mkPt(e));
+  }
+  // the button that started this was let go (a second button pressed along the way sends no up event of its own)
+  function endHeld(e) {
+    const was = active;
+    active = null;
+    if (e.type === 'pointerleave') was.tool.cancel ? was.tool.cancel() : was.tool.up(null); else was.tool.up(mkPt(e));
+    if (was.tool === T.picker) ED.setCursor(tool().cursor);
+    if (tempTool && tempTool.release) { const prev = tempTool.prev; tempTool = null; ED.setTool(prev); }
   }
 
   function onMove(e) {
     if (!E.doc) return;
     const s = localXY(e);
+    if (active && active.id === e.pointerId && active.hold && !(e.buttons & active.hold)) {
+      endHeld(e);
+      if (e.buttons & 3) { onDown(e); return; }      // the other button is already down: go straight on with that one
+    }
+    // a pen that only hovers can pick too
+    if (!active && e.pointerType === 'pen' && !HZ.A.playing && (e.buttons & 2)) { penSeen = true; startPick(e, s); return; }
     const p = pointers.get(e.pointerId);
     if (p) { p.x = s.x; p.y = s.y; }
     if (gesture && p && p.type === 'touch') { updateGesture(); return; }
@@ -14312,14 +14341,14 @@ void main(){
       }
       if (active.kind === 'tool') {
         active.dist = Math.max(active.dist, Math.hypot(s.x - active.sx, s.y - active.sy));
-        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+        const evs = e.getCoalescedEvents && active.tool !== T.picker ? e.getCoalescedEvents() : null;
         const list = evs && evs.length ? evs : [e];
         for (const ce of list) {
           const pt = mkPt(ce);
           pt.e = e;
           active.tool.move(pt);
         }
-        if (e.pointerType !== 'touch') { ED.lastHover = s; placeRing(s.x, s.y); }
+        if (e.pointerType !== 'touch') { ED.lastHover = s; if (active.tool !== T.picker) placeRing(s.x, s.y); }
       }
       return;
     }
@@ -14347,7 +14376,7 @@ void main(){
         const pt = mkPt(e);
         active.tool.up(pt);
       }
-      if (active.kind === 'pan') ED.setCursor(tool().cursor);
+      if (active.kind === 'pan' || active.tool === T.picker) { ED.setCursor(tool().cursor); if (e.pointerType !== 'touch') { const q = localXY(e); placeRing(q.x, q.y); }; }
       active = null;
       if (tempTool && tempTool.release) { const prev = tempTool.prev; tempTool = null; ED.setTool(prev); }
     }
@@ -21138,11 +21167,12 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12.3 (pre-release)';
+  HM.VERSION = '0.12.4 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2026-12-31', tag: 'New', title: 'Right click picks a color', body: 'Hold right click, or the button on your pen, and move over the color you want. Let go and you are back in the tool you were using.' },
     { date: '2026-12-31', tag: 'New', title: 'Transform that never loses a line', body: 'Transform now works like the one in Clip Studio Paint and stays on when you pick another layer. Art you move past the edge of the canvas is kept, and a new History panel lets you step back to any point.' },
     { date: '2026-12-31', tag: 'Fix', title: 'Marks for each frame', body: 'Key, Breakdown and In-between now mark a single frame instead of the whole animation. Right-click it in the timeline or the Layers panel.' },
     { date: '2026-12-30', tag: 'New', title: 'A canvas ready for animating', body: 'Tick Animation canvas and start drawing: a large page around a 1920 × 1080 frame, layout paper with title, scene, cut and time, and the timeline open. Every new frame comes with its own line art, shadow and flats layers. And you can drag any color onto a layer to lock it to that color.' },
@@ -21162,6 +21192,7 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
     { date: '2026-12-17', tag: 'New', title: 'Layer styles and the text tool', body: 'Photoshop-style Blending Options (shadows, glows, strokes, bevels) and a text tool with vertical manga text.' },
   ];
   HM.TIPS = [
+    ['i-picker', 'Pick a color without changing tools', 'Hold right click or your pen button over the canvas and let go on the color you want. It works in every tool, even halfway through a transform.'],
     ['i-transform', 'Transform layer after layer', 'With the Transform tool on, click another layer in the Layers panel. The first one is set down and the box moves to the new one.'],
     ['i-history', 'Go back to any step', 'Window › History lists everything you did since you opened the canvas. Click a step to go back to it, or forward again.'],
     ['i-palette', 'Drop a color on a layer', 'Drag a color from the quick bar, your palette or the wheel onto a row in the Layers panel. Everything on that layer turns that color and stays locked to it.'],
@@ -21580,9 +21611,10 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2026-12-31d';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2026-12-31e';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   UP.NOTES = [
+    'Hold right click or the pen button to pick a color, in any tool. Let go and you are back where you were',
     'Transform stays on when you pick another layer: the first one is set down and the box moves to the new one',
     'Art you move past the edge of the canvas is no longer cut off. Move it back, even after reopening, and it is all there',
     'Fixed: saving or leaving a canvas during a transform could store the layer with a piece missing',
