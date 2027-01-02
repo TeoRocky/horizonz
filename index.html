@@ -2304,10 +2304,20 @@ layout(location=0) in vec2 a_pos; out vec2 v_uv;
 void main(){ v_uv = a_pos; gl_Position = vec4(a_pos * 2.0 - 1.0, 0.0, 1.0); }`, HEAD + SAMP + `
 in vec2 v_uv; out vec4 o;
 uniform sampler2D u_base; uniform vec4 u_baseG; uniform sampler2D u_prev; uniform int u_init;
-uniform vec2 u_center; uniform float u_r; uniform float u_pickup;
+uniform vec2 u_center; uniform float u_r; uniform float u_pickup; uniform float u_soften;
 void main(){
   vec2 doc = u_center + (v_uv * 2.0 - 1.0) * u_r;
   vec4 b = sampDoc(u_base, u_baseG, doc);
+  // soften: pick up the average of what lies around, so even a stroke along an edge blends it
+  if (u_soften > 0.0) {
+    vec4 acc = b; float n = 1.0;
+    for (int i = 1; i <= 20; i++) {
+      float a = float(i) * 2.39996, d = sqrt(float(i) / 20.0) * u_soften * u_r; vec2 q = doc + vec2(cos(a), sin(a)) * d, t = q - u_baseG.xy;
+      if (t.x < 0.0 || t.y < 0.0 || t.x >= u_baseG.z || t.y >= u_baseG.w) continue;
+      acc += sampDoc(u_base, u_baseG, q); n += 1.0;
+    }
+    b = acc / n;
+  }
   vec4 p = texture(u_prev, v_uv);
   o = u_init == 1 ? b : mix(p, b, u_pickup);
 }`],
@@ -3942,7 +3952,7 @@ void main(){
       const rect = U.rectClip({ x: x - ex, y: y - ex, w: ex * 2, h: ex * 2 }, E.doc.w, E.doc.h);
       if (rect.empty) continue;
       const prevC = E.carryA, nextC = E.carryB;
-      G.pass('carry', { u_base: L.tex, u_prev: prevC.tex, u_init: s.first ? 1 : 0, u_center: [x, y], u_r: r, u_pickup: p.pickup }, nextC, { x: 0, y: 0, w: 128, h: 128 });
+      G.pass('carry', { u_base: L.tex, u_prev: prevC.tex, u_init: s.first ? 1 : 0, u_center: [x, y], u_r: r, u_pickup: p.pickup, u_soften: p.soften || 0 }, nextC, { x: 0, y: 0, w: 128, h: 128 });
       E.carryA = nextC; E.carryB = prevC; s.first = false;
       E.forTiles(rect, (tr) => {
         setScratchOrigin(tr); G.copy(L.tex, E.scr.B, tr);
@@ -4062,7 +4072,7 @@ void main(){
     if (rect.empty) return;
     // update carry from the layer at this spot
     const prevC = E.carryA, nextC = E.carryB;
-    G.pass('carry', { u_base: L.tex, u_prev: prevC.tex, u_init: s.first ? 1 : 0, u_center: [x, y], u_r: r, u_pickup: 0.35 }, nextC, { x: 0, y: 0, w: 128, h: 128 });
+    G.pass('carry', { u_base: L.tex, u_prev: prevC.tex, u_init: s.first ? 1 : 0, u_center: [x, y], u_r: r, u_pickup: 0.35, u_soften: 0 }, nextC, { x: 0, y: 0, w: 128, h: 128 });
     E.carryA = nextC; E.carryB = prevC;
     if (!s.first) {
       E.forTiles(rect, (tr) => {
@@ -6347,7 +6357,7 @@ void main(){
   // Every brush shares this shape so the brush maker can edit any of them.
   B.defaults = {
     size: 10, opacity: 1, flow: 1, hard: 1, spacing: 0.06, minSize: 0.15, minOpacity: 0,
-    pSize: true, pOpacity: false, stabilize: 2, aa: true, grain: 0, grainScale: 1, buildup: false, taper: 0,
+    pSize: true, pOpacity: false, fullAt: 1, stabilize: 2, aa: true, grain: 0, grainScale: 1, buildup: false, taper: 0,
     // tip
     tip: '', round: 1, angle: 0, angleBy: 'fixed', angleJit: 0, flip: false,
     // spread
@@ -6359,10 +6369,10 @@ void main(){
     // pen
     curve: 1, speed: 0, tiltSize: 0, taperEnd: 0,
     // wet paint
-    mix: 0, load: 0, pickup: 0.3, edge: 0,
+    mix: 0, load: 0, pickup: 0.3, soften: 0, edge: 0,
   };
   // limits for every number, so a brush from a file can never ask for something impossible
-  B.LIMITS = { size: [1, 1000], opacity: [0.01, 1], flow: [0.01, 1], hard: [0, 1], spacing: [0.02, 4], minSize: [0, 1], minOpacity: [0, 1], stabilize: [0, 15], grain: [0, 1], grainScale: [0.1, 6], taper: [0, 1], round: [0.05, 1], angle: [-180, 180], angleJit: [0, 1], scatter: [0, 10], count: [1, 16], sizeJit: [0, 1], opJit: [0, 1], grainMode: [0, 3], dryEdge: [0.02, 0.5], streak: [0, 1], lpi: [5, 85], hueJit: [0, 1], satJit: [0, 1], valJit: [0, 1], subMix: [0, 1], curve: [0.3, 3], speed: [-1, 1], tiltSize: [0, 1], taperEnd: [0, 1], mix: [0, 1], load: [0, 1], pickup: [0.02, 1], edge: [0, 1] };
+  B.LIMITS = { size: [1, 1000], opacity: [0.01, 1], flow: [0.01, 1], hard: [0, 1], spacing: [0.02, 4], minSize: [0, 1], minOpacity: [0, 1], fullAt: [0.1, 1], stabilize: [0, 15], grain: [0, 1], grainScale: [0.1, 6], taper: [0, 1], round: [0.05, 1], angle: [-180, 180], angleJit: [0, 1], scatter: [0, 10], count: [1, 16], sizeJit: [0, 1], opJit: [0, 1], grainMode: [0, 3], dryEdge: [0.02, 0.5], streak: [0, 1], lpi: [5, 85], hueJit: [0, 1], satJit: [0, 1], valJit: [0, 1], subMix: [0, 1], curve: [0.3, 3], speed: [-1, 1], tiltSize: [0, 1], taperEnd: [0, 1], mix: [0, 1], load: [0, 1], pickup: [0.02, 1], soften: [0, 1], edge: [0, 1] };
   B.clean = (b) => {
     const o = { ...B.defaults };
     for (const k of Object.keys(o)) if (b[k] !== undefined && b[k] !== null) {
@@ -6383,6 +6393,7 @@ void main(){
     { id: 'gpen', name: 'G-Pen', group: 'Ink', size: 8, hard: 1, minSize: 0.08, stabilize: 3 },
     { id: 'mapping', name: 'Mapping Pen', group: 'Ink', size: 3, hard: 1, minSize: 0.05, stabilize: 4 },
     { id: 'pixel', name: 'Pixel Pen', group: 'Ink', size: 1, hard: 1, pSize: false, aa: false, stabilize: 0, spacing: 0.05 },
+
     { id: 'pencil', name: 'Pencil', group: 'Sketch', size: 5, hard: 0.75, grain: 0.8, pOpacity: true, minSize: 0.55, minOpacity: 0.15, stabilize: 1 },
     { id: 'chalk', name: 'Chalk', group: 'Sketch', size: 28, hard: 0.85, grain: 1, grainScale: 0.6, pOpacity: true, minSize: 0.6, spacing: 0.08, stabilize: 0 },
     { id: 'marker', name: 'Marker', group: 'Paint', size: 22, hard: 0.95, opacity: 0.75, pSize: false, stabilize: 1 },
@@ -6444,7 +6455,7 @@ void main(){
   // settings the engine needs to draw this brush. dpi: tone dots keep their printed size on any canvas
   B.params = (b, color, dpi = 144) => ({
     color, hard: b.hard, aa: b.aa, grain: b.grain, grainScale: b.grainScale, buildup: b.buildup || b.streak > 0 || !!(b.hueJit || b.satJit || b.valJit || b.subMix) && !b.jitStroke,
-    tip: b.tip, grainId: b.grainId, grainMode: b.grainMode, grainMove: b.grainMove, dryEdge: b.dryEdge, tone: Math.max(3, dpi / b.lpi), pickup: b.pickup, streak: b.streak, seed: Math.random(),
+    tip: b.tip, grainId: b.grainId, grainMode: b.grainMode, grainMove: b.grainMove, dryEdge: b.dryEdge, tone: Math.max(3, dpi / b.lpi), pickup: b.pickup, soften: b.soften, streak: b.streak, seed: Math.random(),
   });
   const hex3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   B.hex3 = hex3;
@@ -6500,7 +6511,7 @@ void main(){
     alphaFor(p) {
       const b = this.b;
       const k = this.lines && b.taper > 0 ? U.clamp(this.travel / (b.size * 6 * b.taper), 0, 1) : 1;
-      return b.flow * k * (b.pOpacity ? U.lerp(b.minOpacity, 1, this.pr(p)) : 1);
+      return b.flow * k * (b.pOpacity ? U.lerp(b.minOpacity, 1, Math.min(1, this.pr(p) / b.fullAt)) : 1);
     }
     // e: { dir, z, az, v }
     push(x, y, r, a, p = 1, e = null) {
@@ -19597,8 +19608,8 @@ window.Mp4Muxer = Mp4Muxer;
     tip: () => [['tips'], ['Roundness', { ...P, min: 0.05 }, 'round'], ['Angle', { min: -180, max: 180, step: 1, fmt: (v) => Math.round(v) + '°' }, 'angle'], ['seg', 'angleBy', [['fixed', 'Fixed'], ['direction', 'Follow stroke'], ['pen', 'Follow pen'], ['random', 'Random']]], ['Angle variation', P, 'angleJit'], ['tog', ['Mirror at random', 'flip']]],
     paper: () => [['seg', '_paper', [['off', 'None'], ['0', 'Grain'], ['1', 'Dry brush'], ['2', 'Tone dots'], ['3', 'Tone lines']]], ['grains', (b) => b.grain > 0 && b.grainMode < 2], ['Strength', P, 'grain', (b) => b.grain > 0 && b.grainMode < 2], ['Darkness', P, 'grain', (b) => b.grainMode >= 2], ['Lines per inch', { min: 5, max: 85, step: 1, fmt: (v) => Math.round(v) }, 'lpi', (b) => b.grainMode >= 2], ['Scale', { min: 0.1, max: 6, log: true, fmt: (v) => (+v).toFixed(2) + '×' }, 'grainScale', (b) => b.grain > 0 && b.grainMode < 2], ['Edge softness', { ...P, min: 0.02, max: 0.5 }, 'dryEdge', (b) => b.grain > 0 && b.grainMode === 1], ['tog', ['Texture moves with the brush', 'grainMove', (b) => b.grain > 0 && b.grainMode < 2]]],
     spread: () => [['Scatter', { min: 0, max: 10, step: 0.05, pct: true }, 'scatter'], ['Marks per step', { min: 1, max: 16, step: 1, fmt: (v) => Math.round(v) }, 'count'], ['Size variation', P, 'sizeJit'], ['Opacity variation', P, 'opJit']],
-    pen: () => [['tog', ['Pressure changes size', 'pSize'], ['Pressure changes opacity', 'pOpacity']], ['Smallest size', P, 'minSize', (b) => b.pSize], ['Lightest opacity', P, 'minOpacity', (b) => b.pOpacity], ['Pressure feel', { min: 0.3, max: 3, log: true, fmt: (v) => (Math.abs(v - 1) < 0.04 ? 'Normal' : v < 1 ? 'Lighter ' + (1 / v).toFixed(1) : 'Firmer ' + (+v).toFixed(1)) }, 'curve'], ['Start taper', P, 'taper'], ['End taper', P, 'taperEnd'], ['Speed', { min: -1, max: 1, step: 0.05, fmt: (v) => (Math.abs(v) < 0.03 ? 'Off' : v > 0 ? 'Fast is thinner ' + Math.round(v * 100) + '%' : 'Fast is thicker ' + Math.round(-v * 100) + '%') }, 'speed'], ['Tilt widens', P, 'tiltSize']],
-    paint: () => [['Mix with canvas', P, 'mix'], ['Paint load', { ...P, fmt: (v) => (v < 0.01 ? 'Endless' : Math.round(v * 100) + '%') , pct: false }, 'load', (b) => b.mix > 0], ['Picks up color', { ...P, min: 0.02 }, 'pickup', (b) => b.mix > 0], ['Bristle streaks', P, 'streak'], ['Wet edge', P, 'edge', (b) => !(b.mix > 0)], ['note', 'Mixing blends with the paint on the layer you are drawing on.', (b) => b.mix > 0]],
+    pen: () => [['tog', ['Pressure changes size', 'pSize'], ['Pressure changes opacity', 'pOpacity']], ['Smallest size', P, 'minSize', (b) => b.pSize], ['Lightest opacity', P, 'minOpacity', (b) => b.pOpacity], ['Full opacity at', { ...P, min: 0.1 }, 'fullAt', (b) => b.pOpacity], ['Pressure feel', { min: 0.3, max: 3, log: true, fmt: (v) => (Math.abs(v - 1) < 0.04 ? 'Normal' : v < 1 ? 'Lighter ' + (1 / v).toFixed(1) : 'Firmer ' + (+v).toFixed(1)) }, 'curve'], ['Start taper', P, 'taper'], ['End taper', P, 'taperEnd'], ['Speed', { min: -1, max: 1, step: 0.05, fmt: (v) => (Math.abs(v) < 0.03 ? 'Off' : v > 0 ? 'Fast is thinner ' + Math.round(v * 100) + '%' : 'Fast is thicker ' + Math.round(-v * 100) + '%') }, 'speed'], ['Tilt widens', P, 'tiltSize']],
+    paint: () => [['Mix with canvas', P, 'mix'], ['Paint load', { ...P, fmt: (v) => (v < 0.01 ? 'Endless' : Math.round(v * 100) + '%') , pct: false }, 'load', (b) => b.mix > 0], ['Picks up color', { ...P, min: 0.02 }, 'pickup', (b) => b.mix > 0], ['Softens edges', P, 'soften', (b) => b.mix > 0], ['Bristle streaks', P, 'streak'], ['Wet edge', P, 'edge', (b) => !(b.mix > 0)], ['note', 'Mixing blends with the paint on the layer you are drawing on.', (b) => b.mix > 0]],
     color: () => [['Hue variation', P, 'hueJit'], ['Saturation variation', P, 'satJit'], ['Brightness variation', P, 'valJit'], ['Mix in second color', P, 'subMix'], ['tog', ['One color per stroke', 'jitStroke']], ['ink']],
   };
   const usedTextures = () => new Set([...S.brushes, ...S.erasers].flatMap((b) => [b.tip, b.grainId]).filter((x) => String(x).startsWith('tip/')));
@@ -21701,11 +21712,12 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const HM = {};
   HZ.HM = HM;
   const svg = (id) => `<svg><use href="#${id}"/></svg>`;
-  HM.VERSION = '0.12.9 (pre-release)';
+  HM.VERSION = '0.12.10 (pre-release)';
 
   /* ---------- content ---------- */
   // HorizonZ updates shown in News (newest first). Live news from RadiantWave can replace this later.
   HM.NEWS = [
+    { date: '2027-01-02', tag: 'New', title: 'More control in the brush maker', body: 'Full opacity at sets how hard you press before a brush is at full strength. Softens edges lets a blending brush smooth an edge when you stroke along it.' },
     { date: '2027-01-01', tag: 'Fix', title: 'Windows that always fit', body: 'The What’s new window could grow taller than the screen and hide its button. Every window now stays inside the screen and scrolls, with its buttons always visible.' },
     { date: '2027-01-01', tag: 'New', title: 'TideBoard, a program of its own', body: 'Boards for references, storyboards and research, with boards inside boards. It is separate from HorizonZ and updates by itself. Find it under Programs.' },
     { date: '2027-01-01', tag: 'Fix', title: 'Transform gets stuck no more', body: 'Turning or resizing a picture that reached past the edge of the canvas could leave you with an OK button that did nothing and a second copy after Cancel. Both are fixed.' },
@@ -22158,16 +22170,17 @@ window.HZ.LOGO = { w: 1480, h: 321, src: 'data:image/webp;base64,UklGRgy5AABXRUJ
   const { U, S, E } = HZ;
   const UP = {};
   HZ.UP = UP;
-  UP.BUILD = 'hz-2027-01-01d';              // filled in by the build (the published site); stays like this while developing
+  UP.BUILD = 'hz-2027-01-02b';              // filled in by the build (the published site); stays like this while developing
   // what's new in this build (shown once after updating)
   // only what this version changed. Move these to OLDER when the next version comes
   UP.NOTES = [
-    'This window is short now, and no window can grow taller than the screen any more, so its buttons are always in reach',
+    'Two new settings in the brush maker: Full opacity at (Pen) and Softens edges (Paint)',
+  ];
+  UP.OLDER = [
+    'The What’s new window is short now, and no window can grow taller than the screen any more, so its buttons are always in reach',
     'Projects sits under Social in the left panel',
     'Programs shows the icon with its information and the download right next to it',
     'On Windows, run the new installer once. After that, a new program icon arrives with a normal update',
-  ];
-  UP.OLDER = [
     'New under Programs: TideBoard, boards for your references and storyboards. It is a separate program with its own updates',
     'Fixed: OK in Transform could do nothing when a turned or resized picture reached past the edge of the canvas, and Cancel then left a second copy',
     'Pick several layers with Ctrl + click or Shift + click, then move, transform, merge, group, lock or delete them together',
