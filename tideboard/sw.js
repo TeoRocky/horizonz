@@ -1,8 +1,8 @@
 /* TideBoard offline support: the app opens without internet once it has been opened online.
    Pages: newest version from the network when online, saved copy when offline.
    Fonts and icons: saved copy first. Your boards are never stored here (they live in the app's own database). */
-const VERSION = 'tb-2027-01-01a';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
+const VERSION = 'tb-2027-01-01b';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png?v=2c2cfbc4', './icons/icon-512.png?v=a625751d', './icons/apple-touch-icon.png?v=a9de6d8b', './icons/favicon-64.png?v=83ea12de'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
